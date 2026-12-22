@@ -4,3 +4,6 @@
 *.glb binary
 *.png binary
 *.jpg binary
+*.bin binary
+*.skin binary
+*.uasset binary

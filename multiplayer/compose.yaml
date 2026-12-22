@@ -1,0 +1,27 @@
+services:
+  campus:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:?Set the public HTTPS origin}"
+      JOIN_CODE: "${JOIN_CODE:?Set a private code}"
+    volumes:
+      - type: bind
+        source: ../index.html
+        target: /srv/index.html
+        read_only: true
+        bind:
+          create_host_path: false
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 64
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

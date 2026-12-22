@@ -1,0 +1,368 @@
+"""Export an already-open WalkV2 Blender scene to UE5's CampusWalk SCV2 stream.
+
+blender -b dist/A-石家庄学院校园沙盘.blend --python-exit-code 1 -P scripts/ue_export.py
+
+No add-ons or external mesh files required. Only the map binary and its audit
+report are written. The source scene is never saved. Units in the stream are cm.
+"""
+import csv
+import hashlib
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+from mathutils import Vector
+from mathutils.geometry import closest_point_on_tri
+import struct
+
+import bpy
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "UE5/CampusWalk/Content/CampusData"
+OUTPUT = DATA / "campus.bin"
+REPORT = ROOT / "qa/ue-mesh.json"
+DATA.mkdir(parents=True, exist_ok=True)
+REPORT.parent.mkdir(exist_ok=True)
+
+# A component is shared across meshes for each (flags, sRGB) combination.
+# 0 = visual, 1 = visual and collision, 3 = invisible collision.
+parts = defaultdict(list)
+trees = Counter()
+templates = {}
+smooth = defaultdict(list)
+source = Counter()
+
+
+def collect(array, field, count, dtype=np.float32):
+    result = np.empty((len(array), count), dtype=dtype)
+    array.foreach_get(field, result.ravel())
+    return result
+
+
+def triangles(mesh):
+    mesh.calc_loop_triangles()
+    return collect(mesh.loop_triangles, 'vertices', 3, np.int32)
+
+
+def pack_color(material):
+    c = np.clip(np.array(material.diffuse_color[:3]), 0, 1)
+    encoded = np.where(c < .0031308, c * 12.92, 1.055 * c**(1/2.4) - .055)
+    r, g, b = np.rint(encoded * 255).astype(int).tolist()
+    return (r << 16) + (g << 8) + b
+
+
+def points_in_world(ob, coords):
+    # X north, Y east, Z up. Swapping the first two axes reverses the
+    # coordinate system exactly once. Retain Blender's triangle order for UE.
+    matrix = np.array(ob.matrix_world, dtype=np.float64)[[1, 0, 2], :]
+    return ((coords @ matrix[:, :3].T + matrix[:, 3]) * 100).astype('<f4')
+
+
+def architecture(ob):
+    mesh = ob.data
+    ids = triangles(mesh)
+    pos = points_in_world(ob, collect(mesh.vertices, 'co', 3))
+    tri = pos[ids]
+    source['static_triangles'] += len(ids)
+    slot = collect(mesh.loop_triangles, 'material_index', 1, np.int32).ravel()
+    # Retain complete wall and ground intersections. Decorative lights,
+    # lettering, paint, door handles and very small trim need no physics.
+    for i, m in enumerate(mesh.materials):
+        group = tri[slot == i]
+        if not len(group):
+            continue
+        rgb = pack_color(m)
+        if '_type' in ob.name or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red'):
+            parts[0, rgb].append(group)
+            continue
+        spans = np.ptp(group, axis=1)
+        lo = group[:, :, 2].min(axis=1)
+        hi = group[:, :, 2].max(axis=1)
+        decor = ((lo > 450.) | (spans.max(axis=1) < 16.))
+        # Ground base plates and surface markings under 3 cm thick.
+        decor |= ((hi <= 0) & (lo < -800))
+        decor |= ((hi < 27) & (lo > 15.9) & (spans[:, 2] < 3.5)
+                  & (rgb in (0xf5efd6, 0xffe0c4)))
+        if np.any(~decor):
+            parts[1, rgb].append(group[~decor])
+        if np.any(decor):
+            parts[0, rgb].append(group[decor])
+    # Use the model's own outline to generate inward-facing edge blockers.
+    if ob.name.startswith(('s_land_主体', 'n_land_主体')):
+        ground = max((p for p in mesh.polygons if p.normal.z > .99 and abs(p.center.z) < .001),
+                     key=lambda p: p.area)
+        assert ground.area > 50000
+        ring = pos[list(ground.vertices)]
+        rise = np.array([0., 0., 410.], dtype=np.float32)
+        for p, q in zip(ring, np.roll(ring, -1, axis=0)):
+            parts[3, 0].append(np.array([[p, q + rise, q], [p, p + rise, q + rise]], dtype='<f4'))
+        source['boundary_loops'] += 1
+
+
+# Quantize tree vertex colours to a small fixed palette. Each surviving
+# cluster comes from the artist's tree, including its orientation and scale.
+PALETTE = [0x284838, 0x396348, 0x487849, 0x679147, 0x92b755, 0xb5c66a,
+           0x274b40, 0x346956, 0x569469, 0x81a571,
+           0x884f52, 0xbc7777, 0xe6959c, 0xf9b9b8, 0xffdbcc]
+RGB = np.array([[(c >> s) & 255 for s in (16, 8, 0)] for c in PALETTE])
+
+
+def plant(mesh):
+    """Keep complete trunk and selected closed sprays, never individual leaves' faces."""
+    pos = collect(mesh.vertices, 'co', 3)
+    colors = collect(mesh.color_attributes["COLOR_0"].data, 'color_srgb', 4)[:, :3]
+    ids = triangles(mesh)
+    # Each tree consists of disjoint tubes and closed, irregular ellipsoids.
+    roots = np.arange(len(pos))
+    def find(k):
+        while roots[k] != k:
+            roots[k] = roots[roots[k]]
+            k = roots[k]
+        return k
+    for a, b in collect(mesh.edges, 'vertices', 2, np.int32):
+        ra, rb = find(a), find(b)
+        roots[max(ra, rb)] = min(ra, rb)
+    tags = np.array([find(i) for i in range(len(roots))])
+    components = tags[ids[:, 0]]
+    kind = mesh.name.split('_')[1]
+    groups = defaultdict(list)
+    for ix in np.unique(components):
+        faces = ids[components == ix]
+        subtree = tags == ix
+        dx, dy, dz = np.ptp(pos[subtree], axis=0)
+        c = colors[subtree].mean(axis=0)
+        trunk = ix == 0 and kind != 'shrub'
+        woody = bool(c[0] > c[1] and c[1] > c[2] * 1.1 and c[2] < .35)
+        if trunk:
+            groups[1, 0x684c38].append(faces)
+        elif woody:
+            if max(dx, dy, dz) > .135:
+                groups[0, 0x7a5a43].append(faces)
+        else:
+            # Reject small accent clumps as whole components, avoiding holes.
+            cutoff = {'plane': .011, 'flower': .01, 'willow': .0025,
+                      'pine': .0012, 'poplar': .003, 'shrub': 0.}.get(kind, .005)
+            if dx * dy * dz < cutoff:
+                continue
+            color = PALETTE[np.sum((RGB - c * 255) ** 2, axis=1).argmin()]
+            groups[0, color].append(faces)
+    assert any(key[0] == 0 for key in groups)
+    normals = collect(mesh.vertex_normals, 'vector', 3)
+    return pos, normals, {k: np.concatenate(v) for k, v in groups.items()}, len(ids)
+
+
+def foliage(ob):
+    mesh = ob.data
+    if mesh.name not in templates:
+        templates[mesh.name] = plant(mesh)
+    local, normals, groups, count = templates[mesh.name]
+    transformed = points_in_world(ob, local)
+    axes = np.array(ob.matrix_world, dtype=np.float64)[[1, 0, 2], :3]
+    normal = normals @ np.linalg.inv(axes)
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1.e-9)
+    for key, faces in groups.items():
+        smooth[key].append(np.concatenate((transformed, normal.astype('<f4')), axis=1)[faces])
+        source['kept_foliage_triangles'] += len(faces)
+        if key[0]:
+            source['tree_trunks'] += 1
+    source['foliage_triangles'] += count
+    trees[mesh.name.split('_')[1]] += 1
+
+def indexed(pts, smooth_normals=None):
+    # Compute the exact transformed flat normal. The negative sign compensates
+    # for UE's handedness. Preserve hard corners by indexing position + normal.
+    normal = np.cross(pts[:, 2] - pts[:, 0], pts[:, 1] - pts[:, 0])
+    length = np.linalg.norm(normal, axis=1)
+    ok = np.isfinite(length) & (length > 1.e-4)
+    source['degenerate_removed'] += int((~ok).sum())
+    normal = normal[ok] / length[ok, None]
+    pts = pts[ok]
+    n = len(pts)
+    if n == 0:
+        return None, None
+    packed = np.empty((n, 3, 6), dtype='<f4')
+    packed[:, :, :3] = pts
+    if smooth_normals is None:
+        packed[:, :, 3:] = np.round(normal[:, None, :], 5)
+    else:
+        corner = smooth_normals[ok]
+        # Correct sharply folded tips whose vertex normal would point inversely.
+        flip = np.any(np.sum(corner * normal[:, None, :], axis=2) <= .0001, axis=1)
+        corner[flip] = normal[flip, None, :]
+        packed[:, :, 3:] = corner
+    packed[packed == 0] = 0
+    packed = packed.reshape(-1, 6)
+    # Sort opaque rows by bytes, avoiding slow record-by-record float sorting.
+    _, take, indices = np.unique(packed.view('V24').ravel(), return_index=True, return_inverse=True)
+    return packed[take], indices.astype('<u4').ravel()
+
+
+def write():
+    count = 0
+    with OUTPUT.open('wb') as stream:
+        stream.write(struct.pack('<4sI', b'SCV2', 0))
+        for flags, color in sorted(set(parts) | set(smooth)):
+            batches = []
+            if (flags, color) in parts:
+                faces = np.concatenate(parts.pop((flags, color)))
+                batches.append(indexed(faces))
+            if (flags, color) in smooth:
+                plant_data = np.concatenate(smooth.pop((flags, color)))
+                batches.append(indexed(plant_data[:, :, :3], plant_data[:, :, 3:]))
+            batches = [e for e in batches if e[0] is not None]
+            if not batches:
+                continue
+            points, index = batches[0]
+            if len(batches) == 2:
+                more, seq = batches[1]
+                index = np.concatenate((index, seq + len(points)))
+                points = np.concatenate((points, more))
+            stream.write(struct.pack('<4I', flags, color, len(points), len(index)))
+            stream.write(points.tobytes())
+            stream.write(index.tobytes())
+            count += 1
+        stream.seek(4)
+        stream.write(struct.pack('<I', count))
+
+
+def floors_at(tri, x, y):
+    # Intersect a vertical line with candidate (projected) triangles.
+    xy = tri[:, :, :2]
+    q = np.array([x, y])
+    near = np.all((xy.min(axis=1) <= q) & (xy.max(axis=1) >= q), axis=1)
+    t = tri[near].astype(np.float64)
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    ab, ac = b - a, c - a
+    det = ab[:, 0]*ac[:, 1] - ac[:, 0]*ab[:, 1]
+    ok = det < -1e-5
+    ab, ac, a, det = ab[ok], ac[ok], a[ok], det[ok]
+    dx, dy = x - a[:, 0], y - a[:, 1]
+    u = (dx*ac[:, 1] - dy*ac[:, 0]) / det
+    v = (dy*ab[:, 0] - dx*ab[:, 1]) / det
+    z = a[:, 2] + u*ab[:, 2] + v*ac[:, 2]
+    return z[(u >= -1.e-6) & (v >= -1.e-6) & (u+v <= 1.000001)]
+
+
+def trace_route(tri, start, marker, floor):
+    """Conservative straight approach to within 7 m, checked every 20 cm.
+
+    This checks static surface continuity and body clearance, not character
+    dynamics. Ignore obstacles below the 28 cm step limit during this test.
+    """
+    length = np.linalg.norm(marker - start)
+    end = max(length - 700, 0.)
+    axis = (marker - start) / max(length, 1.)
+    lo, hi = tri.min(axis=1), tri.max(axis=1)
+    largest = 0.
+    for d in np.linspace(0., end, int(np.ceil(end / 20)) + 1):
+        xy = start + d * axis
+        surfaces = floors_at(tri, *xy)
+        hits = surfaces[(surfaces <= floor + 28.01) & (surfaces > -.1)]
+        if not len(hits):
+            return dict(passable=False, at_cm=round(float(d)), reason='no landing')
+        landing = max(hits)
+        largest = max(largest, abs(floor - landing))
+        floor = landing
+        overlap = np.all((lo[:, :2] < xy + 36) & (hi[:, :2] > xy - 36), axis=1)
+        overlap &= (lo[:, 2] < floor + 184) & (hi[:, 2] > floor + 28.01)
+        for t in tri[overlap]:
+            face = [Vector(row) for row in t]
+            for k in range(36, 149, 8):
+                center = Vector((*xy, floor + k))
+                if (closest_point_on_tri(center, *face) - center).length < 35.99:
+                    return dict(passable=False, at_cm=round(float(d)), reason='capsule candidate')
+    return dict(passable=True, distance_cm=round(float(end)), max_step_cm=round(float(largest), 2))
+
+
+def test_stops(tri):
+    results = []
+    lo, hi = tri.min(axis=1), tri.max(axis=1)
+    with (DATA / 'stops.csv').open(encoding='utf-8-sig', newline='') as f:
+        for site, title, mx, my, sx, sy, yaw in csv.reader(f):
+            spawn = np.array([int(sx), int(sy)])
+            marker = np.array([int(mx), int(my)])
+            xymin = np.minimum(spawn, marker) - 60
+            xymax = np.maximum(spawn, marker) + 60
+            mask = np.all((lo[:, :2] < xymax) & (hi[:, :2] > xymin), axis=1)
+            candidates = tri[mask]
+            z = max(h for h in floors_at(candidates, *spawn) if h < 260)
+            z2 = max(h for h in floors_at(candidates, *marker) if h < 260)
+            # Conservative box test at the initial actor position. This is
+            # independent of the engine's capsule sweep and cooking phase.
+            overlap = np.all((lo[:, :2] < spawn + 36) & (hi[:, :2] > spawn - 36), axis=1)
+            overlap &= (lo[:, 2] < 257) & (hi[:, 2] > 73)
+            # AABB corner overlap is not a collision. Check actual closest
+            # surface distance to the vertical axis of the 36/92 cm capsule.
+            clearance = 999.
+            for t in tri[overlap]:
+                face = [Vector(row) for row in t]
+                for k in range(109, 222, 4):
+                    center = Vector((*spawn, k))
+                    point = closest_point_on_tri(center, *face)
+                    clearance = min(clearance, (point - center).length)
+            assert clearance > 36.1 and z < 73 and z >= 0
+            results.append(dict(title=title, spawn_z_cm=round(float(z), 2),
+                                marker_z_cm=round(float(z2), 2),
+                                initial_capsule_clear=True, approach=trace_route(candidates, spawn, marker, z)))
+    return results
+
+
+def verify():
+    raw = OUTPUT.read_bytes()
+    magic, sections = struct.unpack_from('<4sI', raw)
+    assert magic == b'SCV2' and 0 < sections <= 20000
+    count_v, count_t = 0, 0
+    off = 8
+    collider = []
+    types = Counter()
+    for _ in range(sections):
+        flags, color, nv, ni = struct.unpack_from('<4I', raw, off)
+        off += 16
+        assert flags in (0, 1, 3) and color < (1 << 24)
+        assert 3 <= nv <= 8000000 and 3 <= ni <= 24000000 and ni % 3 == 0
+        v = np.frombuffer(raw, '<f4', 6 * nv, off).reshape(nv, 6)
+        off += 24 * nv
+        i = np.frombuffer(raw, '<u4', ni, off).reshape(-1, 3)
+        off += 4 * ni
+        assert np.all(np.isfinite(v)) and i.max() < nv
+        assert np.allclose(np.linalg.norm(v[:, 3:], axis=1), 1., atol=.00002)
+        t = v[i, :3]
+        cp = np.cross(t[:, 2] - t[:, 0], t[:, 1] - t[:, 0])
+        for corner in range(3):
+            assert np.all(np.sum(cp * v[i[:, corner], 3:], axis=1) > 0.)
+        if flags & 1:
+            collider.append(t)
+        types[str(flags)] += len(t)
+        count_t += len(t)
+        count_v += len(v)
+    assert off == len(raw)
+    col = np.concatenate(collider)
+    assert source['boundary_loops'] == 2
+    assert source['tree_trunks'] == sum(trees.values()) - trees.get('shrub', 0)
+    assert sum(trees.values()) > 1500
+    return dict(file=OUTPUT.name, sha256=hashlib.sha256(raw).hexdigest(), bytes=off,
+                basis='cm X north, Y east, Z up', sections=sections,
+                vertices=count_v, triangles=count_t, collision_triangles=len(col),
+                triangles_by_flags=types, trees_by_species=trees, source=source,
+                checks='SCV2 structure, indices, face orientation, normals, spawn/marker ground probes, spawn capsule axis sampled every 4 cm and 20 cm approach samples to 7 m',
+                stops=test_stops(col), runtime_tested=False)
+
+
+def main():
+    for ob in sorted(bpy.context.scene.objects, key=lambda o: o.name):
+        if ob.type != 'MESH':
+            continue
+        if ob.name.startswith('Flora_'):
+            foliage(ob)
+        else:
+            architecture(ob)
+    print('Collected', len(set(parts) | set(smooth)), 'batches', dict(source), flush=True)
+    write()
+    result = verify()
+    REPORT.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    print('SCV2', result['sections'], result['bytes'], result['triangles'],
+          'triangles', len(result['stops']), 'stops', flush=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,220 @@
+{
+  "id": "boy",
+  "height": 1.79,
+  "source_sha256": "827fcc04a415e8b8c75673f16afeab0b30e3a1173b60d5b8b9edb0aa32a84395",
+  "credit": "Stylized Anime Japanese High School Boy 7 by Reddit Rabbit (suzuart). https://sketchfab.com/3d-models/stylized-anime-japanese-high-school-boy-7-b1c1040f205447b482298a6e350dd04a CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Campus adaptation: scale, orientation, armature and skin weights.",
+  "yaw_degrees": 0.09966702031915048,
+  "vertices": 37771,
+  "images": 4,
+  "coordinates": "metres, +Y up, -Z forward after Three.js root.rotation.y = Math.PI",
+  "joint": {
+    "pelvis": {
+      "parent": null,
+      "head": [
+        -0.0,
+        0.93617,
+        -0.024521
+      ],
+      "tail": [
+        -0.0,
+        1.06505,
+        -0.037185
+      ]
+    },
+    "spine": {
+      "parent": "pelvis",
+      "head": [
+        -0.0,
+        1.06505,
+        -0.037185
+      ],
+      "tail": [
+        -0.0,
+        1.41231,
+        -0.009031
+      ]
+    },
+    "neck": {
+      "parent": "spine",
+      "head": [
+        -0.0,
+        1.41231,
+        -0.009031
+      ],
+      "tail": [
+        -0.0,
+        1.48749,
+        -0.004908
+      ]
+    },
+    "head": {
+      "parent": "neck",
+      "head": [
+        -0.0,
+        1.48749,
+        -0.004908
+      ],
+      "tail": [
+        -0.0,
+        1.74346,
+        -0.025875
+      ]
+    },
+    "upper_arm.L": {
+      "parent": "spine",
+      "head": [
+        -0.169073,
+        1.39978,
+        -0.000474
+      ],
+      "tail": [
+        -0.239622,
+        1.156624,
+        0.002178
+      ]
+    },
+    "forearm.L": {
+      "parent": "upper_arm.L",
+      "head": [
+        -0.239622,
+        1.156624,
+        0.002178
+      ],
+      "tail": [
+        -0.332838,
+        0.913468,
+        -0.04791
+      ]
+    },
+    "hand.L": {
+      "parent": "forearm.L",
+      "head": [
+        -0.332838,
+        0.913468,
+        -0.04791
+      ],
+      "tail": [
+        -0.350441,
+        0.809648,
+        -0.062135
+      ]
+    },
+    "thigh.L": {
+      "parent": "pelvis",
+      "head": [
+        -0.093288,
+        0.93617,
+        -0.024521
+      ],
+      "tail": [
+        -0.097329,
+        0.49046,
+        -0.004889
+      ]
+    },
+    "shin.L": {
+      "parent": "thigh.L",
+      "head": [
+        -0.097329,
+        0.49046,
+        -0.004889
+      ],
+      "tail": [
+        -0.110665,
+        0.10919,
+        0.029062
+      ]
+    },
+    "foot.L": {
+      "parent": "shin.L",
+      "head": [
+        -0.110665,
+        0.10919,
+        0.029062
+      ],
+      "tail": [
+        -0.110665,
+        0.03938,
+        -0.115928
+      ]
+    },
+    "upper_arm.R": {
+      "parent": "spine",
+      "head": [
+        0.169073,
+        1.39978,
+        -0.000474
+      ],
+      "tail": [
+        0.239622,
+        1.156624,
+        0.002178
+      ]
+    },
+    "forearm.R": {
+      "parent": "upper_arm.R",
+      "head": [
+        0.239622,
+        1.156624,
+        0.002178
+      ],
+      "tail": [
+        0.332838,
+        0.913468,
+        -0.04791
+      ]
+    },
+    "hand.R": {
+      "parent": "forearm.R",
+      "head": [
+        0.332838,
+        0.913468,
+        -0.04791
+      ],
+      "tail": [
+        0.350441,
+        0.809648,
+        -0.062135
+      ]
+    },
+    "thigh.R": {
+      "parent": "pelvis",
+      "head": [
+        0.093288,
+        0.93617,
+        -0.024521
+      ],
+      "tail": [
+        0.097329,
+        0.49046,
+        -0.004889
+      ]
+    },
+    "shin.R": {
+      "parent": "thigh.R",
+      "head": [
+        0.097329,
+        0.49046,
+        -0.004889
+      ],
+      "tail": [
+        0.110665,
+        0.10919,
+        0.029062
+      ]
+    },
+    "foot.R": {
+      "parent": "shin.R",
+      "head": [
+        0.110665,
+        0.10919,
+        0.029062
+      ],
+      "tail": [
+        0.110665,
+        0.03938,
+        -0.115928
+      ]
+    }
+  }
+}

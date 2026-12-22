@@ -1,16 +1,20 @@
 {
-  "name": "sjz-university-campus",
+  "name": "campus-walk-v2",
   "version": "1.0.0",
   "private": true,
   "description": "石家庄学院双校区三维校园漫游",
   "scripts": {
-    "build": "node scripts/build.cjs"
+    "build": "node scripts/build.cjs --selected",
+    "atelier": "node scripts/atelier.cjs --selected"
   },
   "dependencies": {
     "fflate": "0.8.2",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "three-mesh-bvh": "0.9.2"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
-  }
+    "esbuild": "0.28.2",
+    "pngjs": "7.0.0"
+  },
+  "type": "module"
 }

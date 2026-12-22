@@ -4,6 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 from flora import create_trees
+from detail import portal
 R=random.Random(2612)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
@@ -102,13 +103,26 @@ class Model:
      for j in range(nn):
       xx=(j-(nn-1)/2)*gw
       if i==0 and j==nn//2 and not side:
-       face(xx,D/2+.072,.06,gw*.96,.2,fh*.87,'dark')
-       face(xx,D/2+.8,fh*.85,gw*1.38,1.84,.24,'ivory')
+       def entrance(u,v,bottom,span,depth,height,material):
+        face(xx+u,D/2+v,bottom,span,depth,height,material)
+       portal(entrance,min(gw*.928,3.27),min(3.16,fh*.85))
       else:
        face(xx,D/2+.03,zz+fh*.255,gw*.74,.115,fh*.56,R.choices(['glass','dark','pane'],[6,3,1])[0])
-       face(xx,D/2+.11,zz+fh*.255,.092,.06,fh*.56,'slate')
+       face(xx,D/2+.104,zz+fh*.255,.083,.087,fh*.56,'slate')
+       if i<2:
+        # The lower floors have a transom, a deep sill and two side jambs.
+        face(xx,D/2+.103,zz+fh*.659,gw*.74,.06,.063,'metal')
+        face(xx,D/2+.144,zz+fh*.255-.086,gw*.74+.231,.335,.094,'rim')
+        for k in (-1,1):
+         face(xx+k*gw*.37,D/2+.057,zz+fh*.255,.079,.138,fh*.56,'slate')
  def tree(self,x,y,h=9,k='plane',z=0):
   seed=R.randrange(100000000)
+  # Keep the RNG sequence even when a trunk is excluded at a junction.
+  # Plaza hedges grow above buried sections of the road and stay in place.
+  if z<=.02:
+   for ax,ay,ux,uy,length,limit in getattr(self,'_roads',()):
+    d=max(0,min(length,(x-ax)*ux+(y-ay)*uy))
+    if (x-ax-ux*d)**2+(y-ay-uy*d)**2<limit: return
   if self.n:
    if (130<x<158 and 250<y<295) or (225<x<246 and 386<y<413) or (350<x<381 and 478<y<505) or (303<x<310 and 232<y<282):return
   elif (204<x<290 and 415<y<425) or (288<x<311 and 446<y<464) or (611<x<648 and 600<y<620) or (399<x<410 and 190<y<196):return
@@ -123,6 +137,11 @@ class Model:
   x,y=a;X,Y=b;self.box((x+X)/2,(y+Y)/2,z,hypot(X-x,Y-y),w,h,m,atan2(Y-y,X-x))
  def road(self,pts,w=8,walk=False,lines=False):
   for i,(a,b) in enumerate(zip(pts,pts[1:])):
+   if not walk:
+    if not hasattr(self,'_roads'): self._roads=[]
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    length=hypot(dx,dy)
+    if length>0:self._roads.append((*a,dx/length,dy/length,length,(w*.5+.39)**2))
    lv=(.006 if walk else .044)+.001*(i%3)
    if not walk:self.stripe(a,b,w+3,0,.028,'curb')
    self.stripe(a,b,w,lv-.004,.02,'walk' if walk else 'road')
@@ -131,7 +150,9 @@ class Model:
     x,y=a;dx,dy=b[0]-x,b[1]-y;L=hypot(dx,dy);an=atan2(dy,dx)
     for j in range(2,int(L)-1,7):self.box(x+j*dx/L,y+j*dy/L,.074,3.3,.19,.012,'#efd99e',an)
  def pole(self,x,y,h=5):
-  self.tube((x,y,.05),(x,y,h),.099,'slate');self.tube((x,y,h-.36),(x,y,h+.08),.32,'lamp')
+  self.tube((x,y,-.015),(x,y,.302),.179,'slate',10)
+  self.tube((x,y,.285),(x,y,.357),.143,'metal',10)
+  self.tube((x,y,.35),(x,y,h),.099,'slate');self.tube((x,y,h-.36),(x,y,h+.08),.32,'lamp')
   self.tube((x,y,h+.08),(x,y,h+.18),.38,'metal')
  def finish(self):
   self.flush();treecol=collection('林荫与花木',self.base);create_trees(self.trees,treecol)

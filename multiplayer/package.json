@@ -1,0 +1,14 @@
+{
+  "name": "campus-walk-multiplayer",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Five-player campus walk socket relay and static page",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js",
+    "load": "node load.js"
+  },
+  "dependencies": { "ws": "8.23.4" }
+}

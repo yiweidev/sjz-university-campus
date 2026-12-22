@@ -1,0 +1,220 @@
+{
+  "id": "girl",
+  "height": 1.69,
+  "source_sha256": "5f1fb567fd3f901eb7128bfec968287722506d5b735c49c4aa87e77081c661e7",
+  "credit": "Stylized Anime Japanese High School Girl 5 by Reddit Rabbit (suzuart). https://sketchfab.com/3d-models/stylized-anime-japanese-high-school-girl-5-1bba2b91675f45b3af1fb13cd4b0890f CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Campus adaptation: scale, orientation, armature and skin weights. Adjusted pleat length and skirt drape.",
+  "yaw_degrees": 0.1595974248772588,
+  "vertices": 42810,
+  "images": 4,
+  "coordinates": "metres, +Y up, -Z forward after Three.js root.rotation.y = Math.PI",
+  "joint": {
+    "pelvis": {
+      "parent": null,
+      "head": [
+        -0.0,
+        0.87204,
+        -0.008731
+      ],
+      "tail": [
+        -0.0,
+        1.00555,
+        -0.024994
+      ]
+    },
+    "spine": {
+      "parent": "pelvis",
+      "head": [
+        -0.0,
+        1.00555,
+        -0.024994
+      ],
+      "tail": [
+        -0.0,
+        1.33341,
+        0.034841
+      ]
+    },
+    "neck": {
+      "parent": "spine",
+      "head": [
+        -0.0,
+        1.33341,
+        0.034841
+      ],
+      "tail": [
+        -0.0,
+        1.39087,
+        0.027505
+      ]
+    },
+    "head": {
+      "parent": "neck",
+      "head": [
+        -0.0,
+        1.39087,
+        0.027505
+      ],
+      "tail": [
+        -0.0,
+        1.64606,
+        -0.008904
+      ]
+    },
+    "upper_arm.L": {
+      "parent": "spine",
+      "head": [
+        -0.150253,
+        1.30468,
+        0.01183
+      ],
+      "tail": [
+        -0.2088,
+        1.08085,
+        0.00169
+      ]
+    },
+    "forearm.L": {
+      "parent": "upper_arm.L",
+      "head": [
+        -0.2088,
+        1.08085,
+        0.00169
+      ],
+      "tail": [
+        -0.311828,
+        0.857021,
+        -0.000992
+      ]
+    },
+    "hand.L": {
+      "parent": "forearm.L",
+      "head": [
+        -0.311828,
+        0.857021,
+        -0.000992
+      ],
+      "tail": [
+        -0.360855,
+        0.759001,
+        0.008775
+      ]
+    },
+    "thigh.L": {
+      "parent": "pelvis",
+      "head": [
+        -0.074852,
+        0.87204,
+        -0.008731
+      ],
+      "tail": [
+        -0.075129,
+        0.46306,
+        -0.000376
+      ]
+    },
+    "shin.L": {
+      "parent": "thigh.L",
+      "head": [
+        -0.075129,
+        0.46306,
+        -0.000376
+      ],
+      "tail": [
+        -0.064315,
+        0.10309,
+        0.021498
+      ]
+    },
+    "foot.L": {
+      "parent": "shin.L",
+      "head": [
+        -0.064315,
+        0.10309,
+        0.021498
+      ],
+      "tail": [
+        -0.064315,
+        0.03718,
+        -0.115392
+      ]
+    },
+    "upper_arm.R": {
+      "parent": "spine",
+      "head": [
+        0.150253,
+        1.30468,
+        0.01183
+      ],
+      "tail": [
+        0.2088,
+        1.08085,
+        0.00169
+      ]
+    },
+    "forearm.R": {
+      "parent": "upper_arm.R",
+      "head": [
+        0.2088,
+        1.08085,
+        0.00169
+      ],
+      "tail": [
+        0.311828,
+        0.857021,
+        -0.000992
+      ]
+    },
+    "hand.R": {
+      "parent": "forearm.R",
+      "head": [
+        0.311828,
+        0.857021,
+        -0.000992
+      ],
+      "tail": [
+        0.360855,
+        0.759001,
+        0.008775
+      ]
+    },
+    "thigh.R": {
+      "parent": "pelvis",
+      "head": [
+        0.074852,
+        0.87204,
+        -0.008731
+      ],
+      "tail": [
+        0.075129,
+        0.46306,
+        -0.000376
+      ]
+    },
+    "shin.R": {
+      "parent": "thigh.R",
+      "head": [
+        0.075129,
+        0.46306,
+        -0.000376
+      ],
+      "tail": [
+        0.064315,
+        0.10309,
+        0.021498
+      ]
+    },
+    "foot.R": {
+      "parent": "shin.R",
+      "head": [
+        0.064315,
+        0.10309,
+        0.021498
+      ],
+      "tail": [
+        0.064315,
+        0.03718,
+        -0.115392
+      ]
+    }
+  }
+}

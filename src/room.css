@@ -1,0 +1,73 @@
+#walkUI #meet{position:absolute;top:calc(var(--gutter) + 57px);right:var(--gutter);border-radius:24px;padding:6px 14px;gap:8px}
+#meet i{border-radius:50%;width:8px;height:8px;background:#ffa469}
+#meet.online i{background:#7bedab;box-shadow:0 0 0 4px #80ffbf21}
+#walkUI.photo #meet,#walkUI.photo .peerTag,#walkUI:has(#journeys:not([hidden])) #meet,#lobby [hidden]{display:none!important}
+#lobby{color:var(--ink);background:var(--paper);width:min(404px,92vw);max-height:89dvh;padding:23px 24px;border:none;border-radius:21px;pointer-events:auto;touch-action:pan-y;overflow:auto;box-shadow:0 24px 90px #082e3777;backdrop-filter:blur(18px)}
+#lobby::backdrop{background:#092d314a}
+#lobby .lhead,#lobby .choose,#joinRoom{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#lobby strong{font-size:19px}
+#walkUI #exitLobby{font-size:25px;min-width:32px;padding:0}
+#lobby .choose{margin-top:13px}
+#lobby .choose button{flex:1;flex-direction:column;align-items:flex-start;gap:7px;min-height:82px;background:var(--pale);font-size:14px;padding:12px}
+#lobby .choose button:hover,#lobby button:focus-visible{outline:2px solid #e99059;outline-offset:1px}
+#lobby .choose em{font:italic bold 19px Georgia;color:var(--green)}
+#lobby p{color:var(--sub);font-size:12px;line-height:1.7;margin:12px 0 0}
+#lobby h3{font-size:16px;margin:0 0 12px}
+#lobby small{font-size:11px;color:var(--sub);font-weight:400}
+#together{margin-top:17px;border-top:1px solid var(--line);padding-top:16px}
+#joinRoom input{min-width:0;flex:1;pointer-events:auto;padding:10px;background:var(--pale);border-radius:9px;user-select:text}
+#joinRoom input:focus{outline:1px solid var(--green)}
+#joinRoom button,#walkUI #disconnect{background:#146255;color:white;padding:10px 18px}
+#walkUI #disconnect{margin-top:12px}
+.peerTag{background:#103535dc;border:1px solid #ffffff4a;color:#fffaf0;position:absolute;padding:4px 9px;border-radius:20px;font-size:11px;white-space:nowrap;transform:translate(-50%,-100%)}
+body.explore .credit{left:auto!important;right:clamp(14px,2.1vw,34px)!important;top:calc(clamp(14px,2.1vw,34px) + 103px)!important;max-width:218px!important}
+body.explore:has(#journeys:not([hidden])) .credit,body.explore:has(.photo) .credit{display:none}
+@media(max-width:680px){#walkUI #meet{font-size:11px;min-height:30px;padding:4px 11px;top:58px}body.explore .credit{top:95px!important;font-size:10px!important;max-width:43vw!important}#lobby{padding:16px}#lobby .choose button{padding:10px;font-size:12px}}
+
+#walkUI dialog{pointer-events:auto;user-select:text;touch-action:pan-y}
+#arrival,#warp{width:min(440px,94vw);border:none;border-radius:24px;padding:26px 30px;color:#123d37;background:#fffef8;box-shadow:0 25px 96px #042c3590;max-height:95dvh;overflow:auto}
+#arrival::backdrop,#warp::backdrop{background:#071f2659;backdrop-filter:blur(4px)}
+#arrival .airline,#arrival .lens,#warp .whead,#warp .campusTabs{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#arrival .airline{font:700 10px Arial;letter-spacing:1.7px;color:#326f62}
+#arrival h1{font-size:33px;letter-spacing:1px;margin:15px 0 4px}
+#arrival p,#warp p{font-size:13px;color:#516962;line-height:1.65;margin:0}
+#arrival .students{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0}
+#arrival button[data-student]{display:block;position:relative;overflow:hidden;padding:0;background:#edf2ef;border:2px solid transparent;border-radius:16px}
+#arrival button[aria-pressed=true]{border-color:#086554;color:white;background:#086554}
+#arrival button[data-student] img{width:100%;height:clamp(88px,21dvh,192px);object-fit:cover;object-position:center 46%;display:block;clip-path:inset(0);transform:scale(1.12)}
+#arrival button[data-student] span{position:relative;display:flex;padding:10px 14px;font-weight:700;background:inherit;justify-content:space-between}
+#arrival button[aria-pressed=false] b{visibility:hidden}
+#arrival label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+#arrival small,#arrival .lens span{font-size:12px;color:#647b75;font-weight:400}
+#nickname{display:block;width:100%;font-size:16px;user-select:text;pointer-events:auto;background:#f0f4ef;padding:11px 14px;border:1px solid #d1dfd6;border-radius:10px;margin:7px 0 10px}
+#nickname:focus,#walkUI button:focus-visible{outline:2px solid #e99b5d}
+#arrival #beginTrip{width:100%;padding:14px 22px;justify-content:space-between;font-weight:700;background:#ff994e;color:#1d342a;font-size:16px;margin-top:18px;border-radius:13px}
+#eyes{accent-color:#14665b;width:17px;height:17px}
+#walkUI #travelTools{display:flex;align-items:center;position:absolute;right:var(--gutter);top:calc(var(--gutter) + 105px);padding:4px;gap:0}
+#walkUI #travelTools button{font-size:12px;padding:4px 9px;min-height:32px}
+#walkUI #seatOffer:not([hidden]){position:absolute;pointer-events:auto;top:68%;left:50%;transform:translateX(-50%);background:#ff994e;color:#173e32;box-shadow:0 3px 12px #132a3025}
+#walkUI #seatOffer[hidden],#walkUI.photo #travelTools,#walkUI.photo #seatOffer,#walkUI:has(#journeys:not([hidden])) #travelTools,#walkUI:has(#journeys:not([hidden])) #seatOffer{display:none}
+body.explore .credit{top:calc(clamp(14px,2.1vw,34px) + 158px)!important}
+#walkUI #rideW{background:#e2f4ea;color:#124437}
+#walkUI #rideW kbd{background:#185c51;color:white}
+#warp{padding:16px 22px;width:min(545px,95vw)}
+#warp .whead strong{font-size:18px}
+#warp .campusTabs{justify-content:flex-start;margin:6px 0 12px}
+#warp #homeW{margin-left:auto;background:#ffdfbe}
+#warp .picked,#warp .campusTabs button:hover{background:#146153;color:white}
+#warpMap{position:relative;width:fit-content;margin:auto}
+#birdMap{display:block;max-width:100%;max-height:62dvh;cursor:crosshair;pointer-events:auto;border-radius:12px}
+#warpPins button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:2px solid #fffef5;background:#11493f;color:white;min-height:23px;height:23px;width:23px;padding:0;border-radius:50%;font:600 11px Arial}
+#warpPins button:hover{background:#cc5528}
+#warp p{text-align:center;margin:9px 0 0}
+@media(max-width:760px),(max-height:500px){
+ #walkUI #travelTools{top:95px;right:10px}#walkUI #travelTools button{font-size:11px;min-height:26px;padding:4px 6px}
+ #travelTools kbd,#travelTools svg{display:none!important}
+ body.explore .credit{top:137px!important;right:10px!important}
+ #arrival{padding:18px 20px}#arrival .students{margin:12px 0}
+ #arrival h1{font-size:26px;margin:9px 0 0}#arrival .lens span{font-size:11px}
+ #walkUI #actions #rideW{font-size:10px}#walkUI #rideW svg{display:inline-block;width:14px}#walkUI #actions #rideW{gap:2px}
+ #walkUI #actions{grid-template-columns:repeat(2,65px)}
+ #warp{padding:12px 14px}#warp .campusTabs button{font-size:11px;padding:5px 7px}
+}
+#walkUI #seatOffer:not([hidden]){top:auto;right:var(--gutter);bottom:calc(var(--gutter) + 81px);left:auto;transform:none}@media(max-width:680px){#walkUI #seatOffer:not([hidden]){bottom:calc(var(--gutter) + 143px)}#walkUI #actions #rideW svg{display:inline-block!important}#walkUI #actions #rideW{font-size:10px;padding:0}}

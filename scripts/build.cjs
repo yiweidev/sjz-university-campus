@@ -5,6 +5,7 @@ const zlib = require('node:zlib');
 const esbuild = require('esbuild');
 const cfg = require('../build.json');
 process.chdir(path.join(__dirname, '..'));
+const pair=require('./selected-pack.cjs');
 
 function scriptText(input) {
   return String(input).replace(/<\/script/gi, '<\\/script');
@@ -34,18 +35,19 @@ function asset({ id, file, mode }) {
   return '<script type="' + type + '" id="' + id + '">' + content + '</script>';
 }
 
-const source = fs.readFileSync(cfg.shell, 'utf8');
+const source = fs.readFileSync(cfg.shell, 'utf8').replace('</head>', '<style>'+fs.readFileSync('src/room.css','utf8')+'</style></head>').replace(/\r\n/g,'\n');
 const parts = source.split('<!-- APP_SCRIPT -->');
 if (parts.length !== 2) throw new Error('Expected one application slot');
 const bundle = esbuild.buildSync({
   entryPoints: [cfg.entry], bundle: true, format: 'iife', write: false,
   target: ['chrome109', 'edge109', 'firefox116', 'safari16.4'],
-  charset: 'utf8', minify: true, legalComments: 'inline'
+  charset: 'utf8', minify: true, legalComments: 'inline', loader:{'.jpg':'dataurl'}
 });
 const blocks = cfg.assets.map(asset);
+blocks.push(pair.pack());
 blocks.push('<script>' + scriptText(bundle.outputFiles[0].text) + '</script>');
 const result = parts.join(blocks.join('\n'));
-for (const dest of process.argv.includes('--page-only') ? ['index.html'] : ['index.html', cfg.out]) {
+for (const dest of pair.test ? ['qa/selected_test/index.html'] : process.argv.includes('--page-only') ? ['index.html'] : ['index.html', cfg.out]) {
   fs.mkdirSync(path.dirname(dest), {recursive: true});
   fs.writeFileSync(dest, result);
   console.log(dest, Buffer.byteLength(result), 'bytes');
