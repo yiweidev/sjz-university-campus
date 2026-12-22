@@ -134,7 +134,15 @@ export async function startServer(env = process.env) {
   });
 
   sockets.on('connection', ws => {
+    // Return the slot before sending a server-initiated close. A reconnect
+    // can reach us before the old socket completes its closing handshake.
+    const vacate = () => {
+      clearTimeout(expiry);
+      release(ws);
+      if (id && players.get(id) === ws) players.delete(id);
+    };
     const close = (n, msg) => {
+      vacate();
       ws.close(n, msg);
       setTimeout(() => { if (ws.readyState !== WebSocket.CLOSED) ws.terminate(); }, 1500).unref();
     };
@@ -143,11 +151,7 @@ export async function startServer(env = process.env) {
     ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => ws.terminate());
-    ws.on('close', () => {
-      clearTimeout(expiry);
-      release(ws);
-      if (id) players.delete(id);
-    });
+    ws.on('close', vacate);
     ws.on('message', (raw, binary) => {
       if (ws.readyState !== WebSocket.OPEN) return;
       const now = performance.now();
