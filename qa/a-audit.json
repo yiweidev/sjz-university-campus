@@ -1,0 +1,56 @@
+{
+  "scene": {
+    "points": 22,
+    "trees": 1678,
+    "objects": 1764,
+    "meshes": 110,
+    "triangles": 2020546
+  },
+  "landmarks_verified": 22,
+  "offline_browser": {
+    "load_s": 0.89,
+    "GPU": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "initial": {
+      "site": "s",
+      "night": false,
+      "selected": null,
+      "eye": [
+        1080.9641614786779,
+        884.8358582866293,
+        282.88302203783235
+      ],
+      "target": [
+        71,
+        0,
+        -21
+      ],
+      "tri": 1521800,
+      "draws": 253,
+      "assets": 230,
+      "trees": 49
+    },
+    "events": "campus/search/close/home/drag/zoom/night/layers/tour/clean OK",
+    "fps": "228.0",
+    "errors": [],
+    "external": []
+  },
+  "motion": {
+    "day": {
+      "max_pair_change_percent": 0.7106,
+      "reversal_percent": 0.0329
+    },
+    "night": {
+      "max_pair_change_percent": 0.7239,
+      "reversal_percent": 0.0631
+    }
+  },
+  "night_mad": [
+    1.046,
+    0.73,
+    0.927
+  ],
+  "sha256": {
+    "A-石家庄学院校园沙盘.blend": "ef329a250853f023679d2338d4feb97b1046fc298cfbd23ce596dd9bf43dd489",
+    "A-石家庄学院校园漫游.html": "fc336e53df2a6ca12584485a138b1bc2f9d355dabc4aa53830c179b6e7dddbea"
+  }
+}

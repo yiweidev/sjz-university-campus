@@ -1,0 +1,17 @@
+{
+  "mode": "structure_only",
+  "version": null,
+  "start": 1,
+  "end": 900,
+  "width": 2560,
+  "height": 1440,
+  "total": 900,
+  "verified": 0,
+  "all_hashes_verified": false,
+  "retry_ranges": "",
+  "missing": "",
+  "bad_png": "",
+  "wrong_size": "",
+  "hash_mismatch": "",
+  "unlisted": ""
+}

@@ -1,0 +1,52 @@
+// Generate a self-contained page. Opening the resulting file needs no server.
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const esbuild = require('esbuild');
+const cfg = require('../build.json');
+process.chdir(path.join(__dirname, '..'));
+
+function scriptText(input) {
+  return String(input).replace(/<\/script/gi, '<\\/script');
+}
+
+function asset({ id, file, mode }) {
+  const bytes = fs.readFileSync(file);
+  let type, content;
+  switch (mode) {
+    case 'gzip-base64':
+      if (bytes.toString('ascii', 0, 4) !== 'glTF' || bytes.readUInt32LE(4) !== 2 ||
+          bytes.readUInt32LE(8) !== bytes.length) throw new Error('Invalid GLB header in ' + file);
+      type = 'application/octet-stream';
+      content = zlib.gzipSync(bytes, {level: 7}).toString('base64');
+      break;
+    case 'json':
+      type = 'application/json';
+      content = JSON.stringify(JSON.parse(bytes.toString())).replaceAll('<', '\\u003c');
+      break;
+    case 'text':
+      type = 'text/plain';
+      content = scriptText(bytes);
+      break;
+    default:
+      throw new Error('Unknown asset mode ' + mode);
+  }
+  return '<script type="' + type + '" id="' + id + '">' + content + '</script>';
+}
+
+const source = fs.readFileSync(cfg.shell, 'utf8');
+const parts = source.split('<!-- APP_SCRIPT -->');
+if (parts.length !== 2) throw new Error('Expected one application slot');
+const bundle = esbuild.buildSync({
+  entryPoints: [cfg.entry], bundle: true, format: 'iife', write: false,
+  target: ['chrome109', 'edge109', 'firefox116', 'safari16.4'],
+  charset: 'utf8', minify: true, legalComments: 'inline'
+});
+const blocks = cfg.assets.map(asset);
+blocks.push('<script>' + scriptText(bundle.outputFiles[0].text) + '</script>');
+const result = parts.join(blocks.join('\n'));
+for (const dest of process.argv.includes('--page-only') ? ['index.html'] : ['index.html', cfg.out]) {
+  fs.mkdirSync(path.dirname(dest), {recursive: true});
+  fs.writeFileSync(dest, result);
+  console.log(dest, Buffer.byteLength(result), 'bytes');
+}

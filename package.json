@@ -1,0 +1,16 @@
+{
+  "name": "sjz-university-campus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "石家庄学院双校区三维校园漫游",
+  "scripts": {
+    "build": "node scripts/build.cjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

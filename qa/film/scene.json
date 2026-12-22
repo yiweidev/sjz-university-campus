@@ -1,0 +1,58 @@
+{
+  "file": "B-纸飞机的三十秒.blend",
+  "blender": "5.2.6 LTS",
+  "scenes": [
+    {
+      "name": "纸飞机的三十秒 · 石家庄学院",
+      "render_engine": "BLENDER_EEVEE",
+      "frame_range": [
+        1,
+        900
+      ],
+      "fps": 30.0,
+      "pixels": [
+        2560,
+        1440
+      ],
+      "camera": "追光 · 六段航线",
+      "markers": [
+        [
+          1,
+          "01 东门 · 启程"
+        ],
+        [
+          121,
+          "02 广场 · 转向"
+        ],
+        [
+          271,
+          "03 图书馆 · 翻页"
+        ],
+        [
+          421,
+          "04 尚学楼 · 过顶"
+        ],
+        [
+          571,
+          "05 田径场 · 追风"
+        ],
+        [
+          721,
+          "06 全景 · 回望"
+        ]
+      ],
+      "sequencer_enabled": false,
+      "media": [],
+      "mesh_objects": 1760,
+      "hidden_mesh_objects": 0,
+      "whitebox_heights": {},
+      "whitebox_source_ids": 0,
+      "whitebox_holes": 0
+    }
+  ],
+  "datablock_faces": 291589,
+  "images": [],
+  "libraries": [],
+  "coverage": "Stored meshes before modifiers, not evaluated instances. Checks file images, libraries, movie and sound strips only.",
+  "missing": []
+}

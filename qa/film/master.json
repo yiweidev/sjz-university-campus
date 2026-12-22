@@ -1,0 +1,31 @@
+{
+  "file": "B-纸飞机的三十秒.mp4",
+  "sha256": "a99a05eeaacc45060a0757acd1310f7cb4842bc1c7daae4c39d7c078850ea156",
+  "bytes": 78395866,
+  "video": "H.264 2560x1440",
+  "frames": 900,
+  "fps": 30,
+  "duration": 30.0,
+  "timestamps_ok": true,
+  "dark_frames": [
+    1
+  ],
+  "consecutive_identical_frames_at_416px": 0,
+  "largest_changes": [
+    724,
+    424,
+    423,
+    723,
+    271,
+    725,
+    718,
+    571,
+    719,
+    717,
+    422,
+    722
+  ],
+  "audio": "AAC 48000 Hz stereo",
+  "integrated_lufs": -16.0,
+  "true_peak_dbtp": -2.0
+}

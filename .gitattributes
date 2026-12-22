@@ -1,0 +1,6 @@
+* text=auto eol=lf
+/index.html -text -diff
+/src/index.html -text whitespace=cr-at-eol
+*.glb binary
+*.png binary
+*.jpg binary

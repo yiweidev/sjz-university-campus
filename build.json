@@ -1,0 +1,28 @@
+{
+  "entry": "src/app.js",
+  "shell": "src/index.html",
+  "out": "dist/A-石家庄学院校园漫游.html",
+  "assets": [
+    {
+      "id": "mapdata",
+      "file": "model/campus.glb",
+      "mode": "gzip-base64",
+      "check": "glb"
+    },
+    {
+      "id": "poi",
+      "file": "data/points.json",
+      "mode": "json"
+    },
+    {
+      "id": "three-license",
+      "file": "node_modules/three/LICENSE",
+      "mode": "text"
+    },
+    {
+      "id": "fflate-license",
+      "file": "node_modules/fflate/LICENSE",
+      "mode": "text"
+    }
+  ]
+}

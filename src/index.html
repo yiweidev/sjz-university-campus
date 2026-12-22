@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>石家庄学院 · 校园漫游</title>
+<style>
+*{box-sizing:border-box}html,body,#scene,#tags,#back{margin:0;position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+body{font:14px/1.5 "Microsoft Yahei UI","PingFang SC",sans-serif;--ink:#143734;--green:#07665d;--sub:#55736e;--paper:rgba(254,255,251,.94);--line:rgba(54,92,76,.15);--pale:#e4efe9;color:var(--ink);background:#d9e7df;user-select:none}
+#back{background:radial-gradient(ellipse at 48% 54%,#faf8e8 0%,#e4f0e8 47%,#c6ded7 100%)}#scene{touch-action:none;outline:none}
+body.night{--ink:#f2fcfc;--sub:#a4c5cb;--paper:rgba(18,41,54,.94);--line:#355059;--green:#6de7d1;--pale:#24424a}body.night #back{background:radial-gradient(ellipse at center,#213a50,#0c2033 65%,#091826)}
+button,input{font:inherit;color:inherit;border:none;background:none;outline:none}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 15px;border-radius:11px;white-space:nowrap;min-height:40px;transition:transform .2s}
+button:focus-visible,input:focus-visible{outline:2px solid #d69348}button:hover{background:var(--pale)}button:active{transform:scale(.95)}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.panel{background:var(--paper);box-shadow:0 7px 22px #102f3614,0 1px 3px #102f3610;border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px)}
+header{position:absolute;top:24px;left:30px;right:30px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header>*{pointer-events:auto}.brand{display:flex;gap:13px;align-items:center}.seal{width:52px;height:52px;color:#f6f4df;background:#10574e;display:grid;place-items:center;border-radius:50%;border:1px solid #15584f;box-shadow:inset 0 0 0 3px #10574e,inset 0 0 0 4px #cad9bb}.seal svg{width:35px;height:35px;stroke-width:1.25}
+h1{font:700 26px/1.24 KaiTi,"Noto Serif SC",serif;margin:0;letter-spacing:3px}.en{font:600 9px Arial;letter-spacing:1.48px;margin-top:4px}
+.seg,.tools,nav{display:flex;padding:5px;gap:3px;align-items:center}.seg{position:absolute;left:50%;transform:translateX(-50%)}.seg button{width:100px;font-weight:600}
+button.active,.cta{background:#09685c;color:#fff}.cta:hover,button.active:hover{background:#158175}
+.tools button,#side button,.icon{width:41px;padding:0}.tools button{width:auto;padding:0 12px}.tools button:last-child{padding:0 10px}
+.sep{width:1px;height:21px;background:var(--line);margin:0 3px}
+nav{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);padding:7px;gap:4px;border-radius:19px}nav button{height:45px;font-weight:600;padding:0 17px}
+#side{position:absolute;right:30px;bottom:42px;display:grid;justify-items:center;gap:13px}#side .panel{display:grid;padding:4px}#side #compass{width:56px;height:56px;border:1px solid var(--line);border-radius:50%;background:var(--paper);padding:0}#compass svg{width:46px;height:46px}#side .sep{width:27px;height:1px;margin:0 7px}
+#tags{pointer-events:none}.tag{pointer-events:auto;position:absolute;transform:translate(-50%,-100%);min-height:28px;font-size:12.5px;font-weight:600;letter-spacing:.45px;padding:5px 11px;box-shadow:0 3px 11px #13322d36;background:var(--paper);border-radius:7px;gap:6px}.tag i{width:6px;height:6px;border-radius:50%;background:#149d80}.tag:after{content:"";position:absolute;top:100%;height:15px;border-left:1px solid var(--paper)}.tag:before{content:"";position:absolute;top:calc(100% + 13px);border:2px solid white;width:5px;height:5px;background:#117e6f;border-radius:50%}.tag:hover,.tag.mark{background:#09685c;color:white;transform:translate(-50%,-100%)}.tag.mark i{background:#fbd17d}
+#legend{position:absolute;left:31px;bottom:28px;color:var(--sub);font-size:11px;line-height:1.9}#legend b{font-weight:500;color:var(--ink);font-size:12px}#legend span{margin-right:14px}#legend a{color:inherit;text-decoration:none}
+#layer{position:absolute;bottom:111px;left:50%;transform:translateX(-10%);padding:10px;min-width:184px}#layer button{width:100%;display:flex;justify-content:space-between}#layer button:after{content:"";width:28px;height:16px;background:#a2aeaf;border-radius:12px;box-shadow:inset 0 0 0 3px #a2aeaf;background-image:radial-gradient(circle at 8px center,white 4px,transparent 5px)}#layer button.on:after{background-color:#118b70;box-shadow:inset 0 0 0 3px #118b70;background-image:radial-gradient(circle at 20px center,white 4px,transparent 5px)}
+#search,#card{position:absolute;top:98px;right:30px;width:317px;padding:16px}#search{max-height:calc(100% - 224px);display:flex;flex-direction:column;gap:10px}#query{width:100%;min-height:40px;border-radius:10px;background:var(--pale);padding:0 13px}#hits{overflow:auto}#hits button{width:100%;justify-content:flex-start;padding:10px 8px}#hits small{margin-left:auto;color:var(--sub)}
+#card{left:30px;right:auto;top:auto;bottom:110px;padding:22px;width:314px}#card small{font-size:12px;color:var(--green);letter-spacing:1px}h2{font-size:22px;margin:10px 0 5px;letter-spacing:.5px}p{font-size:13px;line-height:1.82;color:var(--sub);margin:7px 0 15px}.close{position:absolute;right:8px;top:8px}.next{background:var(--pale);font-size:13px;padding:0 13px;width:100%;justify-content:space-between}
+#tourbar{position:absolute;bottom:114px;left:50%;transform:translateX(-50%);padding:11px 20px;font-size:14px;white-space:nowrap}
+#load{position:absolute;inset:0;z-index:10;background:#e4efe9;color:#16483f;display:grid;place-content:center;justify-items:center;gap:18px;font-size:16px;letter-spacing:2px}#load:after{content:"";height:2px;background:#227961;width:145px;animation:move 1s infinite alternate}@keyframes move{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+[hidden],body.clean .ui,body.clean #tags{display:none!important}#restore{position:absolute;right:20px;top:20px;opacity:.55;display:none}body.clean #restore{display:flex}
+@media(max-width:1060px){header{left:18px;right:18px}.tools span,#legend b{display:none}.seg button{width:77px}#side{right:14px}#legend{bottom:5px;left:14px}#card{left:15px;width:275px}nav button{padding:0 12px}}
+@media(max-width:740px){header{top:12px;left:12px;right:12px;align-items:start}.brand{gap:7px}.seal{width:38px;height:38px}.seal svg{width:25px;height:25px}h1{font-size:18px}.en{font-size:6px;letter-spacing:1px}.seg{top:54px;padding:3px}.seg button{min-height:32px;width:78px;font-size:12px}.tools{gap:0;padding:1px}.tools .sep{display:none}.tools button{min-height:36px;padding:0 9px}nav{bottom:26px;padding:4px;gap:0;width:fit-content;max-width:97%}nav button{padding:4px 10px;flex-direction:column;font-size:10px;gap:3px;height:48px;min-width:51px}.tag{font-size:10px;padding:3px 6px;min-height:23px}.tag i{display:none}#side{bottom:96px;gap:7px;right:10px}#side #compass{width:40px;height:40px}#compass svg{width:32px;height:32px}#side button{width:33px;min-height:32px}#side .sep{width:19px}#card{bottom:95px;left:12px;max-width:calc(100% - 74px);padding:13px}#card h2{font-size:17px}#card p{font-size:12px;margin:6px 0}#search{right:12px;top:105px;max-width:calc(100% - 24px)}#legend{bottom:2px;font-size:9px}#layer{left:auto;right:20px;transform:none;bottom:91px}#tourbar{bottom:96px}}
+
+#legend{border-radius:9px;background:var(--paper);padding:5px 10px;box-shadow:0 2px 12px #102f3610}
+#back{background:linear-gradient(173deg,#c2e0e8 0%,#e6f0e9 52%,#eff0dd 100%)}
+body.night .tag{background:#142e3ef0;color:#f5fcff;border:1px solid #88c1c259}
+body.night .tag.mark{background:#11796f}
+@media(max-width:740px){#legend{padding:0 5px;background:transparent;box-shadow:none}}
+
+@media(max-width:1060px),(max-height:500px){
+ #layer{right:69px;left:auto;transform:none;z-index:5}
+ body:has(#layer:not([hidden])) :is(#card,#tourbar){display:none}
+}
+@media(max-height:500px){
+ #card{bottom:82px;top:auto;max-height:calc(100% - 178px);overflow:auto;padding:13px}
+ #card h2{font-size:17px;margin:3px 0}#card p{margin:4px 0 8px}
+ #side{bottom:16px}#search{max-height:calc(100% - 177px);top:78px}
+ #layer{bottom:80px}nav{bottom:16px}#legend{display:none}
+}
+@media(max-width:740px){#legend span{display:none}}
+</style></head>
+<body><div id="back"></div><canvas id="scene"></canvas><div id="tags"></div>
+<header class="ui"><div class="brand"><div class="seal"><svg viewBox="0 0 36 36"><path d="M3 24V11h30v13M6 22v-8h5v10M25 24V14h5v8M14 11V6h3v5M14 15h8m-8 3h8m-8 3h8M3 26l15 4 15-4M6 24l12 3 12-3"/></svg></div><div><h1>石家庄学院</h1><div class="en">SHIJIAZHUANG UNIVERSITY</div></div></div>
+<div class="seg panel"><button id="s" class="active">南校区</button><button id="n">北校区</button></div>
+<div class="tools panel"><button id="find" data-i="find" title="查找建筑"><span>查找建筑</span></button><div class="sep"></div><button id="mode" data-i="moon" title="切换日夜"><span>夜景</span></button><button id="full" data-i="full" title="全屏"></button></div></header>
+<div id="legend" class="ui"><b><span>拖动旋转</span><span>滚轮缩放</span><span>右键平移</span><br></b>校园导览示意　·　<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+<nav class="panel ui"><button id="home" data-i="home">全景</button><button id="top" data-i="plan">俯瞰</button><button id="play" class="cta" data-i="play">自动漫游</button><button id="layers" data-i="layers">图层</button><button id="clean" data-i="eye">净览</button></nav>
+<div id="side" class="ui"><button id="compass" title="正北朝上"><svg viewBox="-22 -22 44 44"><text y="-11" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none">N</text><path fill="#cd6442" stroke="none" d="M0 -8L5 4L0 2L-5 4Z"/><path fill="#78918f" stroke="none" d="M0 15L5 4L0 2L-5 4Z"/></svg></button><div class="panel"><button id="plus" data-i="plus" title="放大"></button><div class="sep"></div><button id="minus" data-i="minus" title="缩小"></button></div></div>
+<div id="layer" class="panel ui" hidden><button id="tagsbtn" class="on">地标名称</button><button id="plants" class="on">树木绿化</button><button id="birds" class="on">飞鸟</button><button id="anim" class="on">动态光影</button></div>
+<div id="search" class="panel ui" hidden><input type="search" id="query" placeholder="搜索两个校区的地标" autocomplete="off"><div id="hits"></div></div>
+<article id="card" class="panel ui" hidden><button class="close icon" data-i="close" id="close" title="关闭"></button><small id="category"></small><h2 id="title"></h2><p id="desc"></p><button id="next" class="next"></button></article>
+<div id="tourbar" class="panel ui" hidden></div><button id="restore" class="panel">退出净览</button><div id="load">正在展开校园沙盘</div>
+<!-- APP_SCRIPT --></body></html>

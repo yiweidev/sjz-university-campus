@@ -1,0 +1,292 @@
+{
+  "city": "石家庄市",
+  "district_or_site": "石家庄学院南校区、北校区",
+  "audience_and_use": "课程展示与校园空间导览。几何位置和高度仅供视觉表达。",
+  "boundary_source_id": [
+    "OSM-S",
+    "OSM-N"
+  ],
+  "bbox_wgs84_west_south_east_north": [
+    114.5898642,
+    38.0133999,
+    114.6020886,
+    38.0366354
+  ],
+  "snapshot_date": "2026-12-21",
+  "working_crs_or_local_frame": "WGS84 经纬度，局部等距圆柱近似。中央纬度 38.01815°，球半径 6 378 137 米。",
+  "origin_lon_lat_elevation": [
+    114.59355,
+    38.01815,
+    0
+  ],
+  "elevation_datum": "自定义平面，地表 Z=0。无实测海拔。",
+  "axis_and_meter_conversion": "X 东、Y 北、Z 上。单位米。图像坐标 v 向下，转模型时反向。北区按 N0 相对 S0 的米制偏移布置。",
+  "control_points": [
+    {
+      "id": "S0",
+      "name": "南校区影像参考中心",
+      "lon_lat": [
+        114.59355,
+        38.01815
+      ],
+      "east_north_m": [
+        0.0,
+        0.0
+      ],
+      "source": "IMG-S"
+    },
+    {
+      "id": "N0",
+      "name": "北校区影像参考中心",
+      "lon_lat": [
+        114.59935,
+        38.0345
+      ],
+      "east_north_m": [
+        508.66,
+        1820.07
+      ],
+      "source": "IMG-N"
+    },
+    {
+      "id": "S1",
+      "name": "西侧场地四角均值",
+      "lon_lat": [
+        114.59297863,
+        38.01638688
+      ],
+      "east_north_m": [
+        -50.11,
+        -196.27
+      ],
+      "source": "P-W"
+    },
+    {
+      "id": "S2",
+      "name": "东侧场地四角均值",
+      "lon_lat": [
+        114.59492685,
+        38.01679775
+      ],
+      "east_north_m": [
+        120.75,
+        -150.53
+      ],
+      "source": "P-E"
+    },
+    {
+      "id": "S3",
+      "name": "南校区东界北端",
+      "lon_lat": [
+        114.5969421,
+        38.0229347
+      ],
+      "east_north_m": [
+        297.48,
+        532.63
+      ],
+      "source": "OSM-S"
+    },
+    {
+      "id": "S4",
+      "name": "南校区东界南端",
+      "lon_lat": [
+        114.5972465,
+        38.0133999
+      ],
+      "east_north_m": [
+        324.18,
+        -528.78
+      ],
+      "source": "OSM-S"
+    },
+    {
+      "id": "N1",
+      "name": "北校区西界南端",
+      "lon_lat": [
+        114.5968428,
+        38.0323747
+      ],
+      "east_north_m": [
+        288.78,
+        1583.49
+      ],
+      "source": "OSM-N"
+    },
+    {
+      "id": "N2",
+      "name": "北校区西界北端",
+      "lon_lat": [
+        114.596714,
+        38.0365492
+      ],
+      "east_north_m": [
+        277.48,
+        2048.19
+      ],
+      "source": "OSM-N"
+    }
+  ],
+  "height_and_terrain_assumptions": [
+    "两份 GeoJSON 均无校内建筑轮廓和楼高记录。楼高按实拍可见层数与立面比例估算，背面、檐口、屋面设备和材质为推定。",
+    "场地按近似水平地面处理，台阶、树木、路灯及夜景按展示需要布置。"
+  ],
+  "pilot_landmark_id": "S-library",
+  "landmarks": [
+    {
+      "id": "S-gate",
+      "name": "南校区东门与广场",
+      "source_ids": [
+        "P00",
+        "IMG-S"
+      ]
+    },
+    {
+      "id": "S-library",
+      "name": "南校区图书馆",
+      "source_ids": [
+        "LIB",
+        "P10",
+        "P00",
+        "IMG-S"
+      ]
+    },
+    {
+      "id": "S-xue",
+      "name": "尚学楼",
+      "source_ids": [
+        "P01",
+        "IMG-S"
+      ]
+    },
+    {
+      "id": "S-zhi",
+      "name": "尚知楼",
+      "source_ids": [
+        "P14",
+        "IMG-S"
+      ]
+    },
+    {
+      "id": "S-sport",
+      "name": "南校区运动区",
+      "source_ids": [
+        "P-W",
+        "P-E",
+        "P15",
+        "IMG-S"
+      ]
+    },
+    {
+      "id": "N-hall",
+      "name": "北校区综合教学楼",
+      "source_ids": [
+        "P02",
+        "IMG-N"
+      ]
+    },
+    {
+      "id": "N-library",
+      "name": "北校区图书馆外观参考",
+      "source_ids": [
+        "P04",
+        "LIB",
+        "IMG-N"
+      ]
+    }
+  ],
+  "image_provider_or_manual": "校方及校园相册照片、Esri World Imagery，参照图像手工归纳立面与空间关系。",
+  "reference_use_conditions": "照片和影像仅作观察参考，不作为模型贴图。OSM 数据署名与许可见 source-ledger.csv。",
+  "default_view_and_visible_features": "南校区全景。观察东西向广场、教学区与南部运动场，可切换北校区。",
+  "requested_interactions": [
+    "旋转",
+    "平移",
+    "缩放",
+    "建筑信息",
+    "昼夜切换",
+    "校园漫游",
+    "俯瞰",
+    "校区切换"
+  ],
+  "html_open_mode": "单文件 HTML，本地双击离线浏览。",
+  "target_devices_and_quality": [
+    "支持 WebGL 的桌面浏览器",
+    "可编辑 Blender 工程"
+  ],
+  "review_milestone": "本表记录资料与设计目标，产品实际验收另记。",
+  "deliverable_paths": [
+    "dist/A-石家庄学院校园漫游.html",
+    "dist/A-石家庄学院校园沙盘.blend"
+  ],
+  "reference_distances": [
+    {
+      "start": "S0",
+      "end": "N0",
+      "east_m": 508.66,
+      "north_m": 1820.07,
+      "distance_m": 1889.81,
+      "bearing_deg_from_north_clockwise": 15.61
+    },
+    {
+      "start": "S1",
+      "end": "S2",
+      "east_m": 170.86,
+      "north_m": 45.74,
+      "distance_m": 176.87,
+      "bearing_deg_from_north_clockwise": 75.01
+    },
+    {
+      "start": "S3",
+      "end": "S4",
+      "east_m": 26.7,
+      "north_m": -1061.41,
+      "distance_m": 1061.74,
+      "bearing_deg_from_north_clockwise": 178.56
+    },
+    {
+      "start": "N1",
+      "end": "N2",
+      "east_m": -11.3,
+      "north_m": 464.7,
+      "distance_m": 464.84,
+      "bearing_deg_from_north_clockwise": 358.61
+    }
+  ],
+  "campuses": [
+    {
+      "source_id": "OSM-S",
+      "bbox_wgs84_west_south_east_north": [
+        114.5898642,
+        38.0133999,
+        114.5972465,
+        38.0229347
+      ],
+      "origin_lon_lat": [
+        114.59355,
+        38.01815
+      ],
+      "image_wh_px": [
+        800,
+        1200
+      ]
+    },
+    {
+      "source_id": "OSM-N",
+      "bbox_wgs84_west_south_east_north": [
+        114.596714,
+        38.0323747,
+        114.6020886,
+        38.0366354
+      ],
+      "origin_lon_lat": [
+        114.59935,
+        38.0345
+      ],
+      "image_wh_px": [
+        620,
+        620
+      ]
+    }
+  ],
+  "metadata_note": "日期取本地资料记录日。控制点和基线按来源坐标计算，非模型反测。ID 仅用于本文档交叉索引。"
+}
