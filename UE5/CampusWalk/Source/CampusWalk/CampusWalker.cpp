@@ -459,12 +459,22 @@ void ACampusWalker::Tick(float DeltaSeconds)
         if (TestFrame == 348) TestKey = EKeys::Two;
         if (TestFrame == 443 || TestFrame == 542) TestKey = EKeys::F;
         if (TestFrame == 487) TestKey = EKeys::C;
-        if (TestFrame == 552) TestKey = EKeys::N;
+        if (TestFrame == 552) TestKey = EKeys::Seven;
+        if (TestFrame == 600)
+        {
+            const FVector Gate = GetActorLocation();
+            const bool bGate = FMath::Abs(Gate.X + 51800.) < 50. &&
+                FMath::Abs(Gate.Y - 1000.) < 50. && GetCharacterMovement()->IsMovingOnGround();
+            UE_LOG(LogTemp, Display, TEXT("CampusCheck southGate=%d x=%.1f y=%.1f z=%.1f"),
+                int32(bGate), Gate.X, Gate.Y, Gate.Z);
+        }
+        // Stay on the checked surface until the second bike portrait is complete.
+        if (TestFrame == 692) TestKey = EKeys::R;
         if (TestFrame == 615) TestKey = EKeys::B;
         if (TestFrame == 620) TestKey = EKeys::F;
         bCheckWalk = (TestFrame > 62 && TestFrame < 95) || (TestFrame > 168 && TestFrame < 250);
         if (TestFrame == 40 || TestFrame == 27 || TestFrame == 385 || TestFrame == 82 || TestFrame == 186 || TestFrame == 213 || TestFrame == 60 || TestFrame == 129 || TestFrame == 230 || TestFrame == 340 || TestFrame == 419 ||
-            TestFrame == 477 || TestFrame == 530 || TestFrame == 685)
+            TestFrame == 477 || TestFrame == 530 || TestFrame == 600 || TestFrame == 685)
         {
             UE_LOG(LogTemp, Display, TEXT("CampusCheck frame=%d site=%s stop=%d style=%d bike=%d first=%d ground=%d z=%.2f speed=%.1f"),
                 TestFrame, *Route->Stops[HomeIndex].Site, HomeIndex, Style, int32(bRiding), int32(bEyesOnly),
@@ -579,6 +589,23 @@ void ACampusWalker::Tick(float DeltaSeconds)
             if (Route->Stops[I].Site == Route->Stops[HomeIndex].Site) continue;
             Travel(I);
             break;
+        }
+    }
+    if (Pressed(EKeys::Seven) && Route->Stops.IsValidIndex(0))
+    {
+        // Enter from Xueyuan Road facing north. Keep the twelve stamp IDs stable.
+        const int32 Previous = HomeIndex;
+        HomeIndex = 0;
+        if (JumpToGround(FVector(-51800., 1000., 0.)))
+        {
+            SetActorRotation(FRotator::ZeroRotator);
+            PC->SetControlRotation(FRotator(bEyesOnly ? -3. : -7., 0., 0.));
+            NotifyPlayer(TEXT("南门 · 学苑路"));
+        }
+        else
+        {
+            HomeIndex = Previous;
+            NotifyPlayer(TEXT("南门落点不可用，请在地图上选择空地"));
         }
     }
     static const FKey Keys[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six};

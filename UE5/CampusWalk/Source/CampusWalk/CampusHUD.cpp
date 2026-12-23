@@ -163,6 +163,6 @@ void ACampusHUD::DrawHUD()
         TEXT("W / S 前进与倒车    A / D 转向    Shift 加速    空格 刹车    M 地图传送    V 切换视角    C 换人    F 人像") :
         TEXT("WASD 行走    鼠标 环顾    Shift 跑步    空格 跳跃    M 地图传送    V 切换视角    C 换人    F 人像"),
         Ink, Right*.5f, Bottom-74);
-    Center(TEXT("E  8 米内打卡     1-6 前往地标     N 切换校区     R 回到东门     |     Map data (c) OpenStreetMap contributors"),
+    Center(TEXT("E  打卡    1-6 地标    7 南门    N 换校区    R 东门    |    Map data (c) OpenStreetMap contributors"),
            Sub, Right*.5f, Bottom-48, .9f);
 }

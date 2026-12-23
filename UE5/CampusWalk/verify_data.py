@@ -32,7 +32,7 @@ if web_path.is_file():
                    for a, b in zip(row[2:], expected)), stop['id']
     print('Validated marker, spawn and bearing against', web_path.name)
 walker = (source/'CampusWalker.cpp').read_text(encoding='utf8')
-for k in 'W A S D E B C N R V M G F SpaceBar LeftShift One Two Three Four Five Six'.split():
+for k in 'W A S D E B C N R V M G F SpaceBar LeftShift One Two Three Four Five Six Seven'.split():
     assert ('EKeys::'+k) in walker, k
 impl = '\n'.join(f.read_text(encoding='utf8') for f in source.glob('*.cpp'))
 for method in 'Welcome EnterCampus ShowAtlas FrameAtlas JumpToGround SetView Travel Stamp FindStops NotifyPlayer MakeRider MakeCycle ReadLook Pose Tick BeginPlay StampCount'.split():
