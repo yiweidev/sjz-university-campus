@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadModel} from './resources.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {gunzipSync} from 'fflate';
+
 
 const V=(...a)=>new T.Vector3(...a), Q=()=>new T.Quaternion();
 let models=null;
@@ -43,7 +43,7 @@ function poseMeshes(o,limbs,long){
       // A relaxed hand has a shallow curl from knuckle to fingertip.
       // Leave the thumb separate, and avoid forcing the palm into a fist.
       if(along>.065){
-        const radius=.088+.13*gap.dot(v);
+        const radius=.052+.11*gap.dot(v);
         const a=(along-.065)/radius;
         fingers.copy(p).addScaledVector(u,(radius-h)*Math.sin(a)-(along-.065))
           .addScaledVector(n,s*(radius-h)*(1-Math.cos(a))).applyMatrix4(inv);
@@ -82,14 +82,9 @@ function poseMeshes(o,limbs,long){
 }
 export function hasSelected(){return !!models}
 export async function prepareSelected(){
-  const blocks=['girl','boy'].map(k=>document.getElementById('rig-'+k));
-  if(!blocks.some(Boolean))return;
-  if(!blocks.every(Boolean))throw Error('Both student rigs must be embedded');
-  const loader=new GLTFLoader();
-  models=await Promise.all(blocks.map(async block=>{
-    const raw=atob(block.textContent.trim()),z=new Uint8Array(raw.length);
-    for(let i=0;i<z.length;i++)z[i]=raw.charCodeAt(i);
-    const {scene}=await loader.parseAsync(gunzipSync(z).buffer,'');
+  if(!document.getElementById('asset-index')&&!document.getElementById('rig-girl'))return;
+  models=await Promise.all(['girl','boy'].map(async key=>{
+    const {scene}=await loadModel('rig-'+key);
     scene.rotation.y=Math.PI;
     scene.traverse(o=>{
       if(!o.isMesh)return;
@@ -183,10 +178,11 @@ function rig(model){
     aim(b,c,direction.copy(origin).addScaledVector(axis,d).sub(middle));
   }
   const P=V(),upper=V(),start=V(),target=V(),pole=V(),rot=new T.Euler();
-  function pose({coat,head:drivenHead,legs,arms,riding,passenger,jump},first){
+  function pose({coat,head:drivenHead,legs,arms,riding,passenger,jump,gait,effort},first){
     const seated=riding||passenger;
     torso.copy(coat.quaternion);
-    hips.setFromEuler(rot.set(seated?-.22:0,coat.rotation.y*(seated?-.33:-.98),coat.rotation.z*(seated?.48:2.28)));
+    if(seated)hips.setFromEuler(rot.set(-.22,-.33*coat.rotation.y,.48*coat.rotation.z));
+    else hips.setFromEuler(rot.set(0,gait[2]*effort,gait[3]*effort));
     P.copy(pelvis.p);P.y+=coat.position.y-.893;P.x+=coat.position.x;
     if(seated)P.copy(coat.position);
     for(let i=0;i<2;i++){
@@ -194,14 +190,14 @@ function rig(model){
       t.copy(shoe.position);
       t.y+=f.p.y-.094;
       if(!seated){
-        t.x=f.p.x+s*(long?-.016:.007);t.z+=pelvis.p.z+.017;
+        t.x=f.p.x+s*(long?-.023:-.002)+shoe.position.x-.097*s;t.z+=pelvis.p.z+.017;
         if(!jump){
           const h=gap.subVectors(d.p,pelvis.p).applyQuaternion(hips);
-          const dy=Math.sqrt(Math.max(0,(leg*.99955)**2-(h.x+P.x-t.x)**2-(h.z+P.z-t.z)**2));
+          const dy=Math.sqrt(Math.max(0,(leg*.9984)**2-(h.x+P.x-t.x)**2-(h.z+P.z-t.z)**2));
           // Blend the leg limit over the last few centimetres of extension
           // so the knee does not snap straight at the end of a long stride.
-          const limit=t.y+dy-h.y, soft=Math.max(0,.022-Math.abs(P.y-limit));
-          P.y=Math.min(P.y,limit)-soft*soft/.088;
+          const limit=t.y+dy-h.y, soft=Math.max(0,.026-Math.abs(P.y-limit));
+          P.y=Math.min(P.y,limit)-soft*soft/.104;
         }
       }
     }

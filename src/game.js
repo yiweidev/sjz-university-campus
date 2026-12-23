@@ -166,6 +166,7 @@ export function createGame(api){
  function enter(){
   const stopId=api.nearby();
   arrival.show();
+  if(!api.capture&&!arrival.open&&nickname)room.enter();
   const same=spawn?.site===api.site()&&!stopId;
   active=true;document.body.classList.add('explore');api.walk(api.site());
   if(!physics)initPhysics();
@@ -271,8 +272,9 @@ export function createGame(api){
   },
   spread(id){
    if(id===1||!spawn||hypot(pos.x-spawn.sx,pos.z-spawn.sz)>.5)return;
-   const dx=(id%2===0?-1:1)*Math.floor(id/2)*1.36;
-   for(let j=0;j<24;j++)physics.step(pos,delta.set(cos(yaw)*dx/24,0,sin(yaw)*dx/24),false,true);
+   const slot=(id-1)%49, col=(slot+3)%7-3;
+   const row=Math.floor(slot/7),dx=col*1.24,dz=(row%2?-1:1)*Math.ceil(row/2)*1.22;
+   for(let j=0;j<24;j++)physics.step(pos,delta.set((cos(yaw)*dx-sin(yaw)*dz)/24,0,(sin(yaw)*dx+cos(yaw)*dz)/24),false,true);
    pos.y=physics.ground(pos.x,pos.z,pos.y+.3)??pos.y;
   },
   state:()=>({name:nickname,first,pos,a:student.root.rotation.y,speed:(riding?bikeVel:velocity.dot(forward))<0?-speed:speed,
@@ -312,11 +314,16 @@ export function createGame(api){
  }
  const interact=()=>{if(!room.interact())photoMode()};
  const arrival=welcome(api,{index:player,name:nickname,first,stops,pos,jump:jumpTo,home,warp,
+  southGate(){
+    if(warp('s',10.4,525)){
+     yaw=0;pitch=first?-.055:.038;student.root.rotation.y=0;message('南门 · 学苑路');tick(0,0)
+    }
+  },
   toggleWide:wideView,interact,reset(){inputReset();menu(false);bikeVel=speed=0;velocity.setScalar(0)},
   start(name,i,eyes){
    nickname=name;player=i;first=eyes;student.select(player);save();
    $('viewW').querySelector('span').textContent=first?'第三人称':'第一人称';
-   jumpTo(stops[0]);message('你好，'+name+' · 南校区东门');
+   jumpTo(stops[0]);room.enter();message('你好，'+name+' · 南校区东门');
   }
  });
  const buttons={photoW:photoMode,endPhoto:photoMode,shoot:picture,flipW:character,
@@ -328,7 +335,7 @@ export function createGame(api){
   },characterW:character,rideW:toggleBike,viewW:view,jumpW:jump,check:collect,enterWalk:enter};
  for(const [id,fn] of Object.entries(buttons))$(id).onclick=()=>{fn();$(id).blur()};
  const actions={KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:collect,KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
-  KeyR:home,Space:jump,Escape:()=>open?menu(false):leave()};
+  Digit7:()=>{if(!arrival.open)$('goSouthGate').click()},KeyR:home,Space:jump,Escape:()=>open?menu(false):leave()};
  for(let i=1;i<=6;i++)actions['Digit'+i]=()=>jumpTo(options()[i-1]);
  const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
  window.addEventListener('keydown',e=>{
@@ -355,14 +362,16 @@ export function createGame(api){
  });
  canvas.addEventListener('pointermove',e=>{
   if(!active||drag?.id!==e.pointerId)return;
-  turn(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY
+  if(document.body.classList.contains('turn'))turn(e.clientY-drag.y,drag.x-e.clientX);
+  else turn(e.clientX-drag.x,e.clientY-drag.y);
+  drag.x=e.clientX;drag.y=e.clientY
  });
  canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null});
  canvas.addEventListener('wheel',e=>{if(photo){photoDistance=clamp(photoDistance+e.deltaY*.0018,.49,4);$('zoomW').textContent=photoDistance<1.4?'全身':'近景';return}if(active&&!first)dist=clamp(dist+e.deltaY*.003,2,7.4)},{passive:true});
  const joy=$('joy');
  function joystick(e){
   const rect=joy.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,z=rect.top+rect.height/2-e.clientY;
-  const r=max(34,hypot(x,z));joyX=x/r;joyF=z/r;
+  const r=max(34,hypot(x,z));if(document.body.classList.contains('turn')){joyX=-z/r;joyF=x/r}else{joyX=x/r;joyF=z/r}
   joy.firstElementChild.style.transform='translate('+(joyX*32)+'px,'+(-joyF*32)+'px)';
  }
  joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stick=e.pointerId;joystick(e)};

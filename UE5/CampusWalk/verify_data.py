@@ -13,16 +13,28 @@ data = root / 'Content' / 'CampusData'
 source = root / 'Source' / 'CampusWalk'
 game = json.loads((root / 'CampusWalk.uproject').read_text(encoding='utf8'))
 assert any(x['Name'] == 'ProceduralMeshComponent' and x['Enabled'] for x in game['Plugins'])
-assert 'Path="CampusData"' in (root / 'Config' / 'DefaultGame.ini').read_text()
+assert 'Path="CampusData"' in (root / 'Config' / 'DefaultGame.ini').read_text(encoding='utf8')
 rows = list(csv.reader((data / 'stops.csv').read_text(encoding='utf8').splitlines()))
 assert all(len(r)==7 and all(math.isfinite(float(n)) for n in r[2:]) for r in rows)
 assert Counter(r[0] for r in rows) == {'s':6, 'n':6}
 assert len({tuple(r[:2]) for r in rows}) == len(rows)
 assert all(math.hypot(float(r[2])-float(r[4]), float(r[3])-float(r[5])) > 800 for r in rows)
-walker = (source/'CampusWalker.cpp').read_text()
+web_path = root.parents[1] / 'data' / 'stops.json'
+if web_path.is_file():
+    web = json.loads(web_path.read_text(encoding='utf8'))
+    assert len(web) == len(rows)
+    for row, stop in zip(rows, web):
+        assert row[0] == stop['id'][0]
+        # Three.js uses east / south in metres. Unreal uses north / east in cm.
+        expected = [-100 * stop['z'], 100 * stop['x'], -100 * stop['sz'],
+                    100 * stop['sx'], math.degrees(stop['yaw'])]
+        assert all(math.isclose(float(a), b, abs_tol=.000051)
+                   for a, b in zip(row[2:], expected)), stop['id']
+    print('Validated marker, spawn and bearing against', web_path.name)
+walker = (source/'CampusWalker.cpp').read_text(encoding='utf8')
 for k in 'W A S D E B C N R V M G F SpaceBar LeftShift One Two Three Four Five Six'.split():
     assert ('EKeys::'+k) in walker, k
-impl = '\n'.join(f.read_text() for f in source.glob('*.cpp'))
+impl = '\n'.join(f.read_text(encoding='utf8') for f in source.glob('*.cpp'))
 for method in 'Welcome EnterCampus ShowAtlas FrameAtlas JumpToGround SetView Travel Stamp FindStops NotifyPlayer MakeRider MakeCycle ReadLook Pose Tick BeginPlay StampCount'.split():
     assert impl.count('ACampusWalker::'+method+'(') == 1, method
 assert 'ACampusHUD::DrawHUD()' in impl

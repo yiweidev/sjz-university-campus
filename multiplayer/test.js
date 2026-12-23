@@ -2,15 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join as pathJoin } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
 import { startServer } from './server.js';
 
-const code = randomBytes(16).toString('hex');
+const code = 'public';
 const frame = [410.1, 0.12, -1976, 1.6, 2.15, 1, 1, 1, -0.4, 1];
 async function fixture(t, extra = {}) {
   const room = await startServer({
-    PORT:0, JOIN_CODE:code, INDEX_FILE:fileURLToPath(new URL('./package.json',import.meta.url)), ...extra
+    PORT:0, INDEX_FILE:fileURLToPath(new URL('./package.json',import.meta.url)), ...extra
   });
   t.after(() => room.close());
   const origin = 'http://127.0.0.1:' + room.server.address().port;
@@ -41,7 +44,7 @@ async function snapshot(ws, count) {
 
 test('Only one static HTML, ETag and health are accessible over HTTP', {timeout:4000}, async t => {
   const { origin, health } = await fixture(t);
-  assert.deepEqual(await health(), {ok:true, capacity:5, online:0});
+  assert.deepEqual(await health(), {ok:true, capacity:null, online:0, protocol:2});
   const res = await fetch(origin + '/?capture=1');
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.equal((await res.json()).name, 'campus-walk-multiplayer');
@@ -53,9 +56,9 @@ test('Only one static HTML, ETag and health are accessible over HTTP', {timeout:
     assert.equal((await fetch(origin + path)).status,404);
 });
 
-test('No plaintext public binds, missing code, untrusted origins or query credentials', {timeout:4000}, async t => {
+test('Require HTTPS public origin and deny unauthorised origins or query credentials', {timeout:4000}, async t => {
   await assert.rejects(startServer({HOST:'0.0.0.0',PORT:0}), /PUBLIC_ORIGIN/);
-  await assert.rejects(startServer({HOST:'0.0.0.0',PORT:0,PUBLIC_ORIGIN:'https://test.invalid'}), /JOIN_CODE/);
+  await assert.rejects(startServer({HOST:'0.0.0.0',PORT:0,PUBLIC_ORIGIN:'http://test.invalid'}), /PUBLIC_ORIGIN/);
   const { open } = await fixture(t);
   const denied = open('/ws', 'http://other.invalid');
   assert.equal((await once(denied,'unexpected-response'))[1].statusCode,403);
@@ -65,10 +68,10 @@ test('No plaintext public binds, missing code, untrusted origins or query creden
   const allowed = secure.open('/ws', 'https://test.invalid', {Host:'test.invalid'});
   await once(allowed,'open');
   allowed.send(JSON.stringify({join:code}));
-  assert.deepEqual(await get(allowed),{hello:1});
+  assert.deepEqual(await get(allowed),{hello:1,room:''});
 });
 
-test('5 concurrent players share only valid positions, sixth refused, slot reused', {timeout:6000}, async t => {
+test('Sixth player joins the lobby, positions update and released IDs can be used again', {timeout:6000}, async t => {
   const { join, health } = await fixture(t);
   const bad = await join('incorrect');
   assert.equal((await once(bad,'close'))[0],4001);
@@ -86,16 +89,19 @@ test('5 concurrent players share only valid positions, sixth refused, slot reuse
     assert.deepEqual((await snapshot(ws,5)).sort((a,b)=>a[0]-b[0]),expected);
   }));
   const sixth = await join();
-  assert.equal((await once(sixth,'close'))[0],4002);
+  assert.equal((await get(sixth)).hello,6);
+  send(sixth,[6,...frame.slice(1)]);
+  assert.equal((await health()).online,6);
+  await snapshot(sixth,6);
   players.get(3).close();
   await once(players.get(3),'close');
-  const four = await snapshot(players.get(1),4);
-  assert.ok(!four.some(v => v[0] === 3));
+  const five = await until(players.get(1),s=>s.players?.length===5&&!s.players.some(v=>v[0]===3));
+  assert.equal(five.online,5);
   const next = await join();
-  assert.deepEqual(await get(next),{hello:3});
-  next.send(JSON.stringify(frame));
-  const fresh = await snapshot(players.get(1),5);
-  assert.deepEqual(fresh.find(v=>v[0]===3),[3,...frame]);
+  assert.deepEqual(await get(next),{hello:3,room:''});
+  next.send(JSON.stringify(frame.with(0,3)));
+  const fresh = await snapshot(players.get(1),6);
+  assert.deepEqual(fresh.find(v=>v[0]===3),[3,...frame.with(0,3)]);
 });
 
 test('Malformed, out-of-bounds, binary and excessive updates cannot enter the room', {timeout:5000}, async t => {
@@ -103,7 +109,7 @@ test('Malformed, out-of-bounds, binary and excessive updates cannot enter the ro
   for (const bad of ['broken', JSON.stringify([]), JSON.stringify([5001,...frame.slice(1)]),
     JSON.stringify(frame.with(6,2)), JSON.stringify(frame.with(5,false)), Buffer.from('[]')]) {
     const ws = await join();
-    assert.deepEqual(await get(ws), {hello:1});
+    assert.deepEqual(await get(ws), {hello:1,room:''});
     ws.send(bad);
     assert.equal((await once(ws,'close'))[0],4003);
   }
@@ -113,7 +119,7 @@ test('Malformed, out-of-bounds, binary and excessive updates cannot enter the ro
   assert.equal((await once(ws,'close'))[0],4003);
 });
 
-test('A silent connection never holds a seat and expires without a join code', {timeout:8000}, async t => {
+test('Silent connections expire when they do not identify themselves', {timeout:8000}, async t => {
   const { open, health } = await fixture(t);
   const ws = open();
   await once(ws,'open');
@@ -159,6 +165,7 @@ test('Names are short plain text. One passenger shares a moving bike, leaves, an
   assert.deepEqual(snap.seats,{2:1});
   assert.deepEqual(snap.players.find(f=>f[0]===2),[2,...moving.with(5,0).with(6,0)]);
   assert.equal(await ride(friend,0),'off');
+  send(friend,foot);
   send(third,moving.with(6,0));
   assert.equal(await ride(third,1),'ok');
   pilot.close(); await once(pilot,'close');
@@ -206,4 +213,86 @@ test('Seat requests check distance, campus, ground and bike. Crossings, parking 
   const next=await join();await get(next);
   send(next,foot);
   assert.equal(await ride(next,1),'ok');
+});
+
+test('Only sibling binary assets are served',async t=>{
+  const dir=await mkdtemp(pathJoin(tmpdir(),'campus-check-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const page=pathJoin(dir,'index.html');
+  await writeFile(page,'hi');
+  await mkdir(pathJoin(dir,'assets-v5'));
+  const bytes=randomBytes(31);
+  await writeFile(pathJoin(dir,'assets-v5','rig-girl-22.bin'),bytes);
+  await writeFile(pathJoin(dir,'assets-v5','.hidden.bin'),bytes);
+  const {origin}=await fixture(t,{INDEX_FILE:page});
+  const r=await fetch(origin+'/assets-v5/rig-girl-22.bin?v=3');
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('content-type'),'application/octet-stream');
+  assert.match(r.headers.get('cache-control'),/immutable/);
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
+  for(const name of ['.hidden.bin','a.js','empty.bin','index.html','%2findex.html.bin','/rig-girl-22.bin'])
+    assert.equal((await fetch(origin+'/assets-v5/'+name)).status,404);
+});
+
+test('Private room changes are isolated, fail safely and release empty rooms', {timeout:5000},async t=>{
+  const {join,health}=await fixture(t);
+  const create=async()=>{
+    const u=await join();
+    await get(u);send(u,frame);
+    return u;
+  };
+  const a=await create(),b=await create(),c=await create();
+  await snapshot(a,3);
+  send(a,{create:true});
+  const first=await until(a,d=>d.hello);
+  assert.match(first.room,/^[A-Z2-9]{10}$/);
+  send(a,frame);
+  const outsider=await until(c,d=>d.online===2);
+  assert.deepEqual(Object.keys(outsider.names),['2','3']);
+  assert.ok(!JSON.stringify(outsider).includes(first.room));
+  send(b,{room:'INVALID'});
+  assert.equal((await until(b,d=>d.roomError)).roomError,'missing');
+  await snapshot(b,2);
+  send(b,{room:first.room.toLowerCase()});
+  assert.equal((await until(b,d=>d.hello)).room,first.room);
+  send(b,frame.with(6,0));
+  await snapshot(a,2);
+  assert.equal(await ride(b,1),'ok');
+  assert.equal((await until(c,d=>d.online===1)).players.length,1);
+  send(a,{room:''});
+  assert.equal((await until(a,d=>d.hello)).room,'');
+  send(a,frame);
+  assert.deepEqual((await until(b,d=>d.online===1)).seats,{});
+  assert.equal(await ride(b,1),'unavailable');
+  send(b,{room:''});
+  await until(b,d=>d.hello);send(b,frame);
+  await snapshot(a,3);
+  send(c,{room:first.room});
+  assert.equal((await until(c,d=>d.roomError)).roomError,'missing');
+  assert.equal((await health()).online,3);
+});
+
+test('Dense public campus bounds the view, includes local bike pairs, and excludes distant peers', {timeout:6000},async t=>{
+  const {join,health}=await fixture(t);
+  const users=await Promise.all(Array.from({length:50},async()=>{
+    const ws=await join();
+    const {hello:id}=await get(ws);
+    const same=frame.with(6,0);
+    const f=id===49?frame:id===2?same.with(9,0):id===3?same.with(0,100):same;
+    send(ws,f);
+    return {id,ws};
+  }));
+  assert.equal((await health()).online,50);
+  const user=id=>users.find(p=>p.id===id).ws;
+  const all=await until(user(50),r=>r.campus===49&&r.players.some(p=>p[0]===49));
+  assert.equal(all.online,50);
+  assert.equal(all.players.length,9);
+  assert.ok(!all.names[2]&&!all.names[3]);
+  assert.equal(await ride(user(50),49),'ok');
+  for(const id of [49,50]){
+    const paired=await until(user(id),s=>s.seats?.[50]===49);
+    assert.ok(paired.names[49] && paired.names[50]);
+    assert.ok(paired.players.length<=9);
+  }
+  await snapshot(user(2),1);await snapshot(user(3),1);
 });

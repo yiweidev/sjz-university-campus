@@ -5,6 +5,7 @@ from base import *
 for folder in ['dist','data','model','qa']:(ROOT/folder).mkdir(exist_ok=True)
 from campus import gates,library,teaching
 from detail import bench
+from landmarks import south_gate, avenues
 from sport import build_sports
 def terrain(a):
  if a.n:
@@ -16,6 +17,8 @@ def terrain(a):
  for i,p in enumerate(outline):a.stripe(outline[i-1],p,2.4,0,.1,'rim')
 def yard(a):
  b=a.box;t=a.tube
+ # Register the gate approach before planting the row along Xueyuan Road.
+ a.road([(411,1102),(410,1134)],10,False)
  # lanes, plaza, pedestrian links
  for line,w in [([(68,75),(707,64)],17),([(709,61),(732,1143)],16),([(234,1135),(740,1135)],17),([(346,71),(350,531),(378,594),(416,672),(419,918),(411,1102)],10),([(190,209),(579,206),(587,904),(593.5,940),(593.5,1102)],8),([(190,206),(190,517),(251,621),(252,1107)],7),([(190,327),(693,327)],6),([(190,439),(315,439),(339,428),(690,428)],6),([(207,544),(583,544)],6),([(246,917),(704,917)],10),([(244,1102),(707,1102)],8),([(248,997),(419,997)],5),([(498,923),(501,1104)],5),([(686,69),(709,1102)],6)]:
   a.road(line,w,False,w>=10)
@@ -35,7 +38,7 @@ def yard(a):
   for x in range(204,660,11):
    if 340<x<361 or 575<x<590:continue
    a.tree(x,377+s*42,R.uniform(7,11),'plane' if x%4 else 'pine')
- for x in (371,437,517):
+ for x in (433,485,537):
   b(x,377,.137,44,6,.275,'stone')
   b(x,377,.412,44.12,6.12,.074,'ivory')
   b(x,377,.486,43.5,5.5,.534,'hedge')
@@ -91,15 +94,15 @@ def other(a):
    b(620+u,y,13.2+2.5*cos(u*pi/56),.22,61,.16,'metal')
   for j in range(11):b(592.9,y-26+5.2*j,0,.95,.58,12.38,'ivory')
  a.group('s_life','学生生活区',558,1000,24,'生活','校园南端的学生公寓沿东西向成排分布。楼间小路连接运动区与生活服务设施。',[772,1269,216,513,1018,0])
- for y in [956,1003,1051]:
+ for y in [956,1002,1048]:
   for x in [547,639]:
    bl(x,y,78,17,6,'#daac8b',fh=3.23)
    for i in range(7):b(x-33+11*i,y+8.69,0,1.1,.55,19.4,'ivory')
    for dy in (-14,14):a.row((x-35,y+dy),(x+35,y+dy),10,7.4,'plane')
    a.road([(x-43,y+21),(x+43,y+21)],3,True)
- for x in [364,457,549,639]:bl(x,1086,77,15,5,'#d2b99a',fh=3.39)
+ for x in [366,457,548,640]:bl(x,1088,73,15,5,'#d2b99a',fh=3.39)
  bl(456,1028,65,21,3,'brick');bl(461,964,64,32,3,'ivory')
- bl(295,1040,46,70,2,'#969b8c')
+ bl(305,1041,40,66,2,'#969b8c')
  for i in range(4):a.row((336+i*19,1013),(336+i*19,1063),11,6.4,'pine')
  b(368,961,.035,71,55,.085,'curb')
  for i in range(8):
@@ -112,6 +115,7 @@ def southern():
  build_sports(a)
  a.box(521,865,0,69,16,.12,'walk')
  for i in range(6):a.box(496+10*i,866,.12,9,11,.16,'#679ab4')
+ south_gate(a);avenues(a)
  a.finish()
  return a
 
@@ -160,7 +164,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/A-石家庄学院校园沙盘.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.5-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
 build()

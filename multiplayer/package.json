@@ -2,7 +2,7 @@
   "name": "campus-walk-multiplayer",
   "private": true,
   "version": "1.0.0",
-  "description": "Five-player campus walk socket relay and static page",
+  "description": "Campus walk public lobby, friends rooms and static assets",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {

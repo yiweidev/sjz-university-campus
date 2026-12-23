@@ -1,6 +1,6 @@
-"""Export an already-open WalkV2 Blender scene to UE5's CampusWalk SCV2 stream.
+"""Export the 0.5 dual-campus Blender scene to UE5's CampusWalk SCV2 stream.
 
-blender -b dist/A-石家庄学院校园沙盘.blend --python-exit-code 1 -P scripts/ue_export.py
+blender -b dist/石院漫游-0.5-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
 No add-ons or external mesh files required. Only the map binary and its audit
 report are written. The source scene is never saved. Units in the stream are cm.
@@ -197,9 +197,9 @@ def indexed(pts, smooth_normals=None):
     return packed[take], indices.astype('<u4').ravel()
 
 
-def write():
+def write(path):
     count = 0
-    with OUTPUT.open('wb') as stream:
+    with path.open('wb') as stream:
         stream.write(struct.pack('<4sI', b'SCV2', 0))
         for flags, color in sorted(set(parts) | set(smooth)):
             batches = []
@@ -243,14 +243,14 @@ def floors_at(tri, x, y):
     return z[(u >= -1.e-6) & (v >= -1.e-6) & (u+v <= 1.000001)]
 
 
-def trace_route(tri, start, marker, floor):
-    """Conservative straight approach to within 7 m, checked every 20 cm.
+def trace_route(tri, start, marker, floor, margin=700.):
+    """Conservative straight approach to within margin cm, checked every 20 cm.
 
     This checks static surface continuity and body clearance, not character
     dynamics. Ignore obstacles below the 28 cm step limit during this test.
     """
     length = np.linalg.norm(marker - start)
-    end = max(length - 700, 0.)
+    end = max(length - margin, 0.)
     axis = (marker - start) / max(length, 1.)
     lo, hi = tri.min(axis=1), tri.max(axis=1)
     largest = 0.
@@ -301,14 +301,35 @@ def test_stops(tri):
                     point = closest_point_on_tri(center, *face)
                     clearance = min(clearance, (point - center).length)
             assert clearance > 36.1 and z < 73 and z >= 0
-            results.append(dict(title=title, spawn_z_cm=round(float(z), 2),
+            route = trace_route(candidates, spawn, marker, z)
+            assert route['passable'], (title, route)
+            results.append(dict(title=title, marker_xy_cm=marker.tolist(), spawn_xy_cm=spawn.tolist(),
+                                spawn_z_cm=round(float(z), 2),
                                 marker_z_cm=round(float(z2), 2),
-                                initial_capsule_clear=True, approach=trace_route(candidates, spawn, marker, z)))
+                                initial_capsule_clear=True, approach=route))
     return results
 
 
-def verify():
-    raw = OUTPUT.read_bytes()
+def test_landmarks(tri):
+    # Probe actual corners from scripts/landmarks.py after SCV2 decoding.
+    xyz = tri.reshape(-1, 3)
+    corners = {'south_gate_west': [-50576, 336.5, 453],
+               'south_gate_east': [-50576, 1556.5, 453],
+               'ziqiang_stone_base': [-2865, -6563, 41]}
+    for name, point in corners.items():
+        assert np.any(np.all(abs(xyz - point) < .05, axis=1)), name
+    start, finish = np.array([-52200, 1000]), np.array([-49000, 1000])
+    region = tri[np.all((tri[:, :, :2].max(axis=1) > start - 60) &
+                        (tri[:, :, :2].min(axis=1) < finish + 60), axis=1)]
+    floor = max(z for z in floors_at(region, *start) if 0 <= z < 73)
+    passage = trace_route(region, start, finish, floor, margin=0.)
+    assert passage['passable'], passage
+    return dict(corners_cm=corners, south_gate_center_xy_cm=[-50300, 1000],
+                entrance_path_xy_cm=[start.tolist(), finish.tolist()], passage=passage)
+
+
+def verify(path):
+    raw = path.read_bytes()
     magic, sections = struct.unpack_from('<4sI', raw)
     assert magic == b'SCV2' and 0 < sections <= 20000
     count_v, count_t = 0, 0
@@ -340,12 +361,14 @@ def verify():
     assert source['boundary_loops'] == 2
     assert source['tree_trunks'] == sum(trees.values()) - trees.get('shrub', 0)
     assert sum(trees.values()) > 1500
+    scene = Path(bpy.data.filepath)
     return dict(file=OUTPUT.name, sha256=hashlib.sha256(raw).hexdigest(), bytes=off,
+                scene=scene.name, scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest(),
                 basis='cm X north, Y east, Z up', sections=sections,
                 vertices=count_v, triangles=count_t, collision_triangles=len(col),
                 triangles_by_flags=types, trees_by_species=trees, source=source,
                 checks='SCV2 structure, indices, face orientation, normals, spawn/marker ground probes, spawn capsule axis sampled every 4 cm and 20 cm approach samples to 7 m',
-                stops=test_stops(col), runtime_tested=False)
+                stops=test_stops(col), landmarks=test_landmarks(col), runtime_tested=False)
 
 
 def main():
@@ -357,8 +380,13 @@ def main():
         else:
             architecture(ob)
     print('Collected', len(set(parts) | set(smooth)), 'batches', dict(source), flush=True)
-    write()
-    result = verify()
+    pending = OUTPUT.with_suffix('.bin.pending')
+    try:
+        write(pending)
+        result = verify(pending)
+        pending.replace(OUTPUT)
+    finally:
+        pending.unlink(missing_ok=True)
     REPORT.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     print('SCV2', result['sections'], result['bytes'], result['triangles'],
           'triangles', len(result['stops']), 'stops', flush=True)

@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 out=root/'qa'; out.mkdir(exist_ok=True)
 errors=[];external=[];log={}
 with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
- f=Path(tmp)/'index.html';shutil.copyfile((root/'index.html'),f)
+ f=Path(tmp)/'index.html';shutil.copyfile((root/'dist'/'石院漫游-双人设试玩.html'),f)
  b=p.chromium.launch(channel='chrome',headless=True,args=['--use-angle=d3d11','--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
  try:
   page=b.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
@@ -13,7 +13,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
   page.on('console',lambda v: print(v.type,v.text[:500],flush=True) if v.type in ['error','warning'] else None)
   page.on('request',lambda r:external.append(r.url) if r.url.startswith('http') else None)
   page.context.set_offline(True); t=time.monotonic()
-  page.goto(f.as_uri()+'?capture=1&map=1&map=1&map=1',wait_until='networkidle',timeout=60000)
+  page.goto(f.as_uri()+'?capture=1&map=1',wait_until='networkidle',timeout=60000)
   page.wait_for_function('window.sjReady===true',timeout=35000)
   ev=page.evaluate
   log['load_s']=round(time.monotonic()-t,2);log['GPU']=ev("""()=>{const g=document.querySelector('canvas').getContext('webgl2');return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}""")

@@ -5,8 +5,8 @@ root=Path(__file__).resolve().parents[1]
 spots=[
  ('s_gate','East Gate',664,377,686,377,'寻找旗杆前的校名石'),
  ('s_plaza','Central Walk',442,365,475,365,'穿过林荫道，找到广场花池'),
- ('s_learn','Shangzhi Hall',512,311,512,333,'靠近尚知楼的弧形门厅'),
- ('s_study','Shangxue Hall',512,443,512,423,'寻找尚学楼的雨棚'),
+ ('s_learn','Shangzhi Hall',512,314,512,327,'靠近尚知楼的弧形门厅'),
+ ('s_study','Shangxue Hall',512,441,512,428,'寻找尚学楼的雨棚'),
  ('s_lib','South Library',279,383,307,383,'走上七级台阶，抵达图书馆'),
  ('s_sport','Running Track',305,795,305,827,'沿蓝色看台前的弯道出发'),
  ('n_gate','North Gate',208,96,208,74,'走进北区入口'),

@@ -106,7 +106,7 @@ def main():
         page=browser.new_page(viewport=dict(zip(('width','height'),size)))
         page.context.set_offline(True)
         page.on('pageerror',lambda e:(errs.append(str(e)),print(str(e)[:180],flush=True)))
-        page.goto((base/'index.html').as_uri()+'?capture=1')
+        page.goto((base/'dist'/'石院漫游-双人设试玩.html').as_uri()+'?capture=1')
         page.wait_for_function('window.sjReady && window.walk && window.atlas',timeout=45000)
         page.evaluate('window.atlas.freeze()')
         page.evaluate("window.pov = ("+(base/'scripts/pov.js').read_text(encoding='utf8')+")(); true")

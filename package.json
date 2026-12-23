@@ -14,7 +14,9 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "pngjs": "7.0.0"
+    "meshoptimizer": "^0.24.0",
+    "pngjs": "7.0.0",
+    "sharp": "^0.34.5"
   },
   "type": "module"
 }

@@ -1,4 +1,5 @@
-*
+# Page and assets are supplied at runtime. Keep local settings and tests out.
+**
 !package.json
 !package-lock.json
 !server.js

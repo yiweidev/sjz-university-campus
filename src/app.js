@@ -6,8 +6,9 @@ import { duo } from '../scripts/duo.js';
 let game;
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {gunzipSync} from 'fflate';
+import {loadModel} from './resources.js';
+import {grove} from './grove.js';
+let treesNearby;
 
 const $=s=>document.getElementById(s), canvas=$('scene'), V=T.Vector3, xyz=([x,y,z])=>new V(x,z,-y);
 const paths={find:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0', moon:'M21 14a9 9 0 1 1-11-11A9 9 0 0 0 21 14Z',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4',full:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',home:'M3 11l9-8 9 8v9h-6v-6H9v6H3Z',plan:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16M15 5v16',play:'M7 4v16l13-8Z',stop:'M6 5h12v14H6z',layers:'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',eye:'M1 12Q12 -3 23 12Q12 27 1 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',plus:'M12 5v14M5 12h14',minus:'M5 12h14',close:'M6 6l12 12M6 18L18 6',next:'M4 12h16m-6-6 6 6-6 6'};
@@ -26,11 +27,6 @@ function resolution(){
  const ratio=quality==='流畅'?Math.min(devicePixelRatio,1):quality==='超清'?Math.max(2,devicePixelRatio):Math.max(1.28,devicePixelRatio);
  const cap=quality==='超清'?8500000:quality==='流畅'?2073600:4900000;
  renderer.setPixelRatio(capture?1:Math.min(ratio,Math.sqrt(cap/(innerWidth*innerHeight)),2.5));
-}
-function unpack(){
- const str=$('mapdata').textContent.trim(),bin=atob(str),buf=new Uint8Array(bin.length);
- for(let i=0;i<buf.length;i++)buf[i]=bin.charCodeAt(i);
- return gunzipSync(buf).buffer;
 }
 function surface(m){
  if(m.userData.done)return;
@@ -157,7 +153,7 @@ function stop(){
 }
 function begin(){
  if(tour){stop();return}
- hide();dismiss();tour={list:site==='s'?['s_gate','s_plaza','s_learn','s_study','s_lib','s_sport','s_life']:['n_gate','n_lib','n_court','n_hall','n_sport','n_life'],i:-1,at:0};
+ hide();dismiss();tour={list:site==='s'?['s_gate','s_plaza','s_learn','s_study','s_lib','s_sport','s_life','s_southgate']:['n_gate','n_lib','n_court','n_hall','n_sport','n_life'],i:-1,at:0};
  $('play').innerHTML=icon('stop')+'结束漫游';$('tourbar').hidden=false;
 }
 function advance(now){
@@ -176,7 +172,7 @@ function list(){
 }
 function labels(){
  const points=pois.filter(p=>p.site===site),near=cam.position.distanceTo(ctrl.target)<405,used=[];
- const favored=['s_lib','s_gate','s_study','s_sport','s_life','s_learn','s_lab','s_pitch','n_lib','n_hall','n_sport','n_life','n_gate'];
+ const favored=['s_southgate','s_lib','s_gate','s_study','s_sport','s_life','s_learn','s_lab','s_pitch','n_lib','n_hall','n_sport','n_life','n_gate'];
  const order=p=>p===selected?-2:favored.includes(p.id)?favored.indexOf(p.id):100;
  points.sort((a,b)=>order(a)-order(b));
  for(const p of pois)p.label.hidden=true;
@@ -213,12 +209,16 @@ function fly(t){
 }
 function resize(){
  resolution();
- cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);dirty=true;if(preset==='place'&&selected){
+ const rotated=!!game?.active&&matchMedia('(pointer:coarse) and (orientation:portrait)').matches&& !capture;
+ document.body.classList.toggle('turn',rotated);
+ const w=rotated?innerHeight:innerWidth,h=rotated?innerWidth:innerHeight;
+ cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,false);dirty=true;if(preset==='place'&&selected){
   const t=xyz(selected.target),e=xyz(selected.eye);if(cam.aspect<1.22)e.sub(t).multiplyScalar(Math.min(2,1.25/cam.aspect)).add(t);
   move(e,t,0)
  }else if(preset==='plan'||preset==='overview')move(...fit(preset==='plan'),0);
 }
 function draw(){
+ treesNearby?.(cam,site,!!game?.active,quality,elapsed,night);
  sky.visible=!!game?.active;
  if(game?.active){
   sky.position.copy(cam.position);
@@ -283,8 +283,8 @@ async function start(){
  sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.36;sun.shadow.bias=-.00012;
  ctrl=new OrbitControls(cam,canvas);ctrl.maxPolarAngle=Math.PI*.498;ctrl.minDistance=7;ctrl.maxDistance=2900;ctrl.screenSpacePanning=false;ctrl.enableDamping=false;ctrl.zoomSpeed=1.08;ctrl.rotateSpeed=.54;
  ctrl.zoomToCursor=false;cam.position.set(20,150,200);resize();
- const [map]=await Promise.all([new GLTFLoader().parseAsync(unpack(),''),prepareSelected()]);loadMap(map);
- architecture(sites);nightLights();flock();setupUI();day(false);campus('s',true);
+ const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);
+ architecture(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();day(false);campus('s',true);
  game=createGame({canvas,cam,scene,sites,byId,trees,capture,
   changeQuality(){quality=quality==='清晰'?'超清':quality==='超清'?'流畅':'清晰';resize();return quality},
   overhead(key,x,z,w,h){
@@ -310,10 +310,10 @@ async function start(){
   site:()=>site,
   render(){renderer.render(scene,cam)},
   walk(s){
-   stop();hide();dismiss();flight=null;manual=false;ctrl.enabled=false;preset='walk';site=s;
+   stop();hide();dismiss();flight=null;manual=false;ctrl.enabled=false;preset='walk';site=s;resize();
    sites.s.visible=s==='s';sites.n.visible=s==='n';trees.forEach(x=>x.visible=true)
   },
-  map(){ctrl.enabled=true;trees.forEach(x=>x.visible=plants);campus(site,true)},
+  map(){resize();ctrl.enabled=true;trees.forEach(x=>x.visible=plants);campus(site,true)},
   nearby:()=>selected?.id
  });
  if(capture)window.walk=game.probe;
@@ -331,4 +331,4 @@ async function start(){
    manual=true;window.duoFrame=duo({scene,renderer,cam,sun,canvas,clock,fly});
  }else requestAnimationFrame(loop);
 }
-start().catch(e=>{console.error(e);$('load').textContent='无法载入三维场景，请用支持 WebGL 2 的 Chrome 或 Edge 打开。'});
+start().catch(e=>{console.error(e);$('load').textContent='暂时无法载入校园。请检查网络或 WebGL 2 支持，然后刷新页面。'});

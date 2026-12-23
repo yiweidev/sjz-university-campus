@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  page.on('pageerror',lambda e:(logs.append(str(e)),print(e,flush=True)))
  page.on('console',lambda c:print(c.type,c.text[:200],flush=True) if c.type in ('warning','error') else None)
  page.on('request',lambda r:external.append(r.url) if r.url.startswith('http') else None)
- page.goto((root/'index.html').as_uri()+'?capture=1')
+ page.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri()+'?capture=1')
  ev=page.evaluate
  page.wait_for_function("window.sjReady===true || document.querySelector('#load').textContent.includes('无法')",timeout=30000)
  assert ev('window.sjReady===true')

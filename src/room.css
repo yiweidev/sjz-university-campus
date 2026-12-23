@@ -71,3 +71,13 @@ body.explore .credit{top:calc(clamp(14px,2.1vw,34px) + 158px)!important}
  #warp{padding:12px 14px}#warp .campusTabs button{font-size:11px;padding:5px 7px}
 }
 #walkUI #seatOffer:not([hidden]){top:auto;right:var(--gutter);bottom:calc(var(--gutter) + 81px);left:auto;transform:none}@media(max-width:680px){#walkUI #seatOffer:not([hidden]){bottom:calc(var(--gutter) + 143px)}#walkUI #actions #rideW svg{display:inline-block!important}#walkUI #actions #rideW{font-size:10px;padding:0}}
+
+#walkUI #together button{font-weight:600;border-radius:10px;padding:10px 13px}
+#walkUI #publicJoin,#walkUI #makeRoom,#walkUI #returnHall{width:100%;justify-content:center;background:#146255;color:#fff}
+#walkUI #returnHall,#walkUI #disconnect{margin-top:10px;width:100%;justify-content:center}
+#walkUI #disconnect{color:var(--sub);background:transparent}
+#walkUI #joinRoom{margin-top:9px}
+#walkUI #joinRoom input{text-transform:uppercase}
+#invitation{padding:9px 10px 9px 14px;border-radius:12px;display:flex;align-items:center;gap:5px;justify-content:space-between;background:#e7f2eb}
+#myCode{color:#0c5847;letter-spacing:.08em;font-size:clamp(14px,4vw,18px);font-weight:700;pointer-events:auto;user-select:all}
+#walkUI #copyRoom{padding:8px;background:#fff;color:#126759;white-space:nowrap}

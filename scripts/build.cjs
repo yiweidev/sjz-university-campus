@@ -1,4 +1,4 @@
-// Generate a self-contained page. Opening the resulting file needs no server.
+// A cacheable website and a portable offline copy from one set of sources.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -35,7 +35,7 @@ function asset({ id, file, mode }) {
   return '<script type="' + type + '" id="' + id + '">' + content + '</script>';
 }
 
-const source = fs.readFileSync(cfg.shell, 'utf8').replace('</head>', '<style>'+fs.readFileSync('src/room.css','utf8')+'</style></head>').replace(/\r\n/g,'\n');
+const source = fs.readFileSync(cfg.shell, 'utf8').replace('</head>', '<style>'+fs.readFileSync('src/room.css','utf8')+fs.readFileSync('src/landscape.css','utf8')+'</style></head>').replace(/\r\n/g,'\n');
 const parts = source.split('<!-- APP_SCRIPT -->');
 if (parts.length !== 2) throw new Error('Expected one application slot');
 const bundle = esbuild.buildSync({
@@ -43,12 +43,26 @@ const bundle = esbuild.buildSync({
   target: ['chrome109', 'edge109', 'firefox116', 'safari16.4'],
   charset: 'utf8', minify: true, legalComments: 'inline', loader:{'.jpg':'dataurl'}
 });
-const blocks = cfg.assets.map(asset);
-blocks.push(pair.pack());
-blocks.push('<script>' + scriptText(bundle.outputFiles[0].text) + '</script>');
-const result = parts.join(blocks.join('\n'));
-for (const dest of pair.test ? ['qa/selected_test/index.html'] : process.argv.includes('--page-only') ? ['index.html'] : ['index.html', cfg.out]) {
-  fs.mkdirSync(path.dirname(dest), {recursive: true});
-  fs.writeFileSync(dest, result);
-  console.log(dest, Buffer.byteLength(result), 'bytes');
+const common=cfg.assets.filter(x=>x.id!=='mapdata').map(asset);
+common.push(asset({id:'meshopt-license',file:'node_modules/meshoptimizer/LICENSE.md',mode:'text'}));
+const app='<script>'+scriptText(bundle.outputFiles[0].text)+'</script>';
+async function build(){
+
+ if(pair.test||!pair.active){
+   const blocks=cfg.assets.map(asset);blocks.push(pair.pack(),app);
+   const dest=pair.test?'qa/selected_test/index.html':'index.html';
+   fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,parts.join(blocks.join('\n')));return;
+ }
+ // Validate the licensed source signatures before packing runtime variants.
+ pair.pack(true);
+ const files=await require('./compact.cjs')();
+ const online='<script id="asset-index" type="application/json">'+JSON.stringify(files)+'</script>';
+ const inline=Object.entries(files).map(([id,v])=>'<script id="'+id+'" type="application/octet-stream">'+fs.readFileSync(v.url).toString('base64')+'</script>').join('\n');
+ for(const [dest,resources] of [['index.html',online],[cfg.out,inline]]){
+  if(dest===cfg.out&&process.argv.includes('--page-only'))continue;
+  const payload=parts.join([...common,pair.credit,resources,app].join('\n'));
+  fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,payload);
+  console.log(dest,Buffer.byteLength(payload),'bytes');
+ }
 }
+build().catch(e=>{console.error(e);process.exitCode=1});

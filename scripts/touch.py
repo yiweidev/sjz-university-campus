@@ -6,7 +6,7 @@ with sync_playwright() as pw:
  browser=pw.chromium.launch(channel="chrome",headless=True,args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
  page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  page.context.set_offline(True)
- page.goto((root/'index.html').as_uri()+'?capture=1&map=1&map=1&map=1',wait_until='networkidle')
+ page.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri()+'?capture=1&map=1&map=1&map=1',wait_until='networkidle')
  page.wait_for_function('window.sjReady')
  ev=page.evaluate
  page.locator('button.tag',has_text='南校区图书馆').tap(timeout=8000);page.wait_for_timeout(1350)

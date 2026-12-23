@@ -11,8 +11,8 @@ with sync_playwright() as pw:
  p.on('console',lambda c: (print(c.text[:680],flush=True),errors.append(c.text[:200])) if c.type=='error' else None)
  def shot(s):
   p.wait_for_timeout(2880 if s in ('gate','class') else 390)
-  p.screenshot(path=qa/('v4'+s+'.jpg'),quality=94)
- p.goto((root/'index.html').as_uri())
+  p.screenshot(path=qa/('walk-test-'+s+'.jpg'),quality=94)
+ p.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri())
  p.wait_for_function('window.sjReady===true')
  shot('welcome');p.click('[data-student="1"]');p.fill('#nickname','小林');p.check('#eyes');p.click('#beginTrip')
  shot('gate')

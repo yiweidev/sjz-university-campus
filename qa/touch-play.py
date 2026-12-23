@@ -6,7 +6,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(channel='chrome',headless=True,args=['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist'])
  page=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
  page.context.set_offline(True)
- page.goto((root/'index.html').as_uri()+'?capture=1')
+ page.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri()+'?capture=1')
  page.wait_for_function("window.sjReady")
  ev=lambda:page.evaluate('walk.state()')
  page.tap('#rideW')

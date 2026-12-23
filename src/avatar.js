@@ -2,40 +2,7 @@ import {createLook} from './looks.js';
 import {attachSelected} from './selected.js';
 import * as T from 'three';
 
-// A step starts on the heel. The planted shoe travels backwards in avatar
-// space at exactly the ground speed, then pushes off around the ball of the
-// foot. A Hermite return matches the stance velocity at both ends.
-function step(phase,stride,stance,run,weight,shoe,ankle,side,longFoot){
-  const {sin,cos,PI}=Math, smooth=T.MathUtils.smoothstep;
-  const range=stride*stance;
-  const front=-range*(.463-.029*run);
-  // A shorter forefoot needs a steeper roll to give the same ankle rise.
-  const heel=.21-.127*run, toe=(longFoot?-.49:-.69)-.245*run;
-  const roll=toe*smooth(phase/stance,.665,1.20);
-  let distance, lift=0, pitch;
-  if(phase<stance){
-    const p=phase/stance;
-    distance=front+range*p;
-    pitch=heel*(1-smooth(p,0,.2))+roll;
-  }else{
-    const p=(phase-stance)/(1-stance);
-    const v=1-2*p;
-    // Maintain continuous contact velocity but release the trailing foot
-    // early in swing. The old symmetric path straightened the knee twice.
-    const tangent=(1-p)**(5.8-4.05*run)+p**(8-5*run);
-    distance=front+range*(1-p*p*(3-2*p))+stride*(1-stance)*p*(1-p)*v*tangent;
-    lift=(.055+.177*run)*sin(PI*p)**2*(1+(.40+.1*run)*cos(PI*p));
-    pitch=roll+(heel-toe)*smooth(p,.14,.835)+.025*sin(PI*smooth(p,.68,1));
-  }
-  pitch*=weight;
-  const pivot=pitch<0?(longFoot?.228:.157):-(longFoot?.066:.04);
-  const h=longFoot?.109:.103, dy=h*(cos(pitch)-1)-pivot*sin(pitch);
-  // With +X pitch a toe pointing down -Z rises, so subtract its vertical
-  // motion from the ankle and retain the horizontal pivot during toe-off.
-  const dz=h*sin(pitch)+pivot*(cos(pitch)-1);
-  ankle.set(side*.097,.094+dy+lift*weight,distance*weight+dz);
-  shoe.rotation.set(pitch,side*(longFoot?.13:.014)*weight,0);
-}
+import {gaitSampler,step,armTarget} from './motion.js';
 
 // All dimensions in metres. Local forward is -Z. Batch the fixed details of
 // each moving part into one vertex-coloured mesh, including the wheel spokes.
@@ -206,6 +173,16 @@ export function createAvatar() {
     new T.MeshBasicMaterial({color:0x092826,map:blot,transparent:true,opacity:.41,
       polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}));
   root.add(contact);contact.position.y=.022;contact.rotation.x=-PI/2;
+  // The large body shadow alone makes the feet look airborne. A separate
+  // small shadow slides out from under each shoe and softens as it lifts.
+  for(const leg of legs){
+    const patch=contact.clone();
+    patch.material=contact.material.clone();
+    patch.material.opacity=0;
+    patch.renderOrder=1;
+    root.add(patch);
+    leg.shadow=patch;
+  }
   function segment(obj,a,b){
     const dir=b.clone().sub(a);
     obj.position.copy(a);
@@ -223,15 +200,31 @@ export function createAvatar() {
     const joint=a.clone().addScaledVector(axis,along).addScaledVector(pole,offset);
     segment(upper,a,joint);segment(lower,joint,b);
   }
-  let phase=.25,seconds=0,spin=0,roll=0,turn=0,effort=0;
+  const motion=gaitSampler();
+  const planted=[{},{}];
+  // Preserve the point planted in the travel direction as the blend
+  // changes stride length. Limit compensation to the available leg reach.
+  function plant(phase,stance,shoe,roll,anchor,travel,dt){
+    const support=phase<stance, raw=shoe.z-roll;
+    const locked=support&&anchor.support&&Math.abs(anchor.phase-phase)<.29;
+    const bound=.035*T.MathUtils.smoothstep(effort,.24,.98);
+    const carry=locked ? anchor.at+travel-raw : (anchor.shift||0)*Math.exp(-dt*24);
+    anchor.shift=T.MathUtils.clamp(carry,-bound,bound);
+    shoe.z+=anchor.shift;
+    anchor.at=raw+anchor.shift;
+    anchor.support=support;
+    anchor.phase=phase;
+  }
+  let phase=.25,seconds=0,spin=0,roll=0,turn=0,effort=0,run=0;
   const axisX=V(1,0,0);
   function update({dt=0,speed=0,riding=false,passenger=false,first=false,grounded=true,steer=0}={}){
     dt=T.MathUtils.clamp(dt,0,.1);
-    const pace=abs(speed),run=T.MathUtils.smoothstep(pace,1.93,4.55);
-    const stride=.91+.576*T.MathUtils.smoothstep(pace,.17,1.65)+1.254*run;
-    const stance=.519-.251*run;
+    const pace=abs(speed);
+    run=T.MathUtils.damp(run,!riding&&!passenger?T.MathUtils.smoothstep(pace,1.92,4.4):0,17,dt);
+    const stride=.875+(.595+.041*selected)*T.MathUtils.smoothstep(pace,.17,1.65)+1.35*run;
+    const stance=.518-.272*run;
     seconds+=dt;
-    effort=T.MathUtils.damp(effort,min(1,pace/.9),13,dt);
+    effort=T.MathUtils.damp(effort,!passenger&&!riding?min(1,pace/.91):0,15,dt);
     turn=T.MathUtils.damp(turn,T.MathUtils.clamp(steer,-1,1),10,dt);
     const jump=!grounded;
     cycle.visible=riding;
@@ -240,6 +233,10 @@ export function createAvatar() {
     if(first&&!riding)pair?.update(true);
     contact.visible=!jump&&!passenger;
     contact.scale.set(riding ? .82:1.02,riding?2.34:.78,1);
+    if(!riding&&grounded&&!passenger)phase=(phase+1+speed*dt/stride)%1;
+    const onFoot=grounded&&!first&&!riding&&!passenger;
+    for(const leg of legs)leg.shadow.visible=onFoot;
+    if(!onFoot)for(const anchor of planted){anchor.support=false;anchor.shift=0}
     if(first&&!riding) return;
     if(riding){
       if(grounded){
@@ -252,20 +249,15 @@ export function createAvatar() {
       gear.rotation.x=spin;
       front.rotation.y=-turn*.212;
       bars.position.y=first ? .078:0;
-    }else if(grounded&&!passenger){
-      phase=(phase+1+speed*dt/stride)%1;
     }
-    const breath=.003*sin(seconds*2.5)*(1-.6*effort), angle=2*PI*phase;
-    const shift=cos(angle-PI*stance)*effort, swing=cos(angle+.06-run*.52)*effort;
-    // The centre of mass is high at mid-stance when walking. In flight
-    // it peaks after push-off, so the timing shifts gradually with pace.
-    const low=.5+.5*cos(2*(angle+.03-.75*run));
-    const bob=(.001+.05*low**1.54+.026*run*low)*effort;
-    const sway=-swing;
-    coat.position.set(riding?.006*sin(spin):shift*(.022-.012*run),
-      riding ? (selected?1.009:.986)+.003*cos(spin*2):.893+breath-bob,riding ? .146:0);
-    coat.rotation.set(riding?-.49:jump?-.17:-.015-.047*effort-.173*run+.011*effort*sin(2*angle),
-      riding ? .023*sin(spin)-turn*.055:-swing*(.085+.058*run),riding?-turn*.07:shift*.014);
+    const breath=.003*sin(seconds*2.5)*(1-.6*effort);
+    motion.sample(selected,phase,run);
+    const gait=motion.body;
+    const sway=-cos(phase*PI*2)*effort;
+    coat.position.set(riding?.006*sin(spin):gait[0]*effort,
+      riding?(selected?1.009:.986)+.003*cos(spin*2):.893+breath+gait[1]*effort,riding?.146:0);
+    coat.rotation.set(riding?-.49:jump?-.17:-.015+(gait[4]+.015)*effort,
+      riding?.023*sin(spin)-turn*.055:gait[5]*effort,riding?-turn*.07:gait[6]*effort);
     if(passenger){
       coat.position.set(0,(selected?.924:.945)+breath*.52,seatZ);
       coat.rotation.set(-.098+.009*sin(seconds*2.6),-.035-.07*turn,-.045*turn);
@@ -298,8 +290,17 @@ export function createAvatar() {
         ankle.y+=.094-(selected?.109:.103);
         shoe.rotation.set(tilt,selected?s*.235:0,0);
       }else{
-        step((phase+(s<0?.5:0))%1,stride,stance,run,effort,shoe,ankle,s,selected);
+        const progress=(phase+(s<0?.5:0))%1;
+        const rollZ=step(progress,stride,stance,run,effort,shoe,ankle,s,selected,motion.walk[i],motion.run[i]);
+        if(onFoot)plant(progress,stance,ankle,rollZ,planted[i],speed*dt,dt);
         if(jump){ ankle.y+=s>0 ? .219:.133;ankle.z=s>0?-.161:.27;shoe.rotation.x=-.23; }
+      }
+      if(onFoot){
+        const patch=legs[i].shadow, tilt=shoe.rotation.x;
+        const sinking=max(0,ankle.y-.094-.09*abs(tilt));
+        patch.position.set(ankle.x,.017,ankle.z-(selected?.077:.058)-.113*sin(tilt));
+        patch.scale.set(.245,.43,1);
+        patch.material.opacity=.36*(1-T.MathUtils.smoothstep(sinking,0,.11));
       }
       shoe.position.copy(ankle);
       pose(hip,ankle,V(s*.113,0,-1),thigh,shin,.411,.402);
@@ -314,18 +315,12 @@ export function createAvatar() {
         hand.rotation.set(-1.34,front.rotation.y,0);
         if(first) segment(arms[i].cuff,V(s*.306,.96,-.21),hand.position);
       }else{
-        const drive=-s*cos(angle-.105-run*.41)*effort;
-        const reach=.037+drive*(.181+.064*run)+run*.106;
-        const extension=.6-.008*effort-.029*max(0,drive)-run*(.119+.034*drive);
-        const side=.05+.009*run-(.028+.042*run)*max(0,drive);
-        hand.position.copy(shoulder).add(V(s*side,
-          -Math.sqrt(max(.04,extension*extension-reach*reach-side*side)), -reach));
-        hand.rotation.set(0,0,0);
+        armTarget(hand,shoulder,s,motion.walk[i],motion.run[i],selected,run,effort);
         if(jump)hand.position.add(V(s*.19,.277,-s*.129));
       }
       pose(shoulder,hand.position,V(s*.38,riding?-1:-.27,1),sleeve,forearm,.304,.308);
     }
-    pair?.update(first,{coat,head,legs,arms,riding,passenger,jump});
+    pair?.update(first,{coat,head,legs,arms,riding,passenger,jump,gait,effort});
   }
   select(0);
   update();

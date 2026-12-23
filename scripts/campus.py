@@ -1,5 +1,6 @@
 from base import *
 from detail import pennant, library_entry, portal
+from landmarks import library_front
 
 def gates(a):
  b=a.box;t=a.tube
@@ -35,16 +36,20 @@ def library(a):
   for i in range(6):b(262+4.3*i,383+j*33,.153,1,1,10.847,'ivory')
   b(273,383+j*40,10.96,32,15,.72,'pearl')
   b(263,383+j*30,0,12,22.5,39.6,'ivory')
-  b(269.16,383+j*30,4,.4,12.8,34,'pane')
-  for i in range(6):b(269.49,383+j*30+2.06*(i-2.5),4,.4,.23,34,'pearl')
+  if j<0:
+   b(269.16,383-21.43,10.36,.4,8.8,28.71,'glass')
+   for i in range(6):b(269.49,383-25.68+1.69*i,10.36,.4,.31,28.71,'pearl')
+  else:
+   b(269.17,383+26,10.36,.44,7.12,28.72,'glass')
+   b(269.15,383+33.7,10.36,.41,5.46,28.63,'dark')
+   for k in range(6):b(269.54,383+33.7,11.2+k*4.49,.46,5.86,1.46,'ivory')
+   b(269.41,383+21.3,10.3,.32,.85,28.78,'dark')
   b(269.31,383+j*40,0,.8,3,39,'ivory')
   b(271.5,383+j*32,.15,5,2,10.05,'rim')
   b(267,383+j*17.2,0,4.86,2,39.21,'pearl')
  b(268,383,39.1,5.35,84,1.45,'ivory');b(250,383,38.6,2,81,1,'pearl')
  for i in range(6):b(258,383+(i-2.5)*6.12,37.8,17.8,.29,.43,'metal')
- for i in range(7):
-  b(252.3,383,8.65+i*4,1,33,.86,'ivory')
-  b(252.85,383,8.68+i*4,.23,33,.23,'brick')
+ library_front(a)
  for i in range(-7,8):b(252.28,383+i*2.02,6,.28,.12,29,'metal')
  # Louvres on the two side galleries of the library.
  for j in (-1,1):
@@ -63,7 +68,7 @@ def library(a):
  b(269.454,344.6,19.6,.653,3.292,11.1,'ivory')
  a.text('图\n书\n馆',269.812,344.6,25.3,2.3,'gold','E')
 def teaching(a,sgn):
- y0=377+sgn*76
+ y0=451 if sgn==1 else 304
  def y(d):return y0+sgn*d
  name='尚学楼' if sgn==1 else '尚知楼'
  a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。红砖端墙、弧形玻璃门厅和圆形采光口，是这一组建筑最醒目的特征。',[572,y(-85),32,488,y(12),12])

@@ -336,8 +336,8 @@ def _residences(a):
             '成排的长条形楼体顺东西向排列，楼间的树带与步道把生活区连在一起。楼栋用途与高度按影像概括。',
             [276,612,119,209,466,8])
     b=a.box
-    for j,y in enumerate((425,459,494,528)):
-        for i,x in enumerate((127,184)):
+    for j,y in enumerate((424,460,495,528)):
+        for i,x in enumerate((126,183)):
             if j==0 and i==1:
                 continue
             a.block(x,y,53,14.8,5,'#d2b294' if i else '#d3bdac',fh=3.26)
@@ -348,7 +348,7 @@ def _residences(a):
                     b(x+k*15,y+8.3,3.26*n,4.2,.34,.24,'ivory')
     for k in (-1,1):
         a.block(285+k*29,425,55,17,6,'#d6c0a3',fh=3.27)
-    a.block(315,457,54,13,5,'ivory',fh=3.31)
+    a.block(314,457,54,13,5,'ivory',fh=3.31)
     a.block(386,443,49,25,3,'#ddd1bf',fh=3.68)
     a.block(399,410,31,17,2,'#cec2ad')
     a.block(298,521,97,12,4,'#d4c8b9',fh=3.34)
