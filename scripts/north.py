@@ -4,10 +4,11 @@ The two distinctive façades use references 02 and 04. Location of the north
 library is inferred from the north-facing hall mentioned in SJZU's paper
 (2024-05-06), the axis and the roofline, not a surveyed POI. The sculpture
 on the small circular plinth is interpretive. Roof equipment, gate details,
-floors and generic blocks are schematic. The housing strip beyond the sports
+floor layouts and furniture are schematic. The housing strip beyond the sports
 ground belongs outside the OSM university boundary and is omitted.
 """
 from math import sin, cos, pi, radians, atan2, hypot
+from north10 import hall_inside, library_inside, shell, glazing, label
 from detail import bench, rock_monument, magnolia_lamp, banner_lamp, road_sign
 
 stone = '#e1d8c5'
@@ -49,7 +50,7 @@ def orb(a,x,y,z,r,mat):
 
 def _hall(a):
     a.group('n_hall','北区综合教学楼',214,324,34,'教学',
-            '舒展的弧形楼群围合出一处庭院。从广场看向中央门厅，可以看到屋顶半圆拱架和悬球。',
+            '抬头看弧形屋架与悬球。由北侧台阶进入中央门厅，沿正中的八级楼梯可到行知讲堂。讲堂位置为示意。',
             [192,231,35,214,316,14])
     b=a.box
     # Five angled wings. The front and back chords meet radially.
@@ -64,12 +65,12 @@ def _hall(a):
         ro=147 if mid else 139
         def wing(rad0,rad1,z,height,mat):
             a.poly([p(l,rad0),p(r,rad0),p(r,rad1),p(l,rad1)],z,height,mat)
-        wing(ri,ro,0,h,'tile' if mid else '#eae7de')
+        wing(ri,ro,6.7 if mid else 0,h-6.7 if mid else h,'tile' if mid else '#eae7de')
         wing(ri-.24,ro+.22,h,.47,'tile')
         wing(ri+.7,ro-.85,h+.47,.08,'roof')
         wing(ri+.05,ri+.62,h+.47,.48,stone)
         wing(ro-.6,ro-.05,h+.47,.48,stone)
-        wing(ri-.12,ro+.12,0,.69,'slate')
+        if not mid: wing(ri-.12,ro+.12,0,.69,'slate')
         for side,rad in [(-1,ri),(1,ro)]:
             # Window ribbons are divided into large bays by white ceramic piers (ref 02).
             x,y=p(l,rad)
@@ -82,7 +83,7 @@ def _hall(a):
             count=max(3,round(dist/6.6))
             for f in range(6):
                 z=1.05+(h-1.6)*f/6
-                if f==0 and mid and side==-1: continue
+                if mid and (f==0 or (side==1 and f==1)): continue
                 tall_top=(f==5 and mid and side==1)
                 wh=2.55 if tall_top else (1.88 if f==5 else 1.65)
                 wz=z-.35 if tall_top else z
@@ -93,7 +94,7 @@ def _hall(a):
                     bar(.85+(dist-1.7)*j/(count*3),side*.145,wz,width,.14,
                         wh+.05,'tile' if width>.4 else 'metal')
                 # Realistic white AC outdoor condenser units below window sills (ref 02)
-                if side==1 and 1<=f<=4:
+                if (side==1 or mid) and 1<=f<=4:
                     for j in range(1,count):
                         if (j+f)%2==0:
                             bar((dist/count)*j+1.15,side*.34,z-.68,.86,.36,.56,'tile')
@@ -118,9 +119,9 @@ def _hall(a):
     # Entrance stair and main doors at the centre of the concave face.
     for k in range(5):
         b(cx,309.4+k*.27,.137+.14*k,23-k*.8,5.2-.42*k,.14,stone)
-    b(cx,311.29,.83,17,.54,3.2,'glass')
+    b(cx,311.39,.715,17,1.12,.122,stone)
     b(cx,309.5,3.8,22,5.9,.54,bronze)
-    for k in range(-4,5):
+    for k in (-4,-3,-2,2,3,4):
         b(cx+1.91*k,310.93,.82,.12,.18,2.98,'metal')
     for x in (cx-8.4,cx+8.4):
         a.tube((x,307.3,.14),(x,307.3,3.81),.235,silver)
@@ -146,7 +147,7 @@ def _hall(a):
 
 def _library(a):
     a.group('n_lib','北校区图书馆',211,191,28,'阅读',
-            '北馆设有社会科学与自然科学借阅空间。翠绿色玻璃中庭前的平滑赭红拱券门廊依据馆舍实拍复原。',
+            '穿过赭红拱券和翠绿玻璃幕墙，从正门进入首层。自助借还与服务台后方设置了共享阅读空间。',
             [241,111,28,211,185,11])
     b,t=a.box,a.tube
     # Long rear reading wing, bridges and side galleries.
@@ -182,11 +183,11 @@ def _library(a):
         for k in range(4):
             b(x,187.2+2.7*k,25.35,22.4,2.18,.23,slate)
     # Signature emerald-green reflective glazed atrium (ref 04)
-    b(211,191,.01,19.2,16,24.82,'jadeglass')
+    b(211,191,4.016,19.2,16,20.814,'jadeglass')
     b(211,190.6,24.83,19.8,17.6,.68,'tile')
     for i in range(-5,6):
-        b(211+1.61*i,182.94,.54,.095,.24,24.14,'metal')
-    for j in range(13):
+        b(211+1.61*i,182.94,4.01,.095,.24,20.67,'metal')
+    for j in range(2,13):
         b(211,182.93,1.1+1.87*j,18.85,.23,.097,'metal')
     # Smooth curved terracotta archway portico (eliminating old blocky stair-step pixels, ref 04)
     b(211,174,0,40,18,.16,stone)
@@ -224,6 +225,7 @@ def _library(a):
         b(211+9.65*i,177.4,8.60,5.25,1.38,.15,stone)
     b(211,179.95,5.9,18.2,3.6,.36,bronze)
     a.text('图\n书\n馆',220.62,176.72,5.15,1.12,gold,'N')
+    b(211,182.96,.607,18.71,.94,.153,stone)
     # Flanking hedges, magnolia globe lamps and cherry blossoms (clear of center spawn 211,157)
     for s in (-1,1):
         b(211+s*16.5,168.5,.08,11,1.6,.68,hedge)
@@ -464,40 +466,66 @@ def _side_blocks(a):
     a.group('n_side','东西院楼群',289,259,23,'教学',
             '两座带小天井的方形楼体立在中央广场东西两侧。向上俯看，可以比较它们的院落尺度与屋顶轮廓。',
             [341,311,64,282,255,8])
-    # Thick courtyard buildings either side of the central axis.
+    # Recesses face the court. Roof penthouses face away from the teaching axis.
     for i,x,y,w in [(-1,138,262,44),(1,287,258,39)]:
         for j in (-1,1):
-            a.block(x,y+14.1*j,w,12,5,'#e6ddcc',fh=3.93)
-            a.block(x+(w/4+2.4)*j,y,w/2-5.1,16,5,'ivory',fh=3.88)
-        a.box(x,y,0,9.7,15.5,.104,paving)
-        a.box(x+7*i,y-13,19.92,9.4,10.2,2.72,cream)
-        a.box(x+7*i,y-13,22.64,9.7,10.6,.35,slate)
-        for j in range(5):
-            a.box(x-7*i,y-20.2,1.1+j*3.9,4.2,.36,2.76,'glass')
-        for j in (-1,1):
-            xx=x+j*w*.36
-            for k in range(5):
-                a.box(xx,y+20.2,1.1+k*3.9,3,.39,2.6,'glass')
+            shell(a,x,y+14.1*j,w,12,5,'#e6ddcc',0 if j==1 else pi,3.93)
+            shell(a,x+(w/4+2.4)*j,y,16.25,w/2-4.9,5,'ivory',-j*pi/2,3.88,
+                  sides=(0,2))
+        a.box(x,y,0,9.7,16.2,.104,paving)
+        a.box(x,y,.104,6.4,11.1,.22,stone)
+        a.box(x,y,.324,5.66,10.35,.16,'hedge')
+        label(a,'西区教学楼' if i<0 else '东区教学楼',x,y+22.6,3.01,.455,'tile','S')
     a.group('n_wings','南侧折线楼群',286,363,24,'教学',
             '三段楼体在转角处相接，屋脊线随道路转折。西侧的几栋低楼与教学区隔路相望。',
             [211,438,63,261,361,8])
-    a.block(275,362,57,16.5,5,'#d6cdbe',angle=-.16,fh=3.88)
-    a.block(238,375,29,15.7,4,'ivory',angle=-1.03,fh=3.9)
-    a.block(318,370,38,16.8,4,'ivory',angle=.61,fh=3.89)
+    shell(a,275,362,57,16.5,5,'#d6cdbe',angle=-.16,fh=3.88)
+    shell(a,238,375,29,15.7,4,'ivory',angle=-1.03,fh=3.9)
+    shell(a,318,370,38,16.8,4,'ivory',angle=.61,fh=3.89)
     a.tube((304,356,0),(304,356,20.62),8.32,'ivory',18)
     for z in (1,4.86,8.72,12.58,16.44):
         a.tube((304,356,z),(304,356,z+2.21),8.46,'glass',18)
-    a.block(113,345,14,27,3,cream)
-    a.block(117,374,21,18,2,stone,angle=-.76)
-    a.block(144,378,30,14,3,cream)
+    for j in range(18):
+        angle=(j+.5)*pi/9
+        a.box(304+8.337*cos(angle),356+8.337*sin(angle),.62,.287,.256,19.59,cream,angle)
+    a.tube((304,356,20.6),(304,356,21.08),8.74,'tile',36)
+    a.tube((304,356,21.08),(304,356,21.24),8.19,'roof',36)
+    shell(a,113,345,14,27,3,cream)
+    shell(a,117,374,21,18,2,stone,angle=-.76)
+    shell(a,144,378,30,14,3,cream)
     a.group('n_east','运动场西侧楼群',367,306,19,'公共',
             '南北两座大跨度屋面夹着一组狭长楼体，东侧紧邻田径场。',
             [473,333,70,366,307,6])
     for x,y,w,d,h in ((362,260,42,26,12),(376,355,52,33,14)):
-        a.box(x,y,0,w,d,h,stone)
+        b=a.box
+        b(x,y,0,w,d,h,stone)
+        b(x,y,.03,w+.41,d+.41,.576,slate)
+        b(x,y,h-.68,w+.83,d+.87,.342,bronze)
+        # Glazed track-facing lobbies, projecting entrance roof and fascia.
+        side=x+w/2
+        b(side+1.64,y,.01,3.32,12.44,.177,paving)
+        b(side+.45,y,.17,.91,11.42,4.38,'glass')
+        for k in range(-4,5):
+            b(side+.96,y+1.318*k,.19,.14,.133,4.34,cream)
+        for k in (-1,1):
+            b(side+2.61,y+k*4.92,.17,.28,.29,3.51,slate)
+            b(side+.96,y+k*4.14,.18,.18,.29,4.42,slate)
+            for i in range(5):
+                b(x,y+k*(d/2+.2),1.03+i*.53,w-1.31,.223,.112,silver)
+            for z in (h*.48+1.76,h*.48+3.04):
+                b(x,y+k*(d/2+.224),z,w-.51,.134,.091,silver)
+                b(x+k*(w/2+.21),y,z,.135,d-.32,.096,silver)
+        b(side+1.87,y,3.46,3.32,13.34,.68,slate)
+        b(side+1.88,y,4.14,3.44,13.56,.108,cream)
+        label(a,'体育训练馆' if y==260 else '综合场馆',side+3.568,y,3.808,.467,cream,'E')
         a.box(x,y,h,w+2.6,d+1.4,.56,silver)
-        for j in range(9):
-            a.box(x+w*(j-4)*.114,y,h+.56,.27,d+1.28,.16,cream)
+        for j in range(15):
+            a.box(x+w*(j-7)*.069,y,h+.56,.133,d+1.28,.156,cream)
+        for j in (-1,1):
+            a.box(x,y+j*4.59,h+.669,w*.743,2.412,.493,'glass')
+            a.box(x,y+j*4.59,h+1.163,w*.769,2.638,.176,slate)
+            for k in range(-5,6):
+                a.box(x+w*.071*k,y+j*4.59,h+.66,.097,2.567,.7,cream)
         for j in (-1,1):
             a.box(x+j*(w/2+.01),y,h*.48,.32,d*.95,3.1,'glass')
             for k in range(9):
@@ -505,38 +533,47 @@ def _side_blocks(a):
             a.box(x,y+j*(d/2+.01),h*.48,w*.93,.29,3.1,'glass')
             for k in range(10):
                 a.box(x+w*(k-4.5)*.1,y+j*(d/2+.12),0,.54,.54,h,cream)
-    a.block(345,309,15,52,4,cream)
+    shell(a,345,309,52,15,4,cream,-pi/2)
     a.box(371,309,.01,25,50,.13,paving)
     a.box(371,309,.14,21,41,.07,'lawn')
 
 
 def _residences(a):
     a.group('n_life','北区生活区',159,475,24,'生活',
-            '成排的长条形楼体顺东西向排列，楼间的树带与步道把生活区连在一起。楼栋用途与高度按影像概括。',
+            '阳台、采光梯间和门斗沿公寓外墙排列。沿生活区道路向东可到北校区学生餐厅，楼栋用途与高度按影像推定。',
             [276,612,119,209,466,8])
     b=a.box
     for j,y in enumerate((424,460,495,528)):
         for i,x in enumerate((126,183)):
             if j==0 and i==1:
                 continue
-            a.block(x,y,53,14.8,5,'#d2b294' if i else '#d3bdac',fh=3.26)
-            for k in (-1,1):
-                b(x+k*15,y+7.7,0,5.4,1,16.2,'ivory')
-                b(x+k*15,y+8.22,.8,3.4,.22,14.2,'glass')
-                for n in range(1,5):
-                    b(x+k*15,y+8.3,3.26*n,4.2,.34,.24,'ivory')
+            shell(a,x,y,53,14.8,5,'#cda994' if i else '#d1b49b',fh=3.26,kind='res')
+            if not i and j in (0,2):
+                label(a,'学生公寓',x,y+9.91,3.014,.426,'tile','S')
     for k in (-1,1):
-        a.block(285+k*29,425,55,17,6,'#d6c0a3',fh=3.27)
-    a.block(314,457,54,13,5,'ivory',fh=3.31)
-    a.block(386,443,49,25,3,'#ddd1bf',fh=3.68)
-    a.block(399,410,31,17,2,'#cec2ad')
-    a.block(298,521,97,12,4,'#d4c8b9',fh=3.34)
-    a.block(403,517,52,15,3,cream)
+        shell(a,285+k*29,425,55,17,6,'#d7b99d',fh=3.27,kind='res')
+    shell(a,314,457,54,13,5,'ivory',fh=3.31,kind='res')
+    # The dining hall and its forecourt face the main sports-ground route.
+    shell(a,386,443,49,25,3,'#ddd1bf',pi,3.68,'food')
+    b(386,427.74,2.71,11.74,.41,1.23,bronze)
+    b(386,427.71,3.94,11.86,.55,.092,cream)
+    label(a,'北校区学生餐厅',386,427.48,3.317,.884,'tile')
+    b(386,424.3,.025,23.26,12.11,.115,paving)
+    for k in (-1,1):
+        b(386+7.85*k,423.46,.14,2.64,6.26,.48,stone)
+        b(386+7.85*k,423.46,.62,2.22,5.83,.405,hedge)
+        b(386+5.12*k,428.47,.121,.497,1.648,2.58,cream)
+        b(386+15.33*k,430.18,.59,14.55,.23,2.58,'glass')
+        for m in range(-4,5):
+            b(386+(15.33+m*1.66)*k,430.04,.54,.108,.18,2.645,'metal')
+    shell(a,399,410,31,17,2,'#cdb8a9')
+    shell(a,298,521,97,12,4,'#d4c8b9',fh=3.34,kind='res')
+    shell(a,403,517,52,15,3,cream)
     for x,y,w,d in ((258,500,35,14),(309,496,19,12),(362,488,23,16),(420,492,29,20),
                     (378,479,20,9),(411,461,22,8),(237,408,16,9),(334,409,17,9)):
-        b(x,y,0,w,d,4.74,stone)
-        b(x,y,4.74,w+.8,d+.8,.32,slate)
-        b(x,y+d/2,1,w*.7,.21,2.1,'glass')
+        shell(a,x,y,w,d,1,stone,fh=4.74)
+        for sign in (-1,1):
+            b(x+sign*w*.285,y+d/2+.293,2.73,w*.32,.712,.24,bronze)
 
 
 def build_north(api):
@@ -545,5 +582,8 @@ def build_north(api):
     _library(api)
     _garden(api)
     _hall(api)
+    hall_inside(api)
+    library_inside(api)
     _side_blocks(api)
     _residences(api)
+    glazing(api)

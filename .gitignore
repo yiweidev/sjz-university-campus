@@ -196,3 +196,13 @@
 !/src/plane09.css
 !/qa/v9-*.jpg
 !/docs/campus-v9.md
+!/scripts/hall10.py
+!/scripts/life10.py
+!/scripts/north10.py
+!/scripts/streets10.py
+!/scripts/normal10.py
+!/qa/interiors10.py
+!/qa/streets10.py
+!/qa/v10-*.jpg
+!/docs/campus-v10.md
+!/scripts/web_bundle.py

@@ -1,12 +1,27 @@
-# 石院漫游 0.9 · 环环相扣，鲜活石院
+# 石院漫游 1.0 · 从校园走向街道
 
 [进入公共校园](https://qihangvip.cn/) · [女生第一视角](https://qihangvip.cn/?view=first&student=girl) · [男生第一视角](https://qihangvip.cn/?view=first&student=boy) · [双校区沙盘](https://qihangvip.cn/?map=1) · [GitHub Pages 单人版](https://yiweidev.github.io/sjz-university-campus/)
 
-![从南校区东门进入校园](qa/v5-gate.jpg)
+![黄昏从珠峰大街回望东门](qa/v10-towards-gate.jpg)
 
-输入昵称，选一位同学，从石家庄学院南校区东门集合。往西穿过教学楼之间的广场，可以登上图书馆前的宽台阶，走进二楼大厅。骑车向南经过运动区和宿舍，可以从南门走到学苑路。两座校区共有 27 个沙盘导览点和 12 个纸飞机打卡点。
+输入昵称，选一位同学，从石家庄学院南校区东门集合。往西穿过教学楼之间的广场，可以登上图书馆前的宽台阶，走进二楼大厅。骑车向南经过运动区和宿舍，可以从南门走到学苑路。两座校区共有 32 个沙盘导览点和 12 个纸飞机打卡点。
 
-## 先去宿舍看看
+## 新开放的五处室内
+
+按 **Q** 打开校园护照，点站名到门前，沿中间的台阶或通道步行入内。
+
+| 南区第一食堂 | 文体中心 | 北区综合楼 |
+| --- | --- | --- |
+| ![食堂就餐区](qa/v10-dining1-seats.jpg) | ![球馆中圈](qa/v10-arena-basket.jpg) | ![行知讲堂](qa/v10-north-auditorium.jpg) |
+
+- **第一食堂、第二食堂** 从南侧雨棚下的入口进入。穿过连体桌椅，可以走到价目灯箱和打饭窗口前。
+- **文体中心** 从运动场一侧向东走，穿过看台下的通道来到木地板球场。
+- **北区综合楼、北区图书馆** 都从北侧朝南进入。前者经门厅和阶梯过道到讲堂前排，后者经过服务台到共享阅览区。
+- 逛街可选 **蜜雪冰城、生活服务楼、珠峰大街、北区校门**。从东门过斑马线回望校园，黄昏时太阳会落在主轴方向。
+
+[实机图集、实景依据和测试记录](docs/campus-v10.md) 逐项区分地图定位、照片参考与推定布局。宿舍、图书馆、电梯、摄影、陶艺、纸飞机接力与好友房等原有路线仍可使用。
+
+## 走进学生公寓
 
 按 **Q → 学生公寓**，从雨棚下走进门厅。面朝楼梯，左边是六人间，右边是七人间。六栋公寓每栋开放六层，每层有四间可入内的示范寝室。沿中央双跑楼梯能一直走到顶层。宿舍区依据航拍轮廓布置，床位组合参考公开资料，缺少竣工图和室内实测尺寸。详见[建模依据、开放范围和玩法实测](docs/campus-v9.md)。
 
@@ -105,6 +120,8 @@ npm run atelier
 
 ```powershell
 py -3.11 -m pip install -r requirements.txt
+py -3.11 qa/interiors10.py http://127.0.0.1:8787/
+py -3.11 qa/streets10.py http://127.0.0.1:8787/
 py -3.11 qa/lift07.py
 py -3.11 qa/study09.py
 py -3.11 qa/photo09.py
@@ -118,7 +135,7 @@ py -3.11 qa/room_test.py
 py -3.11 UE5/CampusWalk/verify_data.py
 ```
 
-## 录制校园短片
+## 录制 0.9 校园短片
 
 构建离线版后运行 `py -3.11 scripts/campus_film07.py`，输出 `dist/下课铃响了-石院漫游-0.9.mp4`。20 个实机镜头串起图书馆、生活区、南门和夜间街景，全片 40 秒、1600 × 900、24 帧每秒，无音轨。
 
@@ -136,7 +153,7 @@ py -3.11 scripts/duo_film.py
 
 ## 资料和署名
 
-本项目为非官方课程展示。校园为近似重建，部分建筑仅开放代表性空间，周边城市尚未完整建模，不适合测绘或精确导航。
+本项目为非官方课程展示。1.0 的校门和商业点位依据见[街区与室内说明](docs/campus-v10.md#建模依据与边界)。校园为近似重建，部分建筑仅开放代表性空间，周边城市尚未完整建模，不适合测绘或精确导航。
 
 - 立面和校门参考了[校园实景相册](https://eduip.cn/index/School/index/school_id/626)与[图书馆介绍](https://lib.sjzc.edu.cn/columns/a2a154c4-9ba0-4830-b65a-4e39c8caf11b/index.html)。红砖、石板、玻璃和天空通过程序材质绘制。
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。

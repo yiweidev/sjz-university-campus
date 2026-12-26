@@ -14,7 +14,7 @@ export function play09(ctx){
  <div id="fleet09" hidden><button id="scan09"></button><button id="horn09" title="鸣笛或按车铃（Z）">鸣笛</button></div>
  <button id="timer09" hidden></button>
  <dialog id="playPanel" class="actionPanel">
-   <header class="libHead"><strong>校园手册 <small>课间 · 09</small></strong><button id="playBack" aria-label="返回校园">×</button></header>
+   <header class="libHead"><strong>校园手册 <small>石院 · 1.0</small></strong><button id="playBack" aria-label="返回校园">×</button></header>
    <div class="pages09">
     <button id="pQuest"><strong>随身口袋 · 课间护照</strong><span>借书、开讲、烧陶、买零食　Q</span></button>
     <button id="pFold"><strong>折纸工坊　O</strong><span>按住 P 蓄力，J 跟拍，E 接力</span></button>

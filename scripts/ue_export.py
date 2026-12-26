@@ -1,6 +1,6 @@
 """Export the dual-campus Blender scene to UE5's CampusWalk SCV3 stream.
 
-blender -b dist/石院漫游-0.8-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
+blender -b dist/石院漫游-1.0-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
 No add-ons or external mesh files required. Only the map binary and its audit
 report are written. The source scene is never saved. Units in the stream are cm.
@@ -62,7 +62,7 @@ def points_in_world(ob, coords):
 def architecture(ob):
     mesh = ob.data
     # Walkable interiors keep upper walls, landings, floors and furniture.
-    interior = str(ob.get('pid', '')).startswith(('s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate','s_res'))
+    interior = str(ob.get('pid', '')).startswith(('s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate','s_res','s_hall','s_lifeservice','s_dining2','n_hall','n_lib'))
     ids = triangles(mesh)
     pos = points_in_world(ob, collect(mesh.vertices, 'co', 3))
     tri = pos[ids]
@@ -75,7 +75,7 @@ def architecture(ob):
         if not len(group):
             continue
         rgb = pack_color(m)
-        if '_type' in ob.name or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip','SJ_shoplight'):
+        if '_type' in ob.name or str(ob.get('pid', '')).startswith(('s_iron10','n_iron10','s_city10','n_city10','n_orn10')) or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip','SJ_shoplight'):
             parts[0, rgb].append(group)
             continue
         spans = np.ptp(group, axis=1)

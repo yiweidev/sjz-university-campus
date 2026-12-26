@@ -363,7 +363,11 @@ export function grove(sites,trees,scene){
     leaves.frustumCulled=false;
     leaves.name='Crown sprays';
     detail.add(leaves);
-    batches.push({source,leaves});
+    // Keep authored transforms intact for trunk collision, minimap and overview.
+    const all=source.instanceMatrix;
+    const reduced=new T.InstancedBufferAttribute(new Float32Array(all.array.length),16);
+    reduced.setUsage(T.DynamicDrawUsage);
+    batches.push({source,leaves,all,reduced});
   }
   const hedge=borders(trees.filter(t=>t.parent===sites.s),leaf,detail);
   const contacts=Object.fromEntries(Object.entries(sites).map(([name,site])=>{
@@ -377,23 +381,36 @@ export function grove(sites,trees,scene){
     detail.visible=active;
     if(hedge)hedge.visible=site==='s';
     for(const [name,mesh] of Object.entries(contacts))mesh.visible=active&&name===site;
-    if(!active)return;
+    if(!active){
+      for(const {source,all} of batches){source.instanceMatrix=all;source.count=all.count}
+      return;
+    }
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const r2=range.value*range.value;
-    for(const {source,leaves} of batches){
+    // Keep nearby trees behind the camera as shadow casters. Distant crowns
+    // outside the view never reach the GPU in walk mode.
+    const maxDist=quality==='流畅'?475:quality==='超清'?1030:770;
+    for(const {source,leaves,all,reduced} of batches){
       leaves.visible=false;
       if(source.parent!==sites[site]||!source.visible)continue;
-      const a=source.instanceMatrix.array,b=leaves.instanceMatrix.array;
-      let n=0;
-      for(let i=0;i<source.count*16;i+=16){
+      const a=all.array,b=leaves.instanceMatrix.array,c=reduced.array;
+      let n=0, drawn=0;
+      for(let i=0;i<a.length;i+=16){
         const x=a[i+12],z=a[i+14],dx=x-cam.position.x,dz=z-cam.position.z;
-        if(dx*dx+dz*dz>r2)continue;
+        const d2=dx*dx+dz*dz;
+        if(d2>maxDist*maxDist)continue;
         const h=a[i+5];
         ball.center.set(x,a[i+13]+h*.5,z);
         ball.radius=h*1.22;
-        if(!frustum.intersectsSphere(ball))continue;
-        for(let k=0;k<16;k++)b[n++]=a[i+k];
+        const seen=frustum.intersectsSphere(ball);
+        if(!seen&&d2>52*52)continue;
+        for(let k=0;k<16;k++)c[drawn++]=a[i+k];
+        if(seen&&d2<=r2)for(let k=0;k<16;k++)b[n++]=a[i+k];
+      }
+      source.instanceMatrix=reduced;source.count=drawn/16;
+      if(drawn){
+        reduced.clearUpdateRanges();reduced.addUpdateRange(0,drawn);reduced.needsUpdate=true;
       }
       leaves.count=n/16;
       if(n){

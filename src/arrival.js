@@ -63,7 +63,7 @@ export function welcome(api,settings){
  function paint(s){
    side=s;
    const south=side==='s';
-   const [x,z,w,h]=bounds=south?[1,1,730,1140]:[530,-1819,582,538];
+   const [x,z,w,h]=bounds=south?[3,-9,750,1168]:[535,-1831,626,582];
    $('wSouth').classList.toggle('picked',south);$('wNorth').classList.toggle('picked',!south);
    const view=api.overhead(side,x,z,w,h);
    map.width=view.width;map.height=view.height;

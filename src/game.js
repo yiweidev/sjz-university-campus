@@ -120,7 +120,7 @@ export function createGame(api){
    const v=mat.elements;
    trunks.push({x:v[12],y:v[13],z:v[14],r:clamp(v[5]*.022,.095,.36)});
   }
-  physics=buildPhysics(Object.values(sites).flatMap(group=>group.children.filter(o=>o.isMesh&&!o.isInstancedMesh)),trunks);
+  physics=buildPhysics(Object.values(sites).flatMap(group=>group.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.userData.visualOnly)),trunks);
   crowd=pedestrians({scene,sites,cam,physics,nearPeer:test=>room.anyNearby(test)});
   for(const p of stops)p.y=physics.ground(p.x,p.z,p.id==='s_lib'?5.65:2)??0;
  }
@@ -392,9 +392,9 @@ export function createGame(api){
 
   travel(x,z,a,n){
    if(n===6){jumpTo(stops.find(p=>p.id==='s_lib'));return}
-   if(!warp(n===7?'n':'s',x,z)){message('请在传送地图上另选附近的道路');return}
+   if(!warp(z < -1000?'n':'s',x,z)){message('请在传送地图上另选附近的道路');return}
    if(riding)toggleBike();
-   orient07(a,n===7?.21:n===8?-.39:n===4||n===5?-.03:-.13);tick(0,0);
+   orient07(a,n===7?.21:n===8?-.39:n===4||n===5?-.03:n>=9?-.17:-.13);tick(0,0);
   }
  };
  const play=play09(ctx),activities=recess(ctx),planes=planes09(ctx),lens=photo09(ctx);

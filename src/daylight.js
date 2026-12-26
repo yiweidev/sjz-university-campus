@@ -3,8 +3,8 @@ import * as T from 'three';
 // Four lighting studies, plus an optional shared twelve-minute cycle.
 // Vectors use east, up, south. Only the cycle depends on device clock time.
 const presets=[
- ['day','晴昼', [510,880,430],0,0, 0xffefd4,2.58,0xe4f3ff,0xb2c5b6,1.38,0xe4ede5,.00118],
- ['sunset','黄昏',[-950,197,230],1,.15,0xffab5e,3.16,0xf5e0f4,0xd69c80,1.10,0xffc7a2,.00162],
+ ['day','晴昼', [510,880,430],0,0, 0xffefd4,2.58,0xe4f3ff,0xb2c5b6,1.38,0xe4ede5,.00146],
+ ['sunset','黄昏',[-950,197,230],1,.15,0xffab5e,3.16,0xf5e0f4,0xd69c80,1.10,0xffc7a2,.00187],
  ['night','星夜',[-420,630,-660],0,1,0xb0caff,.52,0x8eb5ef,0x536782,.82,0x152b4e,.00168],
  ['dawn','晨光',[900,303,-255],.67,.035,0xffcf9a,2.77,0xd5e6ff,0xe8c0a5,1.22,0xffe0c9,.00173]
 ].map(([id,label,dir,warm,dark,light,power,sky,ground,fill,fog,density])=>({

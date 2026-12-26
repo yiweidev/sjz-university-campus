@@ -13,7 +13,16 @@ const trips=[
  ['好想来','校园补给',-11.3,506.2,0,-11.3,500.1],
  ['图书馆','寻书与乘梯',-93,-217,-PI/2,-165.62,-210.4],
  ['北区憩园','荷灯与校猫',565.3,-1997.4,.65,562,-2002],
- ['学生公寓','六人间与七人间',147,417.8,0,147,409]
+ ['学生公寓','六人间与七人间',147,417.8,0,147,409],
+ ['第一食堂','南区 · 餐饮窗口',61,390,0],
+ ['第二食堂','南区 · 特色餐饮',56,445,0],
+ ['文体中心','篮球与羽毛球馆',184,31,PI/2],
+ ['北区综合楼','门厅与行知讲堂',412.7,-1828,PI],
+ ['北区图书馆','共享阅读空间',409.7,-1973,PI],
+ ['蜜雪冰城','学苑路沿街店',206.77,512,0],
+ ['珠峰大街','石家庄学院站',293,-249,1.05],
+ ['北区校门','裕华东路',406.7,-2050,0],
+ ['生活服务楼','超市与快递驿站',-65,441,-PI/2]
 ];
 // Teaching activity examples, not entries from the university circulation database.
 // 3F–8F south wing, oak end caps of shelves 08–13 in scripts/reading.py.
@@ -490,7 +499,7 @@ export function recess(ctx){
    const el=document.createElement('button');el.dataset.trip=n;
    const next=loan?(loan.collected?2:6):-1;
    const label=next===n?(n===6?'乘梯取书':'上台开讲'):task;
-   el.innerHTML='<b>'+(scores.has(n)?'✓':n===7?'北':n===8?'寝':'0'+(n+1))+'</b><span>'+name+'<small>'+label+'</small></span>';
+   el.innerHTML='<b>'+(scores.has(n)?'✓':n<7?'0'+(n+1):['北','寝','餐','食','体','讲','阅','饮','站','门','驿'][n-7])+'</b><span>'+name+'<small>'+label+'</small></span>';
    el.classList.toggle('earned',scores.has(n));el.classList.toggle('next09',next===n);
    el.onclick=()=>go(n);$('tripList').appendChild(el);
   });

@@ -49,8 +49,8 @@ def teaching(a,sgn):
  a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。红砖端墙、弧形玻璃门厅和圆形格栅天窗面向中央广场。一层玻璃门厅通往多媒体教室，室内为推定布置。',[572,y(-85),32,488,y(12),12])
  b=a.box;t=a.tube
  b(478,y(43),0,164,106,.13,'walk')
- a.block(478,y(74),149,17.7,5,'brick',fh=3.92,z=.13)
- for x in (414,542,473):a.block(x,y(42),15.5,46,5,'ivory',fh=3.92,z=.13)
+ from hall10 import teaching_court
+ teaching_court(a,y0,sgn)
  for sx in (443,509):
   b(sx,y(43),.13,36,32,.1,'lawn')
   for i in range(6):a.tree(sx+R.uniform(-13,13),y(R.uniform(31,55)),R.uniform(5,9))

@@ -12,8 +12,9 @@ import {gateFinish,shutters} from './gate08.js';
 import {daylight} from './daylight.js';
 import {refineSurface} from './surface08.js';
 import {loadModel,loadFailed} from './resources.js';
+import {cityDetail,roomShadows} from './urban10.js';
 import {grove} from './grove.js';
-let treesNearby;
+let treesNearby,indoorSoft;
 
 const $=s=>document.getElementById(s), canvas=$('scene'), V=T.Vector3, xyz=([x,y,z])=>new V(x,z,-y);
 const paths={find:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0', moon:'M21 14a9 9 0 1 1-11-11A9 9 0 0 0 21 14Z',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4',full:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',home:'M3 11l9-8 9 8v9h-6v-6H9v6H3Z',plan:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16M15 5v16',play:'M7 4v16l13-8Z',stop:'M6 5h12v14H6z',layers:'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',eye:'M1 12Q12 -3 23 12Q12 27 1 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',plus:'M12 5v14M5 12h14',minus:'M5 12h14',close:'M6 6l12 12M6 18L18 6',next:'M4 12h16m-6-6 6 6-6 6'};
@@ -68,6 +69,7 @@ function resolution(){
  const cap=quality==='超清'?8500000:quality==='流畅'?2073600:4900000;
  renderer.setPixelRatio(capture?1:Math.min(ratio,Math.sqrt(cap/(innerWidth*innerHeight)),2.5));
 }
+const city=cityDetail(dark,warm);
 function surface(m){
  if(m.userData.done)return;
  m.userData.done=true;
@@ -107,6 +109,7 @@ function loadMap(gltf){
   }
   let ob=new T.Mesh(o.geometry,o.material);ob.applyMatrix4(o.matrixWorld);
   ob.castShadow=ob.receiveShadow=true;ob.userData.pid=id;
+  const tune=city.prepare(ob,id,o);
   if(id?.startsWith('s_res'))residenceFinish(ob.material,dark);
   if(id==='s_southgate'||id==='s_frontage'||id==='s_parking')gateFinish(ob.material,dark);
   if(id?.startsWith('s_lib')){
@@ -132,7 +135,7 @@ function loadMap(gltf){
    libraryFinish(ob.material,dark,warm);
    if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
   }else{surface(ob.material);decorate(ob.material,dark)}
-  refineSurface(ob.material,id);
+  refineSurface(ob.material,id);city.finish(ob.material,tune);
   const campus=id?.charAt(0)||'s';sites[campus].add(ob);
   if(byId[id])pick.push(ob);
   if(o.material.name==='SJ_lamp'&&!id?.startsWith('s_lib'))lamps.push(ob);
@@ -284,6 +287,7 @@ function resize(){
 }
 function draw(){
  const now=performance.now();
+ city.update(cam,!!game?.active,site,quality);indoorSoft?.(cam,site);
  dorms?.(game?.active&&site==='s'?game.pos:null);
  drawLibrary?.(game?.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,quality,game?.active&&site==='s'&&game.doorVisitor());
  game?.shutters?.(game.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,game.gateVisitor());
@@ -356,13 +360,14 @@ async function start(){
  ctrl=new OrbitControls(cam,canvas);ctrl.maxPolarAngle=Math.PI*.498;ctrl.minDistance=7;ctrl.maxDistance=2900;ctrl.screenSpacePanning=false;ctrl.enableDamping=false;ctrl.zoomSpeed=1.08;ctrl.rotateSpeed=.54;
  ctrl.zoomToCursor=false;cam.position.set(20,150,200);resize();
  const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);drawLibrary=libraryScene(sites.s,scene,renderer,cam);
- architecture(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();light.select(new URLSearchParams(location.search).get('light')||'day');campus('s',true);
+ architecture(sites);indoorSoft=roomShadows(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();light.select(new URLSearchParams(location.search).get('light')||'day');campus('s',true);
  game=createGame({canvas,cam,scene,sites,byId,trees,capture,
   changeQuality(){quality=quality==='清晰'?'超清':quality==='超清'?'流畅':'清晰';resize();return quality},
   overhead(key,x,z,w,h){
    const top=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.1,960);
    top.position.set(x,710,z);top.up.set(0,0,-1);top.lookAt(x,0,z);
    const previous=scene.fog,remember=scene.children.map(o=>o.visible);
+   treesNearby(cam,key,false,quality,elapsed,night);
    const curr=renderer.getRenderTarget(),target=new T.WebGLRenderTarget(880,Math.round(880*h/w),{colorSpace:T.SRGBColorSpace});
    const bytes=new Uint8Array(target.width*target.height*4);
    try{
@@ -371,7 +376,8 @@ async function start(){
     renderer.readRenderTargetPixels(target,0,0,target.width,target.height,bytes);
    }finally{
     renderer.setRenderTarget(curr);target.dispose();scene.fog=previous;
-    scene.children.forEach((o,i)=>o.visible=remember[i]);game.needsShadow=true;
+    scene.children.forEach((o,i)=>o.visible=remember[i]);
+    treesNearby(cam,site,game.active,quality,elapsed,night);game.needsShadow=true;
    }
    const c=document.createElement('canvas');c.width=target.width;c.height=target.height;
    const g=c.getContext('2d'),img=g.createImageData(c.width,c.height),n=c.width*4;
@@ -406,7 +412,7 @@ async function start(){
   gate:game.shutters.state,freeze(v=true){manual=v;dirty=true;draw()},
   setNight(n){light.select(n?'night':'day');draw()},setLight(id){light.select(id);draw()},light:light.state,setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
   home(n='s',top=false){campus(n,true,top);draw()},focus(id){go(id,true);draw()},
-  state(){return {site,night,selected:selected?.id,eye:cam.position.toArray(),target:ctrl.target.toArray(),tri:renderer.info.render.triangles,draws:renderer.info.render.calls,assets:renderer.info.memory.geometries,trees:trees.length}},
+  state(){return {site,night,city:city.visible(),treeCount:trees.filter(t=>t.parent===sites[site]).reduce((n,t)=>n+t.count,0),selected:selected?.id,eye:cam.position.toArray(),target:ctrl.target.toArray(),tri:renderer.info.render.triangles,draws:renderer.info.render.calls,assets:renderer.info.memory.geometries,trees:trees.length}},
   setPose(e,t){move(new V(...e),new V(...t),0);draw()},render(){draw()}
  };
  if(capture&&new URLSearchParams(location.search).has('duo')){

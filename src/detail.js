@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // Material detail in metres. Use screen-space derivatives to avoid distant shimmer.
 export function decorate(m,night){
- const type=/^SJ_(brick|rgbad5744|rgbad6048|rgbab5844|rgbb55649|rgbbb6651|rgbbd5c4c|rgbae6847|rgbdfc3b4|rgb633224|rgb633326)$/i.test(m.name)?1:
+ const type=/^SJ_(brick|pier10|courtbrick|rgbad5744|rgbad6048|rgbab5844|rgbb55649|rgbbb6651|rgbbd5c4c|rgbae6847|rgbdfc3b4|rgb633224|rgb633326)$/i.test(m.name)?1:
  /^SJ_(walk|curb|rgbc8bead|rgbd9d3c3|stone|rgbb28a79|pebble)$/i.test(m.name)?2:
  m.name==='SJ_road'?3:/^SJ_(glass|pane|dark|blueglass|jadeglass)/.test(m.name)?4:
  /^SJ_(marble|ivory|rim|pearl|tile|granite|roofred|rgbece7d8|rgbe1d8c5|rgbd4c5b1|rgbeae7de|rgbe5d6be|rgb6c84a6|roof|slate)/i.test(m.name)?5:
@@ -87,6 +87,9 @@ export function decorate(m,night){
       vec2 ref=rf.xz/max(rf.y+.15,.105)*2.5;
       viewTone+=skyBlend*.29*smoothstep(.50,.77,edNoise(ref)*.72+edNoise(ref*3.2)*.28);
       viewTone+=vec3(.12,.14,.15)*pow(1.-abs(dot(sight,normalize(edN))),2.7);
+      float skyline10=.075+.22*edNoise(vec2(floor(13.*(rf.x+rf.z)),.25));
+      float reflect10=(1.-smoothstep(skyline10-.055,skyline10+.055,rf.y))*.61;
+      viewTone=mix(viewTone,vec3(.048,.096,.115)+.046*edNoise(ref),reflect10);
       viewTone*=.68+shade*.38+.13*drift;
       float blind=step(.68,shade)*(1.-smoothstep(.002,.08,length(fwidth(uvW))))*nearW;
       viewTone=mix(viewTone,vec3(.31,.35,.34),blind*(.18+.08*cos(uvW.y*77.)));
@@ -129,7 +132,10 @@ export function decorate(m,night){
         diffuseColor.rgb*=.92+.28*drift+nearW*(.30*speck+.20*(edNoise(uvW*6.)-.5));
       #endif
     #endif
-    if(en.y<.65)diffuseColor.rgb*=.76+.24*smoothstep(.08,2.5,edP.y);
+    if(en.y<.65){
+      float foot=.57+.32*smoothstep(.05,.49,edP.y)+.11*smoothstep(.42,2.48,edP.y);
+      diffuseColor.rgb*=foot;
+    }
     if(edN.y<-.45)diffuseColor.rgb*=.88+.06*drift;
    `);
    sh.defines.ED_TYPE=type;
