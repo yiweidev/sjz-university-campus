@@ -168,3 +168,4 @@
 !/docs/library.md
 !/qa/library_test.py
 !/qa/v6-*.jpg
+!/scripts/library_film.py
