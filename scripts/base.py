@@ -18,7 +18,7 @@ sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=-.1
 bpy.context.preferences.filepaths.save_version=0
 mats={}
-palette=dict(roof='979898',slate='555f6b',ivory='f1ecdc',brick='ad5744',stone='cabfaf',metal='798794',gold='f5cb6f',glass='377891',pane='609bb1',dark='284758',lamp='fff1be',lawn='90ac65',walk='d9d3c3',road='757d80',curb='c6c1b5',hedge='4d7e45',pearl='fffff6',rim='e7decc',stem='614e3b',marble='e0c9ad',red='bd392c')
+palette=dict(roof='979898',slate='555f6b',ivory='f1ecdc',brick='ad5744',stone='cabfaf',metal='798794',gold='f5cb6f',glass='377891',pane='609bb1',dark='284758',lamp='fff1be',lawn='90ac65',walk='d9d3c3',road='757d80',curb='c6c1b5',hedge='4d7e45',pearl='fffff6',rim='e7decc',stem='614e3b',marble='e0c9ad',red='bd392c',blueglass='2a79a8',jadeglass='2b7a69',tile='f2f0ea',granite='dfd0b8',roofred='8f382a',pebble='bcb3a3',signblue='183f78')
 def srgb(x):return ((x+.055)/1.055)**2.4 if x>.04045 else x/12.92
 def material(k):
  if k in mats:return mats[k]
@@ -26,9 +26,9 @@ def material(k):
  m=mats[k]=bpy.data.materials.new('SJ_'+k.replace('#','rgb'))
  m.use_nodes=True;m.diffuse_color=color;m.use_backface_culling=True
  p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=color
- glass=k in ['glass','dark','pane']
- p.inputs['Roughness'].default_value=.23 if glass else .33 if k in ['metal','gold'] else .79
- p.inputs['Metallic'].default_value=.34 if glass else .55 if k in ['metal','gold'] else .02
+ glass=k in ['glass','dark','pane','blueglass','jadeglass']
+ p.inputs['Roughness'].default_value=.18 if glass else .30 if k in ['metal','gold'] else .42 if k in ['tile','roofred'] else .79
+ p.inputs['Metallic'].default_value=.36 if glass else .55 if k in ['metal','gold'] else .02
  if k=='lamp':
   p.inputs['Emission Color'].default_value=color;p.inputs['Emission Strength'].default_value=.35
  return m
@@ -58,7 +58,7 @@ class Model:
   self.flush();self.col=collection(name,self.base);self.id=id
   if x!=None:info.append(dict(id=id,name=name,site=self.code,category=category,desc=desc,p=self.point(x,y,z),eye=self.point(*view[:3]),target=self.point(*view[3:])))
  def put(self,v,f,m):
-  role=('玻璃' if m in ['glass','pane','dark'] else '灯光' if m=='lamp' else '构件' if m in ['metal','gold','ivory','pearl','rim'] else '主体')
+  role=('玻璃' if m in ['glass','pane','dark','blueglass','jadeglass'] else '灯光' if m=='lamp' else '构件' if m in ['metal','gold','ivory','pearl','rim','tile'] else '主体')
   a,b,c,d=self.buf.setdefault(role,([],[],[],{}));i=len(a);a.extend(v)
   b.extend(tuple(j+i for j in u) for u in f);c.extend([d.setdefault(m,len(d))]*len(f))
  def box(self,x,y,z,w,d,h,mat,angle=0):
@@ -125,7 +125,7 @@ class Model:
     if (x-ax-ux*d)**2+(y-ay-uy*d)**2<limit: return
   if self.n:
    if (130<x<158 and 250<y<295) or (225<x<246 and 386<y<413) or (350<x<381 and 478<y<505) or (303<x<310 and 232<y<282):return
-  elif (204<x<290 and 415<y<425) or (288<x<311 and 446<y<464) or (611<x<648 and 600<y<620) or (399<x<410 and 190<y<196):return
+  elif (208<x<293 and 338<y<428) or (288<x<311 and 446<y<464) or (611<x<648 and 600<y<620) or (399<x<410 and 190<y<196):return
   self.trees.append((*self.point(x,y,z),h,k,seed))
  def row(self,a,b,spacing=8,h=8,k='plane',jitter=.36):
   x,y=a;dx,dy=b[0]-x,b[1]-y;n=max(1,round(hypot(dx,dy)/spacing))

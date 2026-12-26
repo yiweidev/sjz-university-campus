@@ -35,7 +35,9 @@ function asset({ id, file, mode }) {
   return '<script type="' + type + '" id="' + id + '">' + content + '</script>';
 }
 
-const source = fs.readFileSync(cfg.shell, 'utf8').replace('</head>', '<style>'+fs.readFileSync('src/room.css','utf8')+fs.readFileSync('src/landscape.css','utf8')+'</style></head>').replace(/\r\n/g,'\n');
+const emblemUrl = 'data:image/webp;base64,' + fs.readFileSync('src/portraits/emblem.webp').toString('base64');
+const emblemHead = '<link rel="icon" type="image/webp" href="'+emblemUrl+'"><style>:root{--emblem:url("'+emblemUrl+'")}</style>';
+const source = fs.readFileSync(cfg.shell, 'utf8').replace('</head>', emblemHead+'<style>'+fs.readFileSync('src/room.css','utf8')+fs.readFileSync('src/landscape.css','utf8')+'</style></head>').replace(/\r\n/g,'\n');
 const parts = source.split('<!-- APP_SCRIPT -->');
 if (parts.length !== 2) throw new Error('Expected one application slot');
 const bundle = esbuild.buildSync({

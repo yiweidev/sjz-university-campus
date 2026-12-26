@@ -1,13 +1,15 @@
 from base import *
-from detail import pennant, library_entry, portal
-from landmarks import library_front
+from detail import pennant, portal, rock_monument
+from library import build_library
 
 def gates(a):
  b=a.box;t=a.tube
- a.group('s_gate','东门校名石',656,377,4,'入口','从珠峰大街进入校园，三根旗杆与刻有校名的浅色景石立在广场东端。沿中轴线向西，可望见图书馆。',[694,383,6,646,377,4.3])
- b(656,377,.15,4,20,.24,'slate');b(656,377,.39,3.1,19,.18,'stone')
- a.poly([(654.85,368.25),(656.34,367.95),(657.18,368.4),(657.18,385.8),(656.52,386.05),(654.9,385.7)],.57,2.92,'marble')
- a.text('石 家 庄 学 院',657.212,377,2.02,2.38,'red','E')
+ a.group('s_gate','东门校名石',656,377,4,'入口','从珠峰大街进入校园，三根旗杆与刻有校名的浅色天然花岗岩巨石立在广场东端。沿开阔中轴线向西，可直望新图书馆。',[694,383,6,646,377,4.3])
+ b(656,377,.08,4.6,20.8,.16,'lawn');b(656,377,.15,4.1,20,.24,'slate');b(656,377,.39,3.3,19.1,.16,'stone')
+ rock_monument(a,656,377,.52,2.72,18.2,3.02,'granite','E')
+ for yy in (370,374.5,379.5,384):
+  b(658.1,yy,.18,.28,.34,.14,'slate');b(658.02,yy,.32,.18,.24,.05,'lamp')
+ a.text('石 家 庄 学 院',657.36,377,2.04,2.38,'red','E')
  for j in range(3):
   y=377+(j-1)*4;h=[17.4,18.9,17.4][j]
   b(650,y,.145,1.32,1.32,.615,'ivory');t((650,y,.76),(650,y,h),.082,'metal')
@@ -21,51 +23,23 @@ def gates(a):
   def kiosk(u,v,z,w,d,h,mat):b(668.5+v,y+u,z,d,w,h,mat)
   portal(kiosk,2.34,2.607,False)
 def library(a):
- a.group('s_lib','南校区图书馆',245,381,47,'阅读','南校区新馆于 2017 年启用。沿东门广场向西，浅色框架与蓝色横向窗带构成中轴线的终景。',[384,420,37,251,382,19])
+ a.group('s_lib','南校区图书馆',245,381,47,'阅读','东门前有四段宽台阶，登上平台从中央玻璃门进入二层。三至七层设有阅览区，八层为特色馆藏。室内按馆方照片与楼层资料近似复原。',[360,383,21,265,383,17])
  b=a.box;t=a.tube
- b(243.61,383,0,87.92,103,.16,'walk')
- library_entry(a)
- a.block(224,383,24,91,9,'ivory',fh=4.15,z=.16)
- b(242,383,.16,20,78,35.6,'glass')
- for j in [-1,1]:
-  y=383+j*30
-  a.block(247,y,25,21,9,'ivory',fh=4.15,z=.16)
-  b(274,383+40*j,.16,29,13,10.8,'ivory')
-  b(288.64,383+40*j,1,.4,11.2,8.5,'glass')
-  for i in [0,1,2]:b(289,383+40*j,.72+i*4.38,.64,12.5,.42,'ivory')
-  for i in range(6):b(262+4.3*i,383+j*33,.153,1,1,10.847,'ivory')
-  b(273,383+j*40,10.96,32,15,.72,'pearl')
-  b(263,383+j*30,0,12,22.5,39.6,'ivory')
-  if j<0:
-   b(269.16,383-21.43,10.36,.4,8.8,28.71,'glass')
-   for i in range(6):b(269.49,383-25.68+1.69*i,10.36,.4,.31,28.71,'pearl')
-  else:
-   b(269.17,383+26,10.36,.44,7.12,28.72,'glass')
-   b(269.15,383+33.7,10.36,.41,5.46,28.63,'dark')
-   for k in range(6):b(269.54,383+33.7,11.2+k*4.49,.46,5.86,1.46,'ivory')
-   b(269.41,383+21.3,10.3,.32,.85,28.78,'dark')
-  b(269.31,383+j*40,0,.8,3,39,'ivory')
-  b(271.5,383+j*32,.15,5,2,10.05,'rim')
-  b(267,383+j*17.2,0,4.86,2,39.21,'pearl')
- b(268,383,39.1,5.35,84,1.45,'ivory');b(250,383,38.6,2,81,1,'pearl')
- for i in range(6):b(258,383+(i-2.5)*6.12,37.8,17.8,.29,.43,'metal')
- library_front(a)
- for i in range(-7,8):b(252.28,383+i*2.02,6,.28,.12,29,'metal')
- # Louvres on the two side galleries of the library.
- for j in (-1,1):
-  for k in range(-3,4):b(288.853,383+j*40+k*1.58,.93,.177,.083,8.695,'metal')
- for j in [-1,1]:
-  b(240,383+j*41,36.86,50,1.3,2.6,'rim')
-  for i in range(9):b(256,383+j*41.48,2+i*4,.77,.65,1.5,'dark')
- b(248,405,36,5,5.3,10,'ivory');b(248,405,46,5.6,5.7,.44,'pearl')
- t((250.482,405,43.5),(250.74,405,43.5),1.93,'slate',48);t((250.74,405,43.5),(250.8,405,43.5),1.75,'pearl',32)
- t((250.86,405,43.5),(250.86,405.75,44.15),.085,'dark');t((250.87,405,43.5),(250.87,404.33,44.61),.06,'dark')
- t((250.785,405,43.5),(251.01,405,43.5),.151,'gold',16)
+ build_library(a)
+ # Prominent white clock tower rising above the front-left (south) portal pier (ref 10)
+ cx_t, cy_t = 266.8, 400.2
+ b(cx_t,cy_t,40.5,5.2,5.6,6.8,'tile');b(cx_t,cy_t,47.3,5.7,6.1,.42,'pearl')
+ b(cx_t,cy_t,40.5,5.5,5.9,.35,'rim')
+ t((cx_t+2.62,cy_t,44.1),(cx_t+2.76,cy_t,44.1),1.88,'slate',48)
+ t((cx_t+2.76,cy_t,44.1),(cx_t+2.84,cy_t,44.1),1.70,'pearl',32)
+ t((cx_t+2.89,cy_t,44.1),(cx_t+2.89,cy_t+.75,44.75),.085,'dark')
+ t((cx_t+2.90,cy_t,44.1),(cx_t+2.90,cy_t-.67,45.21),.06,'dark')
+ t((cx_t+2.82,cy_t,44.1),(cx_t+2.98,cy_t,44.1),.15,'gold',16)
  for i in range(12):
   angle=pi*i/6
-  def hand(r):return (250.822,405+r*sin(angle),43.5+r*cos(angle))
-  t(hand(1.28 if i%3==0 else 1.42),hand(1.63),.056 if i%3==0 else .043,'slate',8)
- b(269.454,344.6,19.6,.653,3.292,11.1,'ivory')
+  def hand(r):return (cx_t+2.86,cy_t+r*sin(angle),44.1+r*cos(angle))
+  t(hand(1.26 if i%3==0 else 1.40),hand(1.61),.056 if i%3==0 else .043,'slate',8)
+ b(269.454,344.6,19.6,.653,3.292,11.1,'tile')
  a.text('图\n书\n馆',269.812,344.6,25.3,2.3,'gold','E')
 def teaching(a,sgn):
  y0=451 if sgn==1 else 304
@@ -80,41 +54,83 @@ def teaching(a,sgn):
   b(sx,y(43),.13,36,32,.1,'lawn')
   for i in range(6):a.tree(sx+R.uniform(-13,13),y(R.uniform(31,55)),R.uniform(5,9))
   a.stripe((sx-18,y(42)),(sx+18,y(42)),2,.23,.03,'walk')
- a.block(474,y(17),131,16,5,'#c1b5a7',fh=3.85,z=.13)
- for x in (416,540):
-  b(x,y(9),.13,16.2,17,20.5,'brick');b(x,y(9),20.63,16.55,17.3,.31,'pearl')
-  for dx in (-5.74,3.65):b(x+dx,y(.38),1.42,1.9,.38,18.41,'glass')
-  for dz in [0,4,8,12,16]:b(x+3.65,y(.12),1.48+dz,1.95,.24,.095,'metal')
- b(473,y(5),.13,11,13,16,'#76889c')
- for dx in range(-3,4,2):b(473+dx,y(-1.62),9,.58,.38,4,'dark')
- a.text('\n'.join(name),540,y(.36),13,1.61,'gold','N' if sgn==1 else 'S')
+ a.block(474,y(17),131,16,5,'#c8c2b8',fh=3.85,z=.13)
+ # West end brick pavilion & East iconic red-brick corner pavilion (refs 01 & 14)
+ b(416,y(9),.13,16.2,17,20.5,'brick');b(416,y(9),20.63,16.55,17.3,.31,'pearl')
+ for dx in (-5.74,3.65):b(416+dx,y(.38),1.42,1.9,.38,18.41,'blueglass')
+ # East red-brick end wall with twin white belt courses, projecting corner blue bay & gold name
+ b(540.4,y(8.8),.13,17.2,17.6,20.8,'brick');b(540.4,y(8.8),20.93,17.6,18.0,.36,'tile')
+ for zb in (4.15,7.95):b(540.4,y(8.8),zb,17.44,17.84,.28,'tile')
+ # Projecting corner blue-glass bay tower + inner vertical blue window strip on plaza face
+ b(545.8,y(-.2),.65,3.2,2.6,19.3,'blueglass');b(545.8,y(-.2),19.95,3.45,2.85,.28,'tile')
+ for zf in (4.15,7.95,11.75,15.55):
+  b(545.8,y(-1.52),zf,3.3,.18,.16,'tile')
+  b(547.42,y(-.2),zf,.18,2.7,.16,'tile')
+ b(534.6,y(-.05),4.2,2.3,.42,15.4,'blueglass')
+ for zf in (7.95,11.75,15.55):b(534.6,y(-.25),zf,2.36,.16,.14,'tile')
+ # East side blue window strip
+ b(549.02,y(5.4),4.2,.38,2.6,15.4,'blueglass')
+ a.text('\n'.join(name),540.2,y(-.12),13.6,1.62,'gold','N' if sgn==1 else 'S')
+ # Distinctive slate-blue projecting mid-block with 3x2 square windows & semicircular arch motif (refs 01, 14)
+ b(473,y(4.6),.13,14.5,14.2,17.6,'#6c84a6');b(473,y(4.6),17.73,14.8,14.5,.28,'tile')
+ for row_z in (9.2,13.1):
+  for col_dx in (-4.0,0.0,4.0):
+   b(473+col_dx,y(-2.55),row_z,1.75,.36,1.85,'dark')
+   b(473+col_dx,y(-2.62),row_z-.12,1.95,.18,.12,'tile')
+ # Semicircular arch wing adjacent to the slate-blue block
+ b(461.5,y(5.2),.13,8.6,12.2,16.4,'#6c84a6')
+ t((461.5,y(-.95),10.8),(461.5,y(-.55),10.8),2.45,'dark',24)
+ b(461.5,y(-.75),7.2,4.9,.42,3.6,'dark')
+ # Curved glazed rotunda atrium with red-brick side wrap & perforated clerestory cornice (refs 01, 14)
  x=512
- t((x,y(7),.13),(x,y(7),14.05),10.25,'glass',48)
- for k in (0,4.4,8.8,12.77):t((x,y(7),.16+k),(x,y(7),.51+k),10.42,'metal',48)
- t((x,y(7),13.4),(x,y(7),14.5),10.76,'ivory',48)
+ t((x,y(7),.13),(x,y(7),13.2),10.25,'blueglass',48)
+ for k in (0,4.2,8.4,12.4):t((x,y(7),.16+k),(x,y(7),.46+k),10.42,'metal',48)
+ t((x,y(7),13.15),(x,y(7),14.85),10.78,'tile',48)
+ t((x,y(7),14.85),(x,y(7),15.12),10.95,'slate',48)
+ for i in range(-10,11):
+  ang=i*pi/19
+  xx=x+10.82*sin(ang);yy=y(7-10.82*cos(ang))
+  if i%2==0:b(xx,yy,13.65,.85,.42,.72,'dark',-ang*sgn)
+ # Curved red-brick wrap wall hugging the east side of the rotunda
+ for i in range(5,13):
+  a1,a2=i*pi/16,(i+1)*pi/16
+  p1=(x+10.45*sin(a1),y(7-10.45*cos(a1)));p2=(x+10.45*sin(a2),y(7-10.45*cos(a2)))
+  p3=(x+11.15*sin(a2),y(7-11.15*cos(a2)));p4=(x+11.15*sin(a1),y(7-11.15*cos(a1)))
+  a.poly([p1,p2,p3,p4],.13,13.6,'brick')
+  a.poly([p1,p2,p3,p4],13.73,.28,'tile')
  for i in range(-9,10):
   ang=i*pi/18;xx=x+10.29*sin(ang);yy=y(7-10.29*cos(ang))
-  t((xx,yy,.18),(xx,yy,13.47),.091,'metal')
+  t((xx,yy,.18),(xx,yy,13.15),.091,'metal')
  # Tie the tangent doorway into the curved glazed atrium.
  b(512,y(-2.93),.13,3.42,1.02,3.247,'pane')
  def atrium(u,v,z,w,d,h,mat):b(512+u,y(-3.44-v),.13+z,w,d,h,mat)
  portal(atrium,3.172,3.042)
- for x in (411,426,442,460,480,497,529,543):
-  t((x,y(-5),.13),(x,y(-5),24),.29,'metal')
-  t((x,y(-5),23.42),(x,y(-5),24),.72,'ivory')
- # Loggia roof: ruled skylight and perforated circular opening.
- def lo(x):return -9+4.5*sin((x-402)*pi/149)
- for j in range(74):
-  x=402+2*j;u=x+2
-  ranges=[(lo(x),21,lo(u),21)]
-  if 426<=x<464:ranges=[(lo(x),1,lo(u),1),(15,21,15,21)]
-  if 504<=x<524:
-   h=lambda p:math.sqrt(max(0,100-(p-514)**2))
-   ranges=[(lo(x),6-h(x),lo(u),6-h(u)),(6+h(x),21,6+h(u),21)]
+ # Diagonal wedge cantilevered great roof (widest at East red-brick end, tapering West: aerial + refs 01, 14)
+ def lo(px):return -3.2 - 12.6*((px-400)/154.0)**1.12
+ for xc in (410,430,450,470,493,531,549):
+  yc=y(lo(xc)+1.45)
+  t((xc,yc,.13),(xc,yc,24.0),.32,'metal',12)
+  t((xc,yc,23.35),(xc,yc,24.0),.74,'tile',12)
+ # Tall corner column rising from the East red-brick terrace step to the deep roof tip
+ t((546.5,y(-3.2),.13),(546.5,y(-3.2),24.0),.42,'metal',14)
+ for j in range(77):
+  px=400+2*j;u=px+2
+  ranges=[(lo(px),21.5,lo(u),21.5)]
+  if 426<=px<464:ranges=[(lo(px),1.2,lo(u),1.2),(14.8,21.5,14.8,21.5)]
+  if 505<=px<527:
+   h=lambda p:math.sqrt(max(0,118-(p-516)**2))
+   ranges=[(lo(px),3.8-h(px),lo(u),3.8-h(u)),(3.8+h(px),21.5,3.8+h(u),21.5)]
   for a1,b1,a2,b2 in ranges:
-   a.poly([(x,y(a1)),(u,y(a2)),(u,y(b2)),(x,y(b1))],24,.49,'rim')
-  if 426<=x<464 or 504<=x<524:b(x,y(7),24.05,.25,22,.29,'metal')
- for k in [0,1]:b(476,y(19+k*1.4),24.5,148,.31,.37,'pearl')
+   a.poly([(px,y(a1)),(u,y(a2)),(u,y(b2)),(px,y(b1))],24.0,.52,'tile')
+   a.poly([(px,y(a1)),(u,y(a2)),(u,y(b2)),(px,y(b1))],23.82,.18,'ivory')
+  if 426<=px<464:
+   b(px+1,y(8.0),24.08,.24,13.8,.32,'pearl')
+  if 505<=px<527:
+   span_h=math.sqrt(max(0,118-(px+1-516)**2))
+   if span_h>1.2:b(px+1,y(3.8),24.08,.26,2*span_h,.34,'pearl')
+ # Crisp tapered fascia along the diagonal front edge of the great overhang
+ a.stripe((400,y(lo(400))),(554,y(lo(554))),.65,23.95,.68,'pearl')
+ for k in [0,1]:b(477,y(20.2+k*1.3),24.56,154,.31,.37,'pearl')
  for idx in range(10):
   x=408+idx*15
-  if x<495 or x>530:a.tree(x,y(-16),R.uniform(5,7),'plane')
+  if x<495 or x>530:a.tree(x,y(-17.5),R.uniform(5.5,8),'pine' if idx%3==0 else 'plane')

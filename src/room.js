@@ -196,7 +196,7 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
      p.node.hidden=true;
      if(!root.visible)continue;
      p.obj.update({dt,speed:paired?s.speed:p.speed,riding:!!p.bike,grounded:!!p.grounded,steer:p.steer,passenger:!!p.driver});
-     if(ds>70*70||s.photo||(paired&&s.first))continue;
+     if(ds>70*70||Math.abs(root.position.y-s.pos.y)>3.45||s.photo||(paired&&s.first))continue;
      sample.set(0,2.05,p.driver?.66:0).applyQuaternion(root.quaternion).add(root.position).project(cam);
      if(Math.abs(sample.x)>.95||Math.abs(sample.y)>.94||sample.z>1||sample.z< -1)continue;
      const x=width*.5*(1+sample.x);
@@ -287,6 +287,7 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
  }
  window.addEventListener('pagehide',leave);
  return {tick,enter,leave,interact,prompt,detach,follow,
+   anyNearby(test){for(const p of peers.values())if(p.obj.root.visible&&test(p.obj.root.position))return true;return false},
    arrive(){if(me){detach();spread(me)}},
    get seated(){return !!driver},
    get open(){return lobby.open},

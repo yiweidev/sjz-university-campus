@@ -15,8 +15,13 @@ export function welcome(api,settings){
  <dialog id="arrival" aria-label="出发前选择角色">
   <form id="signIn">
    <div class="airline"><span>SHIJIAZHUANG UNIVERSITY</span><span>01 / 12</span></div>
-   <h1>你好，石院</h1>
-   <p>${offline?'单人漫游 · 从南校区东门出发。':'在南校区东门集合。入校后点「大厅」创建或加入好友房。'}</p>
+   <div class="welcomeHead">
+    <i class="emblem-badge arrival-emblem" role="img" aria-label="石家庄学院校徽"></i>
+    <div class="welcomeCopy">
+     <h1>你好，石院</h1>
+     <p>${offline?'单人漫游 · 从南校区东门出发。':'在南校区东门集合。入校后点「大厅」创建或加入好友房。'}</p>
+    </div>
+   </div>
    <div id="landHint">横屏游玩 · 进入后请将手机横放</div>
    <div class="students">
      <button type="button" data-student="0"><img alt="" src="${girl}"><span>女生 <b>✓</b></span></button>
@@ -30,7 +35,7 @@ export function welcome(api,settings){
  </dialog>
  <dialog id="warp" aria-label="地图传送">
   <div class="whead"><strong>想去哪里？</strong><button id="cancelWarp">关闭 ×</button></div>
-  <div class="campusTabs"><button id="wSouth">南校区</button><button id="wNorth">北校区</button><button id="goSouthGate">南门</button><button id="homeW">东门 R</button><button id="closeWarpMobile">关闭 ×</button></div>
+  <div class="campusTabs"><button id="wSouth">南校区</button><button id="wNorth">北校区</button><button id="goLibrary">图书馆</button><button id="goSouthGate">南门</button><button id="homeW">东门 R</button><button id="closeWarpMobile">关闭 ×</button></div>
   <div id="warpMap"><canvas id="birdMap" aria-label="点击地图任意空地"></canvas><div id="warpPins"></div></div>
   <p id="warpInfo">点击路面或草地传送，楼宇附近会寻找最近的空地。</p>
  </dialog>`);
@@ -87,6 +92,7 @@ export function welcome(api,settings){
    if(ok)travel.close();else $('warpInfo').textContent='附近没有可落脚的地面，请选校园内的道路或草坪。';
  };
  $('wSouth').onclick=()=>paint('s');$('wNorth').onclick=()=>paint('n');
+ $('goLibrary').onclick=()=>{travel.close();settings.jump(settings.stops.find(p=>p.id==='s_lib'))};
  $('goSouthGate').onclick=()=>{travel.close();settings.southGate()};
  $('closeWarpMobile').onclick=$('cancelWarp').onclick=()=>travel.close();
  $('homeW').onclick=()=>{travel.close();settings.home()};

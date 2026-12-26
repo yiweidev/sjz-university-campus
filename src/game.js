@@ -1,3 +1,4 @@
+import {atLibrarySteps,floorGuide,insideLibrary,nearDoor} from './library.js';
 import * as T from 'three';
 import {createAvatar} from './avatar.js';
 import {hasSelected} from './selected.js';
@@ -79,6 +80,7 @@ export function createGame(api){
  let yaw=0,pitch=.098,dist=4.32,spawn,target,near,drag=null,stick=null,joyX=0,joyF=0,frameTurn=0,bob=0;
  const fill=new T.PointLight(0xffeddc,0,5);scene.add(fill);
  let photo=false,photoDistance=2.72,photoYaw=0,photoPitch=0;
+ let cameraY=0,entranceView=false;
  let timer=0,lastHUD='',askReset=false,open=false,bikeVel=0;
  try {
   const raw=JSON.parse(localStorage.getItem(store)||'{}');
@@ -93,7 +95,7 @@ export function createGame(api){
   catch{canSave=false}
  }
  const options=()=>stops.filter(p=>p.site===api.site()), available=()=>options().filter(p=>!checks.has(p.id));
- const distance=p=>hypot(pos.x-p.x,pos.z-p.z);
+ const distance=p=>hypot(pos.x-p.x,pos.z-p.z,p.id==='s_lib'?pos.y-(p.y??0):0);
  const game={get active(){return active},pos,enter,tick,needsShadow:true};
  function message(text){
   clearTimeout(timer);$('toast').textContent=text;$('toast').classList.add('show');
@@ -110,7 +112,7 @@ export function createGame(api){
    trunks.push({x:v[12],y:v[13],z:v[14],r:clamp(v[5]*.022,.095,.36)});
   }
   physics=buildPhysics(Object.values(sites).flatMap(group=>group.children.filter(o=>o.isMesh&&!o.isInstancedMesh)),trunks);
-  for(const p of stops)p.y=physics.ground(p.x,p.z,2)??0;
+  for(const p of stops)p.y=physics.ground(p.x,p.z,p.id==='s_lib'?5.65:2)??0;
  }
  const rings=new T.Group();scene.add(rings);
  for(let i=0;i<2;i++){
@@ -156,7 +158,7 @@ export function createGame(api){
   room.detach();aboard=false;menu(false);
   if(p.site!==api.site())api.walk(p.site);
   spawn=target=p;pos.set(p.sx,physics.ground(p.sx,p.sz,1.95)??0,p.sz);
-  yaw=p.yaw;
+  yaw=p.yaw;entranceView=p.id==='s_lib';
   const facade=/^(s_lib|s_study|s_learn|n_lib|n_hall)$/.test(p.id);
   pitch=riding?(first?.18:.098):facade?-.195:p.id==='s_gate'?(first?-.068:.018):(first?0:.098);
   vy=bikeVel=speed=0;grounded=true;
@@ -179,6 +181,7 @@ export function createGame(api){
   }else{menu(false);stampUI();game.needsShadow=true;tick(0,0)}
  }
  function leave(){
+  guide.update(false);
   room.leave();
   menu(false);active=false;inputReset();document.body.classList.remove('explore');
   rings.visible=student.root.visible=false;cam.fov=41;cam.updateProjectionMatrix();scene.fog=null;api.map();
@@ -208,6 +211,7 @@ export function createGame(api){
  function toggleBike(){
   if(room.seated){room.detach();return}
   if(!grounded)return;
+  if(!riding&&(insideLibrary(pos)||atLibrarySteps(pos))){message('馆内请步行，出门后可召唤单车');return}
   if(riding)room.detach();
   riding=!riding;bikeVel=0;velocity.setScalar(0);speed=0;
   $('rideW').querySelector('span').textContent=riding?'收车':'召唤单车';
@@ -259,6 +263,7 @@ export function createGame(api){
  }
  function turn(dx,dy){
   if(photo){photoYaw+=dx*.005;photoPitch=clamp(photoPitch+dy*.004,-.22,.8);return}
+  entranceView=false;
   yaw+=dx*.0046;pitch=clamp(pitch+dy*.004,first?-1.27:-.35,first?1.32:1.05);frameTurn=dx*.12;
  }
  mount();
@@ -303,7 +308,7 @@ export function createGame(api){
      if(hypot(candidate.x-bx,candidate.z-bz)>.045)continue;
      const opts=stops.filter(p=>p.site===site);
      const dest=opts.sort((a,b)=>hypot(a.x-bx,a.z-bz)-hypot(b.x-bx,b.z-bz))[0];
-     room.detach();aboard=false;menu(false);
+     room.detach();aboard=false;menu(false);entranceView=false;
      if(site!==api.site())api.walk(site);
      spawn=target=dest;pos.copy(candidate);grounded=true;vy=speed=bikeVel=0;
      velocity.setScalar(0);game.needsShadow=true;stampUI();tick(0,0);
@@ -334,13 +339,29 @@ export function createGame(api){
    checks.clear();save();jumpTo(options()[0]);message('开始新的旅程');
   },characterW:character,rideW:toggleBike,viewW:view,jumpW:jump,check:collect,enterWalk:enter};
  for(const [id,fn] of Object.entries(buttons))$(id).onclick=()=>{fn();$(id).blur()};
- const actions={KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:collect,KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
+ game.doorVisitor=()=>room.anyNearby(nearDoor);
+ const guide=floorGuide({pos,
+  pause(){menu(false);bikeVel=speed=0;velocity.setScalar(0)},
+  travel(i,h){
+   room.detach();aboard=false;
+   if(riding)toggleBike();
+   if(i<0){jumpTo(stops.find(p=>p.id==='s_lib'));return}
+   const x=-161.15,z=-210.7,y=physics.ground(x,z,h+.24);
+   if(y==null||abs(y-h)>.24){message('电梯前厅暂时无法到达');return}
+   entranceView=false;pos.set(x,y,z);yaw=2.13;pitch=first?.02:.08;
+   vy=speed=bikeVel=0;grounded=true;velocity.setScalar(0);
+   student.root.rotation.y=-yaw;game.needsShadow=true;tick(0,0);
+   message('已到达图书馆 '+(i+1)+' 层');
+  }
+ });
+ const actions={KeyL:()=>guide.toggle(),KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:collect,KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
   Digit7:()=>{if(!arrival.open)$('goSouthGate').click()},KeyR:home,Space:jump,Escape:()=>open?menu(false):leave()};
  for(let i=1;i<=6;i++)actions['Digit'+i]=()=>jumpTo(options()[i-1]);
  const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
  window.addEventListener('keydown',e=>{
   if(!active||room.open||arrival.open||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
   const c=e.code;
+  if(guide.open){if(c==='KeyL'&&!e.repeat)guide.toggle();return}
   if(photo){
    if(!e.repeat&&(c==='Escape'||c==='KeyF'))photoMode();
    else if(!e.repeat&&c==='KeyC')character();
@@ -398,7 +419,7 @@ export function createGame(api){
    if(aim.lengthSq()>1)aim.normalize();
    velocity.lerp(aim.multiplyScalar(sprint?4.55:1.65),1-exp(-dt*(grounded?12:5)));
   }
-  if(open||arrival.open||room.open||pilot){velocity.setScalar(0);bikeVel=0}
+  if(open||guide.open||arrival.open||room.open||pilot){velocity.setScalar(0);bikeVel=0}
   if(pilot){
    if(!aboard){yaw=-pilot.a;pitch=first?.035:.098;$('rideW').querySelector('span').textContent='下后座'}
    else yaw+=atan2(sin(driverAngle-pilot.a),cos(driverAngle-pilot.a));
@@ -423,6 +444,14 @@ export function createGame(api){
     if(pos.y<=floor){pos.y=floor;grounded=true;vy=0}else grounded=false;
    }
   }
+  if(riding&&grounded&&(insideLibrary(pos)||atLibrarySteps(pos))){
+    toggleBike();message('已收车，请步行入馆');
+  }
+  if(entranceView&&!photo&&!riding&&pos.x< -105){
+    const approach=T.MathUtils.smoothstep(-pos.x,108,125);
+    pitch=T.MathUtils.lerp(-.195,first?0:.055,approach);
+    if(approach===1)entranceView=false;
+  }
   if(dt>0)speed=hypot(pos.x-oldX,pos.z-oldZ)/dt;
   if(pilot)speed=pilot.speed;
   if(riding&&abs(bikeVel)>1&&speed<.02)bikeVel=0;
@@ -435,6 +464,9 @@ export function createGame(api){
   bob+=dt*speed*4*PI/(1.4+1.22*T.MathUtils.smoothstep(speed,2.1,4.8));
   const lift=first&&!riding&&!pilot&&grounded?min(1,speed/1.7)*.013*sin(bob):0;
   gaze.copy(forward).multiplyScalar(cos(pitch));gaze.y=-sin(pitch);
+  // Ease the camera across individual risers without changing foot contact.
+  if(!grounded||!dt||abs(pos.y-cameraY)>.43)cameraY=pos.y;
+  else cameraY=T.MathUtils.damp(cameraY,pos.y,14,dt);
   if(photo){
    const h=clamp((photoDistance-.89)/1.53,0,1);
    focus.copy(pos);focus.y+=(riding?1.52:student.face)-.74*h;
@@ -444,13 +476,13 @@ export function createGame(api){
    cam.position.copy(physics.shorten(focus,desired));
    fill.position.copy(pos).addScaledVector(gaze,-1.35);fill.position.y+=1.76;
   }else if(first){
-   cam.position.copy(pos);cam.position.y+=(riding?1.54+player*.05:student.face)+lift;
+   cam.position.copy(pos);cam.position.y=cameraY+(riding?1.54+player*.05:student.face)+lift;
    if(riding)cam.position.addScaledVector(forward,-.117);
    if(pilot){
     cam.position.copy(pos).add(aim.set(.26,1.68,.50).applyAxisAngle(delta.set(0,1,0),pilot.a));
    }
   }else{
-   focus.copy(pos);focus.y+=1.52;
+   focus.copy(pos);focus.y=cameraY+1.52;
    desired.copy(focus).addScaledVector(gaze,-dist);
    desired.y+=.58;
    cam.position.copy(physics.shorten(focus,desired));
@@ -467,6 +499,7 @@ export function createGame(api){
    const angle=atan2(target.x-pos.x,pos.z-target.z)-yaw;
    $('bearing').style.transform='rotate('+angle+'rad)';
   }
+  guide.update(active&&!photo&&!open&&!aboard);
   nearest()
  }
  if(api.capture)game.probe={
@@ -474,6 +507,12 @@ export function createGame(api){
   room:room.probe,
   tick(seconds,start=0){for(let i=0;i<round(seconds*60);i++)tick(1/60,start+i/60)},
   gotoIndex(i){jumpTo(stops[i])},
+  pose(x,y,z,a,b=0){
+    inputReset();entranceView=false;velocity.setScalar(0);speed=vy=bikeVel=0;grounded=true;
+    pos.set(x,physics.ground(x,z,y+.05)??y,z);
+    yaw=a;pitch=b;student.root.rotation.y=-yaw;game.needsShadow=true;tick(0,0)
+  },
+  face(a,b=0){yaw=a;pitch=b;tick(0,0)},
   inspect:()=>stops.map(p=>[p.id,p.y,physics.ground(p.sx,p.sz,2)]),
  };
  return game

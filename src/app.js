@@ -4,6 +4,7 @@ import { architecture } from './architecture.js';
 import { prepareSelected } from './selected.js';
 import { duo } from '../scripts/duo.js';
 let game;
+import {libraryFinish,libraryScene} from './library.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {loadModel} from './resources.js';
@@ -17,6 +18,7 @@ document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbe
 const pois=JSON.parse($('poi').textContent), byId=Object.fromEntries(pois.map(p=>[p.id,p]));
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,1,5000),clock={value:0},dark={value:0};
 let renderer,ctrl,site='s',night=false,anim=true,tags=true,plants=true,flight=null,tour=null,selected=null,manual=false,dirty=true,last=0,elapsed=0;
+let drawLibrary,lastLibraryTime=0;
 const sites={s:new T.Group(),n:new T.Group()},trees=[],pick=[],lamps=[],birds=new T.Group(),centres={s:new V(28,0,-21),n:new V(504,0,-1817)};
 const sun=new T.DirectionalLight(0xffedd0,2.15),hemi=new T.HemisphereLight(0xf6fbff,0xcbd4ca,1.54);
 scene.add(sites.s,sites.n,sun,sun.target,hemi,birds);
@@ -31,7 +33,7 @@ function resolution(){
 function surface(m){
  if(m.userData.done)return;
  m.userData.done=true;
- let glass=/SJ_(glass|dark|pane)/.test(m.name), lamp=m.name==='SJ_lamp',rim=/SJ_(rim|pearl|gold)/.test(m.name);
+ let glass=/SJ_(glass|dark|pane|blueglass|jadeglass)/.test(m.name), lamp=m.name==='SJ_lamp',rim=/SJ_(rim|pearl|gold|tile)/.test(m.name);
  if(!glass&&!lamp&&!rim)return;
  m.customProgramCacheKey=()=>[glass,lamp,rim].join('_');
  m.onBeforeCompile=sh=>{
@@ -62,10 +64,15 @@ function loadMap(gltf){
    batches.get(key).list.push(o.matrixWorld.clone());return;
   }
   let ob=new T.Mesh(o.geometry,o.material);ob.applyMatrix4(o.matrixWorld);
-  ob.castShadow=ob.receiveShadow=true;ob.userData.pid=id;surface(ob.material);decorate(ob.material,dark);
+  ob.castShadow=ob.receiveShadow=true;ob.userData.pid=id;
+  if(id?.startsWith('s_lib')){
+   ob.material=ob.material.clone();
+   libraryFinish(ob.material,dark);
+   if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
+  }else{surface(ob.material);decorate(ob.material,dark)}
   const campus=id?.charAt(0)||'s';sites[campus].add(ob);
   if(byId[id])pick.push(ob);
-  if(o.material.name==='SJ_lamp')lamps.push(ob);
+  if(o.material.name==='SJ_lamp'&&!id?.startsWith('s_lib'))lamps.push(ob);
  });
  for(let {s,g,m,list} of batches.values()){
   decorate(m,dark);
@@ -100,8 +107,8 @@ function shadow(){
 }
 function day(n){
  night=!!n;for(let s of Object.values(sites)){const glow=s.getObjectByName('nightlights');if(glow)glow.visible=night}dark.value=+night;document.body.classList.toggle('night',night);
- sun.intensity=night?.43:2.45;hemi.intensity=night?.62:1.33;
- sun.color.set(night?0xb0caff:0xffecd0);hemi.color.set(night?0x7da4e8:0xf4fbff);hemi.groundColor.set(night?0x3c5372:0xb7c9be);
+ sun.intensity=night?.45:2.58;hemi.intensity=night?.65:1.38;
+ sun.color.set(night?0xb0caff:0xffefd4);hemi.color.set(night?0x7da4e8:0xe4f3ff);hemi.groundColor.set(night?0x3c5372:0xb2c5b6);
  $('mode').innerHTML=icon(night?'sun':'moon')+'<span>'+(night?'日景':'夜景')+'</span>';dirty=true;
 }
 let preset='overview';
@@ -153,7 +160,7 @@ function stop(){
 }
 function begin(){
  if(tour){stop();return}
- hide();dismiss();tour={list:site==='s'?['s_gate','s_plaza','s_learn','s_study','s_lib','s_sport','s_life','s_southgate']:['n_gate','n_lib','n_court','n_hall','n_sport','n_life'],i:-1,at:0};
+ hide();dismiss();tour={list:site==='s'?['s_gate','s_east','s_plaza','s_learn','s_study','s_lib','s_admin','s_sport','s_life','s_southgate']:['n_gate','n_qiyuan','n_lib','n_court','n_hall','n_sport','n_life'],i:-1,at:0};
  $('play').innerHTML=icon('stop')+'结束漫游';$('tourbar').hidden=false;
 }
 function advance(now){
@@ -172,7 +179,7 @@ function list(){
 }
 function labels(){
  const points=pois.filter(p=>p.site===site),near=cam.position.distanceTo(ctrl.target)<405,used=[];
- const favored=['s_southgate','s_lib','s_gate','s_study','s_sport','s_life','s_learn','s_lab','s_pitch','n_lib','n_hall','n_sport','n_life','n_gate'];
+ const favored=['s_southgate','s_lib','s_gate','s_study','s_learn','s_admin','s_east','s_sport','s_life','s_lab','s_pitch','n_qiyuan','n_lib','n_hall','n_sport','n_life','n_gate'];
  const order=p=>p===selected?-2:favored.includes(p.id)?favored.indexOf(p.id):100;
  points.sort((a,b)=>order(a)-order(b));
  for(const p of pois)p.label.hidden=true;
@@ -218,14 +225,17 @@ function resize(){
  }else if(preset==='plan'||preset==='overview')move(...fit(preset==='plan'),0);
 }
 function draw(){
+ const now=performance.now();
+ drawLibrary?.(game?.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,quality,game?.active&&site==='s'&&game.doorVisitor());
+ lastLibraryTime=now;
  treesNearby?.(cam,site,!!game?.active,quality,elapsed,night);
  sky.visible=!!game?.active;
  if(game?.active){
   sky.position.copy(cam.position);
-  if(game.needsShadow || sun.target.position.distanceTo(game.pos)>25){
+  if(game.needsShadow || sun.target.position.distanceTo(game.pos)>28){
    sun.target.position.copy(game.pos);sun.position.copy(game.pos).add(new V(510,880,430));
-   Object.assign(sun.shadow.camera,{left:-67,right:67,top:67,bottom:-67,near:870,far:1290});
-   sun.shadow.normalBias=.031;sun.shadow.bias=-.000021;
+   Object.assign(sun.shadow.camera,{left:-96,right:96,top:96,bottom:-96,near:850,far:1320});
+   sun.shadow.normalBias=.038;sun.shadow.bias=-.000026;
    sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;game.needsShadow=false;
   }
   fly(elapsed);clock.value=elapsed;renderer.render(scene,cam);dirty=false;return;
@@ -279,11 +289,12 @@ function setupUI(){
 }
 async function start(){
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:capture,powerPreference:'high-performance'});
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.36;sun.shadow.bias=-.00012;
  ctrl=new OrbitControls(cam,canvas);ctrl.maxPolarAngle=Math.PI*.498;ctrl.minDistance=7;ctrl.maxDistance=2900;ctrl.screenSpacePanning=false;ctrl.enableDamping=false;ctrl.zoomSpeed=1.08;ctrl.rotateSpeed=.54;
  ctrl.zoomToCursor=false;cam.position.set(20,150,200);resize();
- const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);
+ const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);drawLibrary=libraryScene(sites.s,scene,renderer,cam);
  architecture(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();day(false);campus('s',true);
  game=createGame({canvas,cam,scene,sites,byId,trees,capture,
   changeQuality(){quality=quality==='清晰'?'超清':quality==='超清'?'流畅':'清晰';resize();return quality},

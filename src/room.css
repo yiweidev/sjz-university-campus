@@ -29,7 +29,11 @@ body.explore:has(#journeys:not([hidden])) .credit,body.explore:has(.photo) .cred
 #arrival::backdrop,#warp::backdrop{background:#071f2659;backdrop-filter:blur(4px)}
 #arrival .airline,#arrival .lens,#warp .whead,#warp .campusTabs{display:flex;align-items:center;justify-content:space-between;gap:7px}
 #arrival .airline{font:700 10px Arial;letter-spacing:1.7px;color:#326f62}
+#arrival .welcomeHead{display:flex;align-items:center;gap:15px;margin:13px 0 3px}
+#arrival .welcomeCopy{min-width:0;flex:1}
+#arrival .arrival-emblem{width:64px;height:64px;box-shadow:0 6px 18px #10352e22,0 0 0 2.5px #fff}
 #arrival h1{font-size:33px;letter-spacing:1px;margin:15px 0 4px}
+#arrival .welcomeHead h1{margin:0 0 3px}
 #arrival p,#warp p{font-size:13px;color:#516962;line-height:1.65;margin:0}
 #arrival .students{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0}
 #arrival button[data-student]{display:block;position:relative;overflow:hidden;padding:0;background:#edf2ef;border:2px solid transparent;border-radius:16px}
@@ -65,7 +69,8 @@ body.explore .credit{top:calc(clamp(14px,2.1vw,34px) + 158px)!important}
  #travelTools kbd,#travelTools svg{display:none!important}
  body.explore .credit{top:137px!important;right:10px!important}
  #arrival{padding:18px 20px}#arrival .students{margin:12px 0}
- #arrival h1{font-size:26px;margin:9px 0 0}#arrival .lens span{font-size:11px}
+ #arrival .welcomeHead{gap:12px;margin:9px 0 2px}#arrival .arrival-emblem{width:52px;height:52px}
+ #arrival h1{font-size:26px;margin:9px 0 0}#arrival .welcomeHead h1{margin:0 0 2px}#arrival .lens span{font-size:11px}
  #walkUI #actions #rideW{font-size:10px}#walkUI #rideW svg{display:inline-block;width:14px}#walkUI #actions #rideW{gap:2px}
  #walkUI #actions{grid-template-columns:repeat(2,65px)}
  #warp{padding:12px 14px}#warp .campusTabs button{font-size:11px;padding:5px 7px}

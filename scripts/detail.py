@@ -93,47 +93,129 @@ def pennant(a, x, y, h, colour, phase):
     a.tube((x,y,.93),(x,y,1.15),.131,'slate',12)
 
 
-def library_entry(a):
-    """Seven supported risers across the forecourt, protected railings and five entrance bays."""
-    b=a.box
-    t=a.tube
-    foot=.16
-    rise=.17
-    west=271.8
-    for i in range(7):
-        east=291-i*1.5
-        b((west+east)*.5,383,foot+i*rise,east-west,49,rise,'stone')
-        b(east-.095,383,foot+(i+1)*rise-.004,.121,48.84,.012,'#9d8874')
-    for offset in (-23.86,-8.42,8.42,23.86):
-        y=383+offset
-        for i in (0,2,4,6):
-            x=290.65-i*1.5
-            z=foot+(i+1)*rise
-            t((x,y,z-.005),(x,y,z+.911),.042,'metal',10)
-            t((x,y,z-.009),(x,y,z+.036),.104,'slate',10)
-        for dz in (.446,.915):
-            t((291.12,y,.278+dz),(281.65,y,1.35+dz),.048,'metal',10)
-            t((281.65,y,1.35+dz),(280.65,y,1.35+dz),.048,'metal',10)
-    # Deep glazing and a continuous base tie the porch into the main glass volume.
-    b(261.72,383,.152,20.56,33,.165,'slate')
-    b(261.72,383,.31,20.56,33,8.4,'glass')
-    for i in range(14):
-        b(272.054,383+(i-6.5)*2.48,.308,.284,.145,7.47,'metal')
-    for z in (1.35,4.33,6.13,7.49):
-        b(272.079,383,z,.191,32.91,.104,'metal')
-    for j in (-4,-2,0,2,4):
-        def jamb(d,u,z,w,depth,h,mat):
-            b(272.08+u,383+j*2.48+d,1.35+z,depth,w,h,mat)
-        portal(jamb,2.162,2.97,False)
-    for side in (-1,1):
-        for i in range(8):
-            b(252.7+i*2.53,383+16.55*side,.31,.108,.156,7.47,'metal')
-    b(273.6,383,7.74,7,38,.68,'rim')
-    b(277.063,383,7.855,.122,38.1,.186,'slate')
-    for j in range(-4,5):
-        b(274.76,383+4*j,7.696,1.347,.281,.052,'lamp')
-    b(271,383,9.2,4.7,81,1.23,'pearl')
-    # Keep the canopy supported beyond the entrance glazing.
-    for dy in (-17.23,17.23):
-        b(274.97,383+dy,1.35,.559,.573,6.4,'ivory')
-        b(274.97,383+dy,1.345,.902,.915,.376,'slate')
+def rock_monument(a, x, y, z0, depth, span, height, mat='granite', front='E'):
+    """Weathered multi-faceted natural granite boulder with a clean carving plane."""
+    nu, nv = 18, 6
+    verts = []
+    faces = []
+    for j in range(nv + 1):
+        v = j / nv
+        taper = 1.0 - 0.14 * (v ** 1.7)
+        crest = 1.0 + 0.055 * sin(v * pi) - 0.04 * cos(v * 3 * pi)
+        for i in range(nu):
+            ang = 2 * pi * i / nu
+            ca, sa = cos(ang), sin(ang)
+            # Carve natural quarry facets while keeping the inscribed face nearly planar.
+            ripple = (0.075 * sin(3 * ang + 1.4 * v)
+                      + 0.048 * cos(5 * ang - 2.3 * v)
+                      + 0.028 * sin(7 * ang + 3.1 * v))
+            rx = (depth * 0.5) * taper * (1.0 + ripple)
+            ry = (span * 0.5) * (0.98 - 0.08 * (v ** 2)) * (1.0 + 0.035 * cos(4 * ang + 2 * v))
+            dx = rx * ca
+            dy = ry * sa
+            if front == 'E' and ca > 0.28:
+                dx = depth * 0.48 * (0.94 + 0.06 * ca)
+            elif front == 'S' and sa > 0.28:
+                dy = span * 0.48 * (0.94 + 0.06 * sa)
+            elif front == 'N' and sa < -0.28:
+                dy = -span * 0.48 * (0.94 - 0.06 * sa)
+            top_wave = height * (0.045 * sin(2.4 * sa * pi + 0.7) + 0.025 * cos(4.2 * sa * pi))
+            pz = z0 + height * v * crest + (top_wave * v if j == nv else 0.0)
+            verts.append(a.point(x + dx, y + dy, max(z0, pz)))
+    for j in range(nv):
+        for i in range(nu):
+            i2 = (i + 1) % nu
+            p0, p1 = j * nu + i, j * nu + i2
+            p2, p3 = (j + 1) * nu + i2, (j + 1) * nu + i
+            faces.append((p0, p3, p2, p1))
+    top_center = len(verts)
+    verts.append(a.point(x, y, z0 + height * 1.01))
+    bot_center = len(verts)
+    verts.append(a.point(x, y, z0))
+    for i in range(nu):
+        i2 = (i + 1) % nu
+        faces.append((nv * nu + i2, nv * nu + i, top_center))
+        faces.append((i, i2, bot_center))
+    a.put(verts, faces, mat)
+
+
+def sail_lamp(a, x, y, h=11.4):
+    """White twin-mast multi-sail plaza high-mast light seen in references 00, 08, 14."""
+    b, t = a.box, a.tube
+    b(x, y, 0, .92, .62, .28, 'slate')
+    for sx in (-.21, .21):
+        t((x + sx, y, .26), (x + sx, y, h), .068, 'pearl', 8)
+    t((x, y, h - .4), (x, y, h + 1.35), .045, 'pearl', 6)
+    for k in range(5):
+        zk = 5.1 + k * 1.28
+        b(x, y, zk, .56, .14, .74, 'ivory')
+        b(x, y, zk + .12, .42, .22, .46, 'lamp')
+        for sx in (-1, 1):
+            # Upward sweeping sail fins on both sides of the twin mast.
+            p0 = (x + sx * .26, y, zk + .18)
+            p1 = (x + sx * .88, y, zk + .66)
+            p2 = (x + sx * 1.16, y, zk + 1.02)
+            t(p0, p1, .034, 'pearl', 6)
+            t(p1, p2, .022, 'pearl', 6)
+            b(x + sx * .62, y, zk + .36, .52, .06, .16, 'ivory', sx * .35)
+
+
+def banner_lamp(a, x, y, h=4.8, banner=True):
+    """Dark tapered cone lantern post with paired campus cultural banners (reference 11)."""
+    b, t = a.box, a.tube
+    t((x, y, 0), (x, y, .32), .14, 'slate', 8)
+    t((x, y, .30), (x, y, h - .62), .068, 'slate', 8)
+    # Inverted conical lantern bowl + dark cap.
+    for k in range(3):
+        z0 = h - .62 + k * .17
+        r0 = .10 + k * .085
+        t((x, y, z0), (x, y, z0 + .17), r0, 'lamp' if k < 2 else 'slate', 10)
+    t((x, y, h - .11), (x, y, h - .03), .34, 'slate', 10)
+    if banner:
+        for s in (-1, 1):
+            bx = x + s * .34
+            b(x + s * .18, y, 2.15, .32, .035, .035, 'metal')
+            b(x + s * .18, y, 3.18, .32, .035, .035, 'metal')
+            b(bx, y, 2.18, .42, .04, .98, 'ivory')
+            b(bx, y, 2.24, .34, .052, .22, '#c83e2b' if s < 0 else '#2b6cb0')
+
+
+def magnolia_lamp(a, x, y, h=4.2):
+    """Five-globe magnolia courtyard lamp seen in references 03 and 04."""
+    t = a.tube
+    t((x, y, 0), (x, y, .35), .15, 'slate', 8)
+    t((x, y, .34), (x, y, h - .65), .075, 'slate', 8)
+    t((x, y, h - .65), (x, y, h + .12), .055, 'slate', 6)
+    t((x, y, h + .08), (x, y, h + .42), .18, 'lamp', 10)
+    for k in range(4):
+        ang = k * pi / 2 + pi / 4
+        gx, gy = x + .42 * cos(ang), y + .42 * sin(ang)
+        t((x, y, h - .55), (gx, gy, h - .18), .032, 'slate', 6)
+        t((gx, gy, h - .20), (gx, gy, h + .12), .155, 'lamp', 10)
+
+
+def road_sign(a, x, y, name, east_west=True):
+    """Stainless-steel twin-post blue campus street sign (reference 12: 博学路)."""
+    b, t = a.box, a.tube
+    ang = 0.0 if east_west else pi / 2
+    ca, sa = cos(ang), sin(ang)
+    def sb(u, v, z, w, d, h, mat):
+        b(x + u * ca - v * sa, y + u * sa + v * ca, z, w, d, h, mat, ang)
+    for s in (-1, 1):
+        px, py = x + s * .92 * ca, y + s * .92 * sa
+        t((px, py, 0), (px, py, 2.38), .048, 'metal', 8)
+        t((px, py, 2.38), (px, py, 2.45), .068, 'metal', 8)
+        # Inner curved-style diagonal brace under sign frame
+        bx, by = x + s * .56 * ca, y + s * .56 * sa
+        t((px, py, 1.12), (bx, by, 1.48), .028, 'metal', 6)
+    sb(0, 0, 1.48, 1.78, .07, .76, 'metal')
+    sb(0, 0, 2.04, 1.72, .086, .16, 'tile')
+    sb(-.62, 0, 2.08, .12, .096, .08, 'red')
+    sb(0, 0, 1.52, 1.72, .086, .50, 'signblue')
+    for side in (-1, 1):
+        sb(-.68, side * .048, 1.71, .11, .012, .11, 'pearl')
+        sb(.68, side * .048, 1.71, .11, .012, .11, 'pearl')
+    faces = ('S', 'N') if east_west else ('E', 'W')
+    for side, f in zip((1, -1), faces):
+        tx, ty = x - side * .055 * sa, y + side * .055 * ca
+        a.text(' '.join(name), tx, ty, 1.77, .23, 'pearl', f)

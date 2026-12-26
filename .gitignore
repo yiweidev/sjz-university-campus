@@ -162,3 +162,9 @@
 !/qa/v5-*.jpg
 !/scripts/landmarks.py
 !/scripts/capture_motion.py
+!/scripts/library.py
+!/scripts/reading.py
+!/data/library.json
+!/docs/library.md
+!/qa/library_test.py
+!/qa/v6-*.jpg

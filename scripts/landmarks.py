@@ -71,37 +71,3 @@ def avenues(a):
   for k in range(5):b(335+k*.11,627+off,.5,.097,2.6,.094,'#875936')
   for k in range(3):b(334.98,627+off,.69+k*.145,.093,2.6,.103,'#875936')
   for j in (-1,1):b(335.2,627+off+j,0,.51,.09,.53,'slate')
-
-def library_front(a):
- b=a.box
- # From the eastern viewpoint the clock is on the left and the gold lettering
- # at the right. Three white bands get shorter on successive floor pairs.
- for i in range(6):
-  y=383+(-4.4 if i<2 else -1.5 if i<4 else 0)
-  width=24.1 if i<2 else 30.1 if i<4 else 32.9
-  b(253.03,y,11.2+i*4.47,1.42,width,1.023,'pearl')
-  b(253.78,y,11.2+i*4.47,.14,width,.12,'slate')
- for j in (-1,1):
-  # Real two-storey wings have low parapets, deep shadow and small front windows.
-  y=383+j*40
-  for wall in (-1,1):b(274,y+wall*7.3,11.68,31.5,.22,.68,'ivory')
-  for wall in (-1,1):b(274+wall*15.8,y,11.68,.22,14.72,.68,'ivory')
-  for k in range(6):
-   b(289.17,y-4.6+k*1.87,1.1,.14,.12,8.3,'metal')
-  for k in range(5):
-   b(276+2.4*k,y-j*6.58,2,.12,.18,8,'metal')
-  for k in range(5):
-   xx=302+9.6*k
-   for lane in (0,1):
-    yy=383+j*(19.3+lane*6.9)
-    b(xx,yy,.156,2.75,2.75,.075,'stone')
-    b(xx,yy,.23,2.49,2.49,.042,'hedge')
-    a.tree(xx,yy,7.4+(k%2)*.93,'plane',.27)
-  for k in range(2):
-   x=299+k*24
-   y=383+j*16.4
-   a.tube((x,y,.15),(x,y,6.1),.095,'slate')
-   for ang in range(4):
-    x1=x+.75*cos(ang*pi/2);y1=y+.75*sin(ang*pi/2)
-    a.tube((x,y,5.54),(x1,y1,5.94),.05,'metal')
-    a.tube((x1,y1,5.93),(x1,y1,6.27),.17,'lamp',12)
