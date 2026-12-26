@@ -41,6 +41,10 @@
 - 实训楼参考[项目建设资料](https://www.governbond.org.cn/uploadFiles/13/attachFiles/202110/0a5fbbbe-c0c0-43b0-a712-7df6d7ac1851.pdf#page=176)和校方[非遗体验课程](https://tongshi.sjzc.edu.cn/columns/017f3fc8-5708-400c-a2a7-4a865f893df7/202509/08/ab6d2fc8-bc4e-460f-9011-5ab0a3d9357d.html)。五层体量、陶艺及木雕题材有资料依据，立面细部、教室与内院按游戏场景推定。
 - 南门及街边商业参考[周边报道](https://www.sohu.com/a/132626672_398119)。好想来按玩家提供的相邻关系置于游戏中出南门左手，外观和陈列参考[品牌门头](https://www.jiemian.com/article/15064085.html)和[货架照片](https://www.glp.com.cn/news/company/649.html)。具体哪一侧、店铺进深、实际商品和门岗尺寸仍待实地核对。游戏没有购买或付费功能。
 
+## 实机短片《下课铃响了》
+
+在根目录执行 `npm run build` 后，用装有 Playwright、Chrome 和 imageio-ffmpeg 的环境运行 `py -3.11 scripts/campus_film07.py`。从广场、机房和陶艺教室转入图书馆主梯，乘梯到八楼，再到南门外买零食。乘梯片段调用游戏中的呼梯和选层操作，加快了运行时间。输出 `dist/下课铃响了-石院漫游-0.7.mp4`，共 20 秒、1600 × 900、每秒 24 帧，无声。加 `--preview` 只保存每段的首、中、尾帧。
+
 ## 复测
 
 在项目根目录构建后，用已安装 Chrome 和 Playwright 的 Python 环境运行以下命令。测试使用独立浏览器上下文，默认打开离线页面，也可在命令末尾加站点 URL 和 `--fast` 跳过截图。

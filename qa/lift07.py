@@ -12,7 +12,7 @@ def run(p,base):
         print('ERR',str(m)[:320],flush=True)
     p.on('pageerror',fail)
     p.on('console',lambda c:fail(c.text) if c.type=='error' else None)
-    p.goto(base+'?capture=1&view=first')
+    p.goto(base+'?capture=1&view=first',timeout=90000)
     ev=p.evaluate
     p.wait_for_function("window.sjReady===true",timeout=80000)
     ev("atlas.freeze()")

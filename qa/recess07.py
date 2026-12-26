@@ -7,7 +7,7 @@ import sys
 def run(p, base):
     errors=[]
     p.on('pageerror', lambda e: errors.append(str(e)))
-    p.goto(base+'?capture=1&view=first')
+    p.goto(base+'?capture=1&view=first',timeout=90000)
     ev=p.evaluate
     p.wait_for_function('window.sjReady===true',timeout=90000)
     ev('atlas.freeze()')
