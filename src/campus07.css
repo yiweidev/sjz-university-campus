@@ -1,0 +1,50 @@
+#walkUI .contextAction,#walkUI #clue07{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:30px;box-shadow:0 4px 22px #051f2244}
+#walkUI .contextAction{bottom:20%;background:#ffce86;border:1px solid #ffecba;color:#183d34;gap:12px;min-height:46px;padding:9px 20px;font-size:16px;font-weight:700;pointer-events:auto;z-index:2}
+#walkUI .contextAction kbd{background:#194d3f;color:white}
+#walkUI #clue07{bottom:12%;color:#fff4dc;background:#103b35ee;font-size:13px;line-height:1.5;padding:7px 16px;pointer-events:none}
+#walkUI .contextAction[hidden],#walkUI #clue07[hidden],#walkUI.photo .contextAction,#walkUI.photo #clue07{display:none}
+#walkUI .actionPanel{box-sizing:border-box;width:min(502px,95vw);max-height:93dvh;padding:22px;border:none;border-radius:21px;touch-action:pan-y;pointer-events:auto;color:#103f38;background:#fcf9ef;box-shadow:0 16px 85px #031b1ca1;overflow:auto}
+.actionPanel::backdrop{background:#0929237a;backdrop-filter:blur(3px)}
+#walkUI .actionPanel .libHead button{font-size:23px;border-radius:50%;padding:0 10px;background:#dfebe1;color:#174a40}
+#liftPanel .libHead{margin-bottom:17px}
+#liftLevels,#tripList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#walkUI #liftLevels button,#walkUI #tripList button{display:flex;justify-content:flex-start;text-align:left;border-radius:11px;background:#eeece2;gap:11px;color:#194739;min-height:58px;padding:9px 12px;font-size:14px;line-height:1.4}
+#walkUI #tripList small{display:block;color:#55776a;font-size:11px}
+#tripList b,#liftLevels strong{border-radius:50%;min-width:33px;display:grid;place-items:center;aspect-ratio:1/1;background:#193f37;color:#fcf7e4;font:600 16px Georgia,serif}
+#walkUI #tripList button.earned{background:#e1eedf}
+#walkUI #tripList .earned b{background:#4f7855}
+#walkUI #liftLevels button[aria-current=true]{background:#174641;color:white}
+#walkUI #liftLevels [aria-current=true] strong{background:#ffce86;color:#263f35}
+#walkUI .actionPanel button:hover,#walkUI .actionPanel button:focus-visible{outline:2px solid #e3a359}
+#walkUI #getOut,#walkUI .actionPanel .main07{background:#17483d;color:#fff8df;width:100%;margin-top:13px;min-height:39px;padding:8px 12px}
+#walkUI #passport{color:#ffde9e}
+#recessBody p{font-size:14px;line-height:1.65;margin:10px 0}
+#answers07{display:grid;gap:6px}
+#walkUI #answers07 button{background:#efeadd;color:#15463e;justify-content:flex-start;padding:10px 16px}
+#walkUI #answers07 button:disabled{opacity:.45}
+#band07{height:16px;position:relative;background:#e3dcc8;border-radius:12px}
+#band07 i{width:28%;height:100%;position:absolute;background:#489777;border-radius:10px}
+#band07 b{width:5px;position:absolute;top:-5px;bottom:-5px;background:#713a20;box-shadow:0 0 0 2px #fff;border-radius:3px}
+#potBox{text-align:center;margin-bottom:13px}
+#potBox svg{width:160px;height:104px;stroke:none;display:inline-block}
+.medal07{display:grid;place-items:center;background:#ffda9a;border-radius:12px;font-weight:bold;color:#744712}
+#walkUI #warp .campusTabs{flex-wrap:wrap}
+#walkUI #warp .campusTabs button{padding-inline:9px}
+#walkUI #warp #goActivities{color:#693610;background:#f8ddae}
+@media(max-height:530px),(max-width:760px){
+ #walkUI .actionPanel{padding:13px 17px;width:min(654px,96vw);max-height:95dvh}
+ #walkUI #liftLevels button,#walkUI #tripList button{padding:7px;min-height:48px;gap:6px;font-size:12px}
+ #walkUI #recessBody p{font-size:12px;line-height:1.45;margin:6px 0 9px}
+ #walkUI .contextAction{min-height:35px;font-size:13px;bottom:23%;padding:7px 15px}
+ #walkUI #clue07{font-size:11px;bottom:11%;padding:5px 9px}
+ #walkUI #warp .campusTabs button{padding-inline:5px;font-size:11px}
+ #walkUI #travelTools button{padding:4px 6px}
+ #walkUI #passport kbd{display:none}
+ #tripList b,#liftLevels strong{min-width:26px;font-size:13px}
+ #potBox svg{height:71px}
+}
+@media(max-height:530px) and (min-width:560px){
+ #liftLevels,#tripList{grid-template-columns:repeat(4,1fr)}
+ #walkUI #liftLevels button,#walkUI #tripList button{flex-direction:column;gap:3px}
+ #walkUI #warpMap #birdMap{max-height:61dvh}
+}

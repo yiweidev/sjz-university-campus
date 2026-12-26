@@ -21,6 +21,11 @@ class UStaticMeshComponent;
 struct FCampusSkin;
 struct FKey;
 
+namespace CampusLibrary
+{
+    inline constexpr double LibraryLevels[] = {18., 530., 980., 1430., 1880., 2330., 2780., 3230.};
+}
+
 struct FCampusStop
 {
     FString Site;
@@ -49,8 +54,13 @@ public:
     ACampusScene();
     bool ReadGeometry();
     UMaterialInterface* Swatch(uint32 RGB);
+    bool HasLiftShaft() const { return bLiftShaft; }
+    UMaterialInterface* LiftLight() const { return LampMaterial; }
 
 private:
+    bool bLiftShaft = false;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> LampMaterial;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> Paint;
     UPROPERTY()
@@ -95,8 +105,34 @@ private:
     void FrameAtlas();
     bool JumpToGround(FVector Point);
     int32 LibraryFloor() const;
-    bool UseLibraryLift(int32 Level);
+    bool LibraryShortcut(int32 Level);
     bool bLibraryMenu = false;
+    enum class ELiftPhase : uint8 { Idle, Closing, Moving, Opening };
+    void BuildLift();
+    void TickLift(float Delta);
+    void SetLiftDoors(double Amount);
+    void UpdateLiftDisplay();
+    void DispatchLift(int32 Level, bool bRide);
+    bool NearLift() const;
+    bool InCabin() const;
+    void InteractLift();
+    FString LiftHint() const;
+    UPROPERTY()
+    TObjectPtr<USceneComponent> Cabin;
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> LandingDoors;
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> CarDoors;
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> LiftSegments;
+    int32 DisplayLevel = 0;
+    ELiftPhase LiftPhase = ELiftPhase::Idle;
+    bool bLiftMenu = false;
+    bool bPassenger = false;
+    int32 LiftLevel = 2;
+    int32 LiftGoal = 2;
+    double LiftTime = 0., LiftDuration = 0., DoorOpen = 0.;
+    double LiftZ = 530.;
     TSharedPtr<SWidget> Introduction;
     TSharedPtr<SEditableTextBox> StudentNameBox;
     TWeakPtr<SButton> EnterButton;
@@ -173,6 +209,8 @@ private:
     int32 TestFrame = -1;
     int32 LibraryStep = -1;
     int32 LibraryFrames = 0;
+    int32 LiftTest = 0;
+    int32 LiftSamples = 0;
     void WalkLibrary(FKey& Input, bool& Walk);
 #endif
 };

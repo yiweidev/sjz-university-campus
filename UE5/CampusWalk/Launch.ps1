@@ -18,7 +18,7 @@ foreach ($FileName in @('campus.bin','girl.bin','boy.bin','stops.csv')) {
         try {
             $Header = New-Object byte[] 4
             $null = $Stream.Read($Header,0,4)
-            $Expected = if ($FileName -eq 'campus.bin') {'SCV2'} else {'AV02','AV03'}
+            $Expected = if ($FileName -eq 'campus.bin') {'SCV2','SCV3'} else {'AV02','AV03'}
             $Magic = [System.Text.Encoding]::ASCII.GetString($Header)
             if ($Magic -notin $Expected) {
                 throw "Wrong data format in $FileName"

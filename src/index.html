@@ -147,5 +147,32 @@ body.explore.night #back{background:radial-gradient(ellipse at 20% 48%,#275570,#
 <div id="layer" class="panel ui" hidden><button id="tagsbtn" class="on">地标名称</button><button id="plants" class="on">树木绿化</button><button id="birds" class="on">飞鸟</button><button id="anim" class="on">动态光影</button></div>
 <div id="search" class="panel ui" hidden><input type="search" id="query" placeholder="搜索两个校区的地标" autocomplete="off"><div id="hits"></div></div>
 <article id="card" class="panel ui" hidden><button class="close icon" data-i="close" id="close" title="关闭"></button><small id="category"></small><h2 id="title"></h2><p id="desc"></p><button id="next" class="next"></button></article>
-<div id="tourbar" class="panel ui" hidden></div><button id="restore" class="panel">退出净览</button><div id="load"><i class="emblem-badge load-emblem" role="img" aria-label="石家庄学院校徽"></i><span>SHIJIAZHUANG UNIVERSITY</span><strong>石院漫游</strong><progress id="assetProgress" value="0" max="100"></progress><span id="loadState">正在展开校园与纸飞机</span><small>手机横屏体验更佳</small></div>
+<div id="tourbar" class="panel ui" hidden></div><button id="restore" class="panel">退出净览</button><div id="load" style="--pct:8">
+<div class="load-frame" aria-hidden="true"><i></i><i></i></div>
+<svg class="load-vista" viewBox="-240 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+ <path fill="#17584d" fill-opacity=".045" d="M-240 314Q120 268 480 298T1200 276V360H-240Z"/>
+ <path fill="#17584d" fill-opacity=".065" d="M-240 332Q240 296 660 322T1200 304V360H-240Z"/>
+ <g class="lib-sketch" fill="none" stroke="#8c6e44" stroke-width="1.15">
+  <path pathLength="100" d="M168 326H792M284 326L330 282H630L676 326M300 312H660M312 301H648M322 291H638"/>
+  <path pathLength="100" d="M350 282V106H610V282M382 282V80H412V282M397 98a8 8 0 1 0 .01 0"/>
+  <path pathLength="100" d="M424 238V130H536V238M424 150H536M424 170H536M424 190H536M424 210H536M448 282V244H512V282"/>
+  <path pathLength="100" d="M250 282V220H350M610 220H710V282M272 250H334M626 250H688M226 326V276M734 326V276"/>
+ </g>
+</svg>
+<div class="load-top">
+ <div class="load-brand"><i class="emblem-badge load-emblem" role="img" aria-label="石家庄学院校徽"></i><div class="load-uni"><b>石家庄学院</b><small>SHIJIAZHUANG UNIVERSITY</small></div></div>
+ <div class="load-motto"><b>厚德博学 · 崇实求新</b><small>38°01′N · 114°36′E · DUAL CAMPUS</small></div>
+</div>
+<div class="load-center">
+ <span class="load-kicker">3D INTERACTIVE CAMPUS ARCHIVE</span>
+ <strong>石院漫游 · 纸飞机寻迹</strong>
+ <div class="load-tags"><span>南北双校区实景沙盘</span><i>·</i><span>八层图书馆室内</span><i>·</i><span>多人联机同游</span></div>
+ <div class="load-meter">
+  <div class="load-meta"><span id="loadState">正在展开双校区与纸飞机…</span><b id="loadPct">0%</b></div>
+  <progress id="assetProgress" value="0" max="100"></progress>
+  <div class="load-track" aria-hidden="true"><div class="load-fill"><svg class="load-glider" viewBox="0 0 32 28"><path fill="#c4472b" d="M0 12 32 0 24 25 14 19 10 25 10 16Z"/><path fill="#f8e3c4" d="M10 16 32 0 14 19 10 25Z"/><path fill="#9d3019" d="M14 19 32 0 24 25Z"/></svg></div></div>
+  <small class="load-tip">手机横屏体验更佳</small>
+ </div>
+</div>
+</div>
 <!-- APP_SCRIPT --></body></html>

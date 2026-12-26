@@ -14,7 +14,7 @@ export function welcome(api,settings){
  <button id="seatOffer" hidden></button>
  <dialog id="arrival" aria-label="出发前选择角色">
   <form id="signIn">
-   <div class="airline"><span>SHIJIAZHUANG UNIVERSITY</span><span>01 / 12</span></div>
+   <div class="airline"><span>SHIJIAZHUANG UNIVERSITY</span><span class="motto-tag">厚德博学 · 崇实求新</span></div>
    <div class="welcomeHead">
     <i class="emblem-badge arrival-emblem" role="img" aria-label="石家庄学院校徽"></i>
     <div class="welcomeCopy">
@@ -35,7 +35,7 @@ export function welcome(api,settings){
  </dialog>
  <dialog id="warp" aria-label="地图传送">
   <div class="whead"><strong>想去哪里？</strong><button id="cancelWarp">关闭 ×</button></div>
-  <div class="campusTabs"><button id="wSouth">南校区</button><button id="wNorth">北校区</button><button id="goLibrary">图书馆</button><button id="goSouthGate">南门</button><button id="homeW">东门 R</button><button id="closeWarpMobile">关闭 ×</button></div>
+  <div class="campusTabs"><button id="wSouth">南校区</button><button id="wNorth">北校区</button><button id="goActivities">新地点</button><button id="goLibrary">图书馆</button><button id="goSouthGate">南门</button><button id="homeW">东门 R</button><button id="closeWarpMobile">关闭 ×</button></div>
   <div id="warpMap"><canvas id="birdMap" aria-label="点击地图任意空地"></canvas><div id="warpPins"></div></div>
   <p id="warpInfo">点击路面或草地传送，楼宇附近会寻找最近的空地。</p>
  </dialog>`);
@@ -92,6 +92,7 @@ export function welcome(api,settings){
    if(ok)travel.close();else $('warpInfo').textContent='附近没有可落脚的地面，请选校园内的道路或草坪。';
  };
  $('wSouth').onclick=()=>paint('s');$('wNorth').onclick=()=>paint('n');
+ $('goActivities').onclick=()=>{travel.close();settings.tasks()};
  $('goLibrary').onclick=()=>{travel.close();settings.jump(settings.stops.find(p=>p.id==='s_lib'))};
  $('goSouthGate').onclick=()=>{travel.close();settings.southGate()};
  $('closeWarpMobile').onclick=$('cancelWarp').onclick=()=>travel.close();

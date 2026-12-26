@@ -34,7 +34,7 @@ namespace
 {
     const FString PassportSlot(TEXT("SJZU_CampusWalk_Stamps_01"));
     constexpr double StampRange = 800.;
-    constexpr double LibraryLevels[] = {18., 530., 980., 1430., 1880., 2330., 2780., 3230.};
+    using CampusLibrary::LibraryLevels;
     const FKey* FloorKeys()
     {
         static const FKey Keys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,
@@ -109,6 +109,7 @@ void ACampusWalker::BeginPlay()
         return;
     }
     if (FParse::Param(FCommandLine::Get(), TEXT("Boy"))) Style = 1;
+    if (Route->Campus->HasLiftShaft()) BuildLift();
     bEyesOnly = FParse::Param(FCommandLine::Get(), TEXT("FirstPerson"));
     SetView();
     Pose(0);
@@ -329,7 +330,7 @@ int32 ACampusWalker::LibraryFloor() const
     return 0;
 }
 
-bool ACampusWalker::UseLibraryLift(int32 Level)
+bool ACampusWalker::LibraryShortcut(int32 Level)
 {
     if (Level < 1 || Level > int32(UE_ARRAY_COUNT(LibraryLevels)) || !LibraryFloor()) return false;
     // Only use the east aisle beyond the balustrade, check the actual slab
@@ -456,7 +457,7 @@ void ACampusWalker::Stamp()
 #if !UE_BUILD_SHIPPING
 // -game -LibraryCheck [-CampusShots]. Drive the normal W input and character
 // physics continuously from stop 5, downstairs to 1F, then up to 8F. Only
-// after the walk, exercise the lift via the same L and digit keys as players.
+// after the walk, test instant transfers and drive the lift via key inputs.
 void ACampusWalker::WalkLibrary(FKey& Input, bool& Walk)
 {
     if (Introduction)
@@ -520,8 +521,74 @@ void ACampusWalker::WalkLibrary(FKey& Input, bool& Walk)
     const int32 Level = LibraryStep-Waypoints.Num()+1;
     if (Level > 8)
     {
-        UE_LOG(LogTemp,Display,TEXT("LibraryCheck passed route=%d lifts=8"), Waypoints.Num());
-        FPlatformMisc::RequestExit(false);
+        // After using the instant guide, summon the car from 2F to 8F,
+        // physically board, descend to 1F, exit, board and ascend to 5F.
+        if (!Cabin || LibraryFrames > 1600) { Fail(TEXT("car timeout")); return; }
+        auto Next = [this]()
+        {
+            UE_LOG(LogTemp,Display,TEXT("LibraryCheck carStep=%d Z=%.1f passenger=%d"),
+                LiftTest,GetActorLocation().Z,int32(bPassenger));
+            ++LiftTest;
+            ++LibraryStep;
+            LibraryFrames=0;
+        };
+        auto Reach = [this,&Walk,&Next](double East, double South)
+        {
+            const FVector D = FVector((600.-South)*100.,(East-400.)*100.,GetActorLocation().Z)-GetActorLocation();
+            if (D.Size2D()>15.)
+            {
+                Controller->SetControlRotation(FRotator(-4.,D.Rotation().Yaw,0.));
+                Walk=true;
+            }
+            else if (GetVelocity().Size2D() < 1. && GetCharacterMovement()->IsMovingOnGround()) Next();
+        };
+        const int32 Goal = LiftTest < 8 ? 1 : 5;
+        switch (LiftTest)
+        {
+            case 0: Reach(234.38,390.18); break;
+            case 1:
+                if (!NearLift() || LiftLevel!=2) { Fail(TEXT("landing")); return; }
+                Controller->SetControlRotation(FRotator(-3.,180.,0.));
+                Input=EKeys::E; Next(); break;
+            case 2:
+                if (LiftLevel==8 && LiftPhase==ELiftPhase::Idle && DoorOpen==1.)
+                { Shot(TEXT("CarDoor")); Next(); }
+                break;
+            case 3: case 8: Reach(234.38,392.97); break;
+            case 4: case 9:
+                if (!InCabin()) { Fail(TEXT("boarding")); return; }
+                if (LibraryFrames==2) Shot(TEXT("Cabin"));
+                if (LibraryFrames>=4) { Input=EKeys::E; Next(); }
+                break;
+            case 5: case 10:
+                if (!bLiftMenu) { Fail(TEXT("select floor")); return; }
+                if (LibraryFrames==2) Shot(TEXT("Controls"));
+                if (LibraryFrames>=5)
+                {
+                    Controller->SetControlRotation(FRotator(-3.,0.,0.));
+                    Input=FloorKeys()[Goal-1]; LiftSamples=0; Next();
+                }
+                break;
+            case 6: case 11:
+                if (LiftPhase==ELiftPhase::Moving)
+                {
+                    if (!bPassenger || DoorOpen>0. || FMath::Abs(GetActorLocation().Z-LiftZ-94.5)>1.)
+                    { Fail(TEXT("ride")); return; }
+                    if (++LiftSamples==20) Shot(TEXT("Riding"));
+                }
+                if (LiftPhase==ELiftPhase::Idle && LiftLevel==Goal)
+                {
+                    if (bPassenger || LiftSamples<20 || DoorOpen<1. || LibraryFloor()!=Goal)
+                    { Fail(TEXT("arrival")); return; }
+                    Shot(TEXT("Arrive")); Next();
+                }
+                break;
+            case 7: case 12: Reach(234.38,390.18); break;
+            default:
+                if (!NearLift() || InCabin() || LibraryFloor()!=5) { Fail(TEXT("exit")); return; }
+                UE_LOG(LogTemp,Display,TEXT("LibraryCheck passed route=%d shortcuts=8 rides=2"),Waypoints.Num());
+                FPlatformMisc::RequestExit(false);
+        }
         return;
     }
     if (LibraryFrames == 1) Input = EKeys::L;
@@ -543,6 +610,7 @@ void ACampusWalker::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* PC = Cast<APlayerController>(Controller);
     if (!PC || !Passport || !Route || Route->Stops.IsEmpty()) return;
+    TickLift(DeltaSeconds);
     if (!bPlaced)
     {
         bPlaced = true;
@@ -632,6 +700,34 @@ void ACampusWalker::Tick(float DeltaSeconds)
     auto Pressed = [PC,bCheck,TestKey](const FKey& Key) { return bCheck ? Key == TestKey : PC->WasInputKeyJustPressed(Key); };
     auto Held = [PC,bCheck,bCheckWalk](const FKey& Key) { return bCheck ? bCheckWalk && Key == EKeys::W : PC->IsInputKeyDown(Key); };
     if (Introduction) { Pose(DeltaSeconds); return; }
+    if (bPassenger)
+    {
+        // Keep head tracking and view selection live while moving. A normal
+        // transfer or jump here would detach the character in the shaft.
+        float X=0,Y=0;
+        PC->GetInputMouseDelta(X,Y);
+        FRotator R=PC->GetControlRotation().GetNormalized();
+        R.Yaw=FRotator::NormalizeAxis(R.Yaw+X*.17);
+        R.Pitch=FMath::Clamp(R.Pitch+Y*.17,-68.,72.);
+        PC->SetControlRotation(R);
+        if (Pressed(EKeys::V)) { bEyesOnly=!bEyesOnly; SetView(); }
+        Pose(DeltaSeconds);
+        return;
+    }
+    if (bLiftMenu)
+    {
+        if (!InCabin() || Pressed(EKeys::Escape) || Pressed(EKeys::E))
+            bLiftMenu = false;
+        else for (int32 I=0; I<int32(UE_ARRAY_COUNT(LibraryLevels)); ++I)
+            if (Pressed(FloorKeys()[I]))
+            {
+                bLiftMenu = false;
+                DispatchLift(I+1,true);
+                break;
+            }
+        Pose(DeltaSeconds);
+        return;
+    }
     const bool bInLibrary = LibraryFloor() != 0;
     if (bInLibrary && bRiding)
     {
@@ -654,7 +750,7 @@ void ACampusWalker::Tick(float DeltaSeconds)
             if (Pressed(FloorKeys()[I]))
             {
                 bLibraryMenu = false;
-                if (!UseLibraryLift(I+1)) NotifyPlayer(TEXT("该楼层电梯厅暂不可用"));
+                if (!LibraryShortcut(I+1)) NotifyPlayer(TEXT("该楼层电梯厅暂不可用"));
                 break;
             }
         Pose(DeltaSeconds);
@@ -819,6 +915,10 @@ void ACampusWalker::Tick(float DeltaSeconds)
         if (!Held(EKeys::SpaceBar)) StopJumping();
     }
     FindStops();
-    if (Pressed(EKeys::E)) Stamp();
+    if (Pressed(EKeys::E))
+    {
+        if (NearLift() || InCabin()) InteractLift();
+        else Stamp();
+    }
     Pose(DeltaSeconds);
 }

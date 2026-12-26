@@ -4,6 +4,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from base import *
 for folder in ['dist','data','model','qa']:(ROOT/folder).mkdir(exist_ok=True)
 from campus import gates,library,teaching
+from teaching07 import shangde,training
 from detail import bench, sail_lamp, banner_lamp, magnolia_lamp, road_sign
 from landmarks import south_gate, avenues
 from sport import build_sports
@@ -77,16 +78,8 @@ def yard(a):
   a.grove(x,y,18,12,4,('flower','willow'),5.4)
 def other(a):
  b=a.box;t=a.tube;bl=a.block
- a.group('s_lab','实验教学区',484,155,28,'教学','校园北侧的院落式楼群，内部有采光庭院和连廊。沙盘按屋顶关系还原主要体量。',[630,312,129,480,150,14])
- for x in [438,522]:
-  for y in [132,186]:bl(x,y,77,15,6,'brick',fh=3.94)
-  for j in [-1,1]:bl(x+j*29,159,16,39,6,'ivory',fh=3.94)
-  b(x,159,0,40,39,.09,'walk');b(x,159,.09,28,23,.1,'lawn')
-  for i in range(4):a.tree(x-12+i*8,159,6)
-  for i in range(7):
-   b(x-33+i*11,194,0,1,1.2,24.2,'ivory')
-  b(x,195,21.3,71,2.2,1.1,'pearl')
- b(480,159,3.9,20,12,5.3,'glass');b(480,159,9.2,21,12.3,.38,'rim')
+ a.group('s_lab','实训楼',484,155,28,'教学','北侧 A、B 两座外廊环抱采光庭院。南面入口连接一层实训区，木雕与陶瓷展陈参考学校公开课程，具体布置为推定。',[578,245,27,492,188,11])
+ training(a)
  a.group('s_admin','行政楼',274,486,24,'公共','广场西南侧的标志性行政办公楼群。东侧立面以巨型清水灰白三柱门架与红砖横窗带构成鲜明对比。',[382,438,36,288,484,11])
  # North wing: grey architectural frame wrapping 4 red-brick ribbon storeys + 5th-floor open pergola (ref 08)
  b(268,490,0,82,66,.12,'walk')
@@ -133,7 +126,15 @@ def other(a):
  b(599,296,0,8.2,17,19.8,'brick')
  b(602.5,296,.1,2.6,17.4,18.2,'tile')
  for f in range(4):
-  for dx in (-2.2,2.2):b(598.8,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
+  for dx in (-2.2,2.2):
+   b(594.86,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
+   b(614.83,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
+  for dx in (-2.35,2.35):
+   b(598.96+dx,304.58,2.2+f*3.9,1.218,.229,2.262,'glass')
+   b(598.96+dx,304.704,2.04+f*3.9,1.41,.261,.165,'tile')
+  if f<2:
+   for dx in (-1.9,-.961,.011,.973,1.921):
+    b(598.875+dx,304.578,17.6+.474*(f%2),.289,.204,.29,'dark')
  # Four signature white horizontal relief bands at the crown of the red-brick tower
  for k in range(4):
   b(607,298,20.3+k*.78,15.75,21.25,.34,'tile')
@@ -145,15 +146,12 @@ def other(a):
  t((605,305,23.6),(605,305,30.2),.065,'metal',6)
  a.text('尚\n德\n楼',607,308.62,13.8,1.48,'gold','S')
  b(613.5,304,.1,3.2,11.5,17.2,'dark')
- # Central 2-storey grey-stone glazed bridge link with rooftop pergola (ref 06)
- b(629,301,0,26,13.5,9.2,'tile')
- b(629,307.8,.9,22,.3,3.2,'dark')
- b(629,307.8,4.8,22,.3,3.1,'blueglass')
- for k in range(-4,5):b(629+k*2.5,307.9,.8,.38,.36,7.4,'tile')
+ # Enter through the two-storey bridge into the round lecture hall.
+ shangde(a)
+ b(629,307.8,4.8,22,.3,3.1,'jadeglass')
+ for k in range(-4,5):b(629+k*2.5,307.9,4.8,.38,.36,3.2,'tile')
  b(629,309.2,3.8,8.5,2.8,.28,'ivory')
  for k in range(-5,6):b(629+k*2.1,301,9.3,.24,11.5,.38,'metal')
- # Right (East) sweeping curved red-brick & blue-glass lecture auditorium with colonnade (ref 06)
- t((653,305,.1),(653,305,9.4),13.4,'blueglass',32)
  t((653,305,9.2),(653,305,12.2),13.9,'brick',32)
  t((653,305,12.2),(653,305,12.65),14.15,'tile',32)
  for i in range(11):
@@ -240,7 +238,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.6-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.7-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
 build()

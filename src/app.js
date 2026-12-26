@@ -19,6 +19,33 @@ const pois=JSON.parse($('poi').textContent), byId=Object.fromEntries(pois.map(p=
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,1,5000),clock={value:0},dark={value:0};
 let renderer,ctrl,site='s',night=false,anim=true,tags=true,plants=true,flight=null,tour=null,selected=null,manual=false,dirty=true,last=0,elapsed=0;
 let drawLibrary,lastLibraryTime=0;
+function campusFinish(m,id){
+ const name=m.name,shop=id==='s_shop',prev=m.onBeforeCompile,key=m.customProgramCacheKey();
+ const ceiling=/ceiling/i.test(name),tile=/shoptile|SJ_walk/.test(name),wood=/rgb(d8aa73|985f39)/i.test(name);
+ m.customProgramCacheKey=()=>key+'/room/'+[id,tile,ceiling,wood].join('/');
+ m.onBeforeCompile=function(sh,r){
+  prev.call(this,sh,r);
+  sh.vertexShader='varying vec3 wall07;\n'+sh.vertexShader.replace('#include <project_vertex>','wall07=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+  sh.fragmentShader='varying vec3 wall07;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  {
+    vec3 v=wall07;
+    float indoor=${shop?'step(507.7,v.z)*(1.-step(519.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?'step(-325.,v.z)*(1.-step(-292.,v.z))':'step(-420.,v.z)*(1.-step(-406.,v.z))'};
+    indoor*=1.-smoothstep(3.89,4.33,v.y);
+    vec2 q=mod(v.xz,4.)-2.;
+    float pool=.19*exp(-dot(q,q)*.65);
+    ${tile||ceiling?`
+       vec2 g=v.xz/${tile?'.84':'.6'};
+       vec2 edge=abs(fract(g+.5)-.5);
+       vec2 grout=smoothstep(vec2(.002),vec2(.008)+fwidth(g),edge);
+       diffuseColor.rgb*=mix(.68,1.,grout.x*grout.y);
+       diffuseColor.rgb*=.95+.045*fract(sin(dot(floor(g),vec2(63.71,28.14)))*21843.1);
+    `:''}
+    ${wood?'diffuseColor.rgb*=.96+.07*sin(v.x*183.+v.z*9.+v.y*147.+4.*sin(v.x*17.));':''}
+    float edgeShade=smoothstep(.17,.66,v.y);
+    totalEmissiveRadiance+=indoor*diffuseColor.rgb*vec3(1.,.946,.884)*(.28+.16*edgeShade+pool);
+  }`);
+ };
+}
 const sites={s:new T.Group(),n:new T.Group()},trees=[],pick=[],lamps=[],birds=new T.Group(),centres={s:new V(28,0,-21),n:new V(504,0,-1817)};
 const sun=new T.DirectionalLight(0xffedd0,2.15),hemi=new T.HemisphereLight(0xf6fbff,0xcbd4ca,1.54);
 scene.add(sites.s,sites.n,sun,sun.target,hemi,birds);
@@ -66,6 +93,22 @@ function loadMap(gltf){
   let ob=new T.Mesh(o.geometry,o.material);ob.applyMatrix4(o.matrixWorld);
   ob.castShadow=ob.receiveShadow=true;ob.userData.pid=id;
   if(id?.startsWith('s_lib')){
+   ob.material=ob.material.clone();
+   libraryFinish(ob.material,dark);
+   if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
+  }else if(id==='s_shop'&&ob.material.name==='SJ_shopglass'){
+   ob.material=ob.material.clone();ob.material.transparent=true;ob.material.opacity=.25;
+   ob.material.depthWrite=false;ob.material.roughness=.15;ob.castShadow=false;
+  }else if(id==='s_shop'||id==='s_east'||id==='s_learn'||id==='s_lab'||id==='s_study'){
+   ob.material=ob.material.clone();
+   if(/SJ_(libstrip|shoplight)$/.test(ob.material.name)){
+    ob.material.emissive.setHex(0xfff8e4);ob.material.emissiveIntensity=1.84;ob.castShadow=false;
+   }else{
+    surface(ob.material);decorate(ob.material,dark);
+    campusFinish(ob.material,id);
+   }
+  }else if(id==='s_southgate'&&
+     (/^SJ_lib/.test(ob.material.name)||/^SJ_rgb(d8aa73|985f39)$/i.test(ob.material.name))){
    ob.material=ob.material.clone();
    libraryFinish(ob.material,dark);
    if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
@@ -330,7 +373,16 @@ async function start(){
  if(capture)window.walk=game.probe;
  if(!new URLSearchParams(location.search).has('map'))game.enter();
  draw();
- $('load').hidden=true;window.sjReady=true;
+ const loader=$('load');
+ if(capture){loader.hidden=true}
+ else{
+  loader.style.setProperty('--pct','100');
+  if($('loadPct'))$('loadPct').textContent='100%';
+  loader.classList.add('closing');
+  loader.setAttribute('aria-hidden','true');
+  setTimeout(()=>{loader.hidden=true},400);
+ }
+ window.sjReady=true;
  if(capture)window.atlas={
   freeze(v=true){manual=v;dirty=true;draw()},
   setNight(n){day(n);draw()},setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
@@ -342,4 +394,8 @@ async function start(){
    manual=true;window.duoFrame=duo({scene,renderer,cam,sun,canvas,clock,fly});
  }else requestAnimationFrame(loop);
 }
-start().catch(e=>{console.error(e);$('load').textContent='暂时无法载入校园。请检查网络或 WebGL 2 支持，然后刷新页面。'});
+start().catch(e=>{
+ console.error(e);
+ const msg='暂时无法载入校园。请检查网络或 WebGL 2 支持，然后刷新页面。',st=$('loadState');
+ if(st){st.textContent=msg;$('load').classList.add('load-error')}else $('load').textContent=msg;
+});

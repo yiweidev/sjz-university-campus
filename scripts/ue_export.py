@@ -1,6 +1,6 @@
-"""Export the dual-campus Blender scene to UE5's CampusWalk SCV2 stream.
+"""Export the dual-campus Blender scene to UE5's CampusWalk SCV3 stream.
 
-blender -b dist/石院漫游-0.5-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
+blender -b dist/石院漫游-0.7-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
 No add-ons or external mesh files required. Only the map binary and its audit
 report are written. The source scene is never saved. Units in the stream are cm.
@@ -13,6 +13,7 @@ from pathlib import Path
 from mathutils import Vector
 from mathutils.geometry import closest_point_on_tri
 import struct
+import zlib
 
 import bpy
 import numpy as np
@@ -60,9 +61,8 @@ def points_in_world(ob, coords):
 
 def architecture(ob):
     mesh = ob.data
-    # The east doorway is already above the old courtyard-only physics cutoff.
-    # Keep every library floor and stair return in the same collision space.
-    library = str(ob.get('pid', '')).startswith('s_lib')
+    # Walkable interiors keep upper walls, landings, floors and furniture.
+    interior = str(ob.get('pid', '')).startswith(('s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate'))
     ids = triangles(mesh)
     pos = points_in_world(ob, collect(mesh.vertices, 'co', 3))
     tri = pos[ids]
@@ -75,14 +75,14 @@ def architecture(ob):
         if not len(group):
             continue
         rgb = pack_color(m)
-        if '_type' in ob.name or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip'):
+        if '_type' in ob.name or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip','SJ_shoplight'):
             parts[0, rgb].append(group)
             continue
         spans = np.ptp(group, axis=1)
         lo = group[:, :, 2].min(axis=1)
         hi = group[:, :, 2].max(axis=1)
         decor = spans.max(axis=1) < 16.
-        if not library:
+        if not interior:
             decor |= lo > 450.
         # Ground base plates and surface markings under 3 cm thick.
         decor |= ((hi <= 0) & (lo < -800))
@@ -205,7 +205,7 @@ def indexed(pts, smooth_normals=None):
 def write(path):
     count = 0
     with path.open('wb') as stream:
-        stream.write(struct.pack('<4sI', b'SCV2', 0))
+        stream.write(struct.pack('<4sI', b'SCV3', 0))
         for flags, color in sorted(set(parts) | set(smooth)):
             batches = []
             if (flags, color) in parts:
@@ -222,9 +222,11 @@ def write(path):
                 more, seq = batches[1]
                 index = np.concatenate((index, seq + len(points)))
                 points = np.concatenate((points, more))
-            stream.write(struct.pack('<4I', flags, color, len(points), len(index)))
-            stream.write(points.tobytes())
-            stream.write(index.tobytes())
+            # One compressed stream per section keeps the loader's scratch
+            # allocation bounded without discarding faces, colours or normals.
+            packed = zlib.compress(points.tobytes()+index.tobytes(), level=4)
+            stream.write(struct.pack('<5I', flags, color, len(points), len(index), len(packed)))
+            stream.write(packed)
             count += 1
         stream.seek(4)
         stream.write(struct.pack('<I', count))
@@ -329,7 +331,7 @@ def test_library(tri):
 
     # Restrict the expensive capsule probes to the two intersecting corridors.
     low, high = tri.min(axis=1), tri.max(axis=1)
-    nearby = np.all((high[:, :2] > cm(226, 384)) & (low[:, :2] < cm(308, 372)), axis=1)
+    nearby = np.all((high[:, :2] > cm(226, 395)) & (low[:, :2] < cm(308, 372)), axis=1)
     tri, low, high = tri[nearby], low[nearby], high[nearby]
 
     def route(name, points, initial, expected, risers):
@@ -361,12 +363,24 @@ def test_library(tri):
     for i, (floor, top) in enumerate(zip(heights, heights[1:]), 1):
         path = [(239,373.4), (227.9,373.4), (227.9,376.2), (239,376.2), (239,373.4)]
         reports.append(route(f'{i}F to {i+1}F', path, floor, top, 32 if i == 1 else 28))
+    # The cabin and door pairs are runtime meshes. Static solids must leave
+    # room for every car position, and for the entire passenger at each door.
+    for x in (233.37, 234.38, 235.39):
+        for y in (392.,392.95,394.):
+            levels = floors_at(tri, *cm(x,y))
+            assert not np.any((levels>20)&(levels<3500)), ('blocked lift well',x,y,levels)
+    for i, floor in enumerate(heights,1):
+        mask = (np.all((high[:,:2] > cm(233.55,392.23)) & (low[:,:2] < cm(235.21,391.25)),axis=1) &
+                (low[:,2] < floor+218) & (high[:,2] > floor+12))
+        assert not np.any(mask), ('blocked lift entrance',i,tri[mask][:3])
+        reports.append(route(f'{i}F lift approach',[(236.45,389.3),(236.45,390.18),(234.38,390.18),
+                                                   (234.38,391.43)],floor,floor,0))
     return dict(floors_cm=heights, sample_interval_cm=20, capsule_radius_cm=36,
                 capsule_height_cm=184, routes=reports)
 
 
 def test_landmarks(tri):
-    # Probe actual corners from scripts/landmarks.py after SCV2 decoding.
+    # Probe actual corners from scripts/landmarks.py after SCV3 decoding.
     xyz = tri.reshape(-1, 3)
     corners = {'south_gate_west': [-50576, 336.5, 453],
                'south_gate_east': [-50576, 1556.5, 453],
@@ -386,20 +400,22 @@ def test_landmarks(tri):
 def verify(path):
     raw = path.read_bytes()
     magic, sections = struct.unpack_from('<4sI', raw)
-    assert magic == b'SCV2' and 0 < sections <= 20000
+    assert magic == b'SCV3' and 0 < sections <= 20000
+    assert len(raw) < 100*1024*1024
     count_v, count_t = 0, 0
     off = 8
     collider = []
     types = Counter()
     for _ in range(sections):
-        flags, color, nv, ni = struct.unpack_from('<4I', raw, off)
-        off += 16
+        flags, color, nv, ni, packed = struct.unpack_from('<5I', raw, off)
+        off += 20
         assert flags in (0, 1, 3) and color < (1 << 24)
         assert 3 <= nv <= 8000000 and 3 <= ni <= 24000000 and ni % 3 == 0
-        v = np.frombuffer(raw, '<f4', 6 * nv, off).reshape(nv, 6)
-        off += 24 * nv
-        i = np.frombuffer(raw, '<u4', ni, off).reshape(-1, 3)
-        off += 4 * ni
+        chunk = zlib.decompress(raw[off:off+packed])
+        assert len(chunk) == nv*24+ni*4
+        off += packed
+        v = np.frombuffer(chunk, '<f4', 6 * nv).reshape(nv, 6)
+        i = np.frombuffer(chunk, '<u4', ni, 24*nv).reshape(-1, 3)
         assert np.all(np.isfinite(v)) and i.max() < nv
         assert np.allclose(np.linalg.norm(v[:, 3:], axis=1), 1., atol=.00002)
         t = v[i, :3]
@@ -422,7 +438,7 @@ def verify(path):
                 basis='cm X north, Y east, Z up', sections=sections,
                 vertices=count_v, triangles=count_t, collision_triangles=len(col),
                 triangles_by_flags=types, trees_by_species=trees, source=source,
-                checks='SCV2 structure, indices, face orientation, normals, spawn/marker ground probes, spawn capsule axis sampled every 4 cm and 20 cm approach samples to 7 m',
+                checks='SCV3 zlib sections, indices, face orientation, normals, spawn/marker ground probes, spawn capsule axis sampled every 4 cm and 20 cm approach samples to 7 m',
                 stops=test_stops(col), landmarks=test_landmarks(col),
                 library=test_library(col), runtime_tested=False)
 
@@ -444,7 +460,7 @@ def main():
     finally:
         pending.unlink(missing_ok=True)
     REPORT.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print('SCV2', result['sections'], result['bytes'], result['triangles'],
+    print('SCV3', result['sections'], result['bytes'], result['triangles'],
           'triangles', len(result['stops']), 'stops', flush=True)
 
 

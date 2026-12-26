@@ -232,7 +232,7 @@ export function floorGuide({pos,travel,pause}){
  <button class="dark" id="libGuide" hidden aria-haspopup="dialog"></button>
  <dialog id="libMenu" aria-label="图书馆楼层导览">
  <div class="libHead"><div><small>SHIJIAZHUANG UNIVERSITY LIBRARY</small><h2>馆内导览</h2></div><button id="libClose" aria-label="关闭导览">×</button></div>
- <p>选一层直达电梯前厅，也可从中庭北侧走楼梯。二层东门通向广场。</p>
+ <p>想坐电梯？选当前楼层前往梯厅，按 E 呼梯。下方各层也可快速传送。</p>
  <section id="floorList"></section>
  <button id="libExit">回到图书馆外阶前</button>
  </dialog>`);
@@ -253,12 +253,12 @@ export function floorGuide({pos,travel,pause}){
   toggle(){if(menu.open)menu.close();else if(!trigger.hidden)trigger.click()},
   update(active){
    const inside=active&&insideLibrary(pos);
-   const show=active&&(inside||nearDoor(pos,5.5));
+   const show=active&&(inside||nearDoor(pos,5.5)||atLibrarySteps(pos)||(Math.abs(pos.z+217)<12&&pos.x>=-106&&pos.x<-86));
    trigger.hidden=!show;if(!show)return;
    const level=inside?currentFloor(pos.y):1;
    if(trigger.dataset.level!==String(level)){
     trigger.dataset.level=String(level);
-    trigger.innerHTML='<b>'+(level+1)+'F</b> 馆内导览 <kbd>L</kbd>';
+    trigger.innerHTML='<b>'+(level+1)+'F</b> 电梯与导览 <kbd>L</kbd>';
     buttons.forEach((el,i)=>el.setAttribute('aria-current',String(i===level)));
    }
   }

@@ -3,6 +3,7 @@ from pathlib import Path
 import array
 import json
 import struct
+import zlib
 import sys
 import csv
 import math
@@ -42,8 +43,8 @@ assert 'ACampusHUD::DrawHUD()' in impl
 print('Project', game['EngineAssociation'], 'verified config, inputs, gameplay methods and',len(rows),'stops')
 
 
-def library_probes():
-    """Independent SCV2 checks, without requiring Blender or a local audit JSON."""
+def library_probes(with_lift):
+    """Independent SCV2/3 checks, without requiring Blender or a local audit JSON."""
     points = []
     def probe(east, south, top_cm):
         # Group by height, keeping 1 cm tolerance in the actual intersection.
@@ -62,6 +63,10 @@ def library_probes():
     for z in levels:
         probe(237.2, 373.4, z)
         probe(237.2, 376.2, z)
+        if with_lift:
+            probe(234.38,390.18,z)
+            probe(234.38,391.38,z)
+            probe(236.45,389.3,z)
     for i, (start, end) in enumerate(zip(levels, levels[1:])):
         count = 16 if i == 0 else 14
         rise = (end - start) / (2*count)
@@ -73,7 +78,7 @@ def library_probes():
     return sorted(points)
 
 
-def library_surfaces(samples, faces, probes, matched):
+def library_surfaces(samples, faces, probes, matched, with_lift):
     # UE's procedural mesh uses clockwise winding. Test only the horizontal
     # walkable triangles in the decoded collision sections, never visual trim.
     for i in range(0, len(faces), 3):
@@ -93,6 +98,12 @@ def library_surfaces(samples, faces, probes, matched):
         det = dx1*dy2-dx2*dy1
         if det >= -1.e-5:
             continue
+        if with_lift and 23 < z0 < 3500:
+            # The elevator traverses a genuine opening. No old floor slab
+            # or shelf top may cut the vertical centreline in the new model.
+            dx,dy = 20705.-x0, -16562.-y0
+            u,v = (dx*dy2-dy*dx2)/det,(dy*dx1-dx*dy1)/det
+            assert u < -1.e-5 or v < -1.e-5 or u+v > 1.00001, ('lift blocked',z0)
         for p in range(bisect_left(probes, (z0-1.,)), bisect_right(probes, (z0+1., math.inf))):
             if p in matched:
                 continue
@@ -106,10 +117,10 @@ def library_surfaces(samples, faces, probes, matched):
 def unpack(path, avatar):
     vertices = indices = 0
     found = set()
-    probes, matched = ([], set()) if avatar else (library_probes(), set())
     with path.open('rb') as f:
         magic, count = struct.unpack('<4sI', f.read(8))
-        assert magic in ((b'AV02', b'AV03') if avatar else (b'SCV2',))
+        assert magic in ((b'AV02', b'AV03') if avatar else (b'SCV2', b'SCV3'))
+        probes, matched = ([], set()) if avatar else (library_probes(magic==b'SCV3'), set())
         uv = magic == b'AV03'
         sizes = []
         if uv:
@@ -125,15 +136,26 @@ def unpack(path, avatar):
             assert not ni % 3
             samples = array.array('f')
             sizes.append(nv)
-            samples.fromfile(f, nv*(8 if uv else 6))
+            if magic == b'SCV3':
+                nbytes, = struct.unpack('<I', f.read(4))
+                assert 0 < nbytes <= path.stat().st_size - f.tell()
+                decoder = zlib.decompressobj()
+                raw = decoder.decompress(f.read(nbytes),nv*24+ni*4+1)
+                assert len(raw) == nv*24+ni*4 and decoder.eof and not decoder.unused_data
+                samples.frombytes(raw[:nv*24])
+            else:
+                samples.fromfile(f, nv*(8 if uv else 6))
             if sys.byteorder!='little': samples.byteswap()
             assert all(map(math.isfinite, samples))
             faces = array.array('I')
-            faces.fromfile(f, ni)
+            if magic == b'SCV3':
+                faces.frombytes(raw[nv*24:])
+            else:
+                faces.fromfile(f, ni)
             if sys.byteorder!='little': faces.byteswap()
             assert max(faces) < nv
             if not avatar and key & 1:
-                library_surfaces(samples, faces, probes, matched)
+                library_surfaces(samples, faces, probes, matched, magic==b'SCV3')
             vertices += nv
             indices += ni
         assert not f.read(1)

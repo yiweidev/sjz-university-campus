@@ -25,27 +25,35 @@ body.explore:has(#journeys:not([hidden])) .credit,body.explore:has(.photo) .cred
 @media(max-width:680px){#walkUI #meet{font-size:11px;min-height:30px;padding:4px 11px;top:58px}body.explore .credit{top:95px!important;font-size:10px!important;max-width:43vw!important}#lobby{padding:16px}#lobby .choose button{padding:10px;font-size:12px}}
 
 #walkUI dialog{pointer-events:auto;user-select:text;touch-action:pan-y}
-#arrival,#warp{width:min(440px,94vw);border:none;border-radius:24px;padding:26px 30px;color:#123d37;background:#fffef8;box-shadow:0 25px 96px #042c3590;max-height:95dvh;overflow:auto}
-#arrival::backdrop,#warp::backdrop{background:#071f2659;backdrop-filter:blur(4px)}
+@keyframes arrivalRise{0%{opacity:.04;transform:translateY(16px) scale(.975)}30%{opacity:.08;transform:translateY(12px) scale(.982)}100%{opacity:1;transform:none}}
+#arrival,#warp{width:min(440px,94vw);border:none;border-radius:24px;padding:26px 30px;color:#143a34;background:#fffef8;box-shadow:0 25px 96px #042c3590;max-height:95dvh;overflow:auto}
+#arrival{background:radial-gradient(circle at 50% 0%,#fffef9 0%,#f6efe1 100%);box-shadow:0 26px 90px rgba(7,30,28,.44),inset 0 0 0 1px rgba(168,133,80,.38),inset 0 0 0 6px #fbf7ee,inset 0 0 0 7px rgba(168,133,80,.22)}
+#arrival[open]{animation:arrivalRise .38s cubic-bezier(.22,1,.36,1) both}
+#arrival::backdrop,#warp::backdrop{background:rgba(7,31,34,.36);backdrop-filter:blur(4px)}
 #arrival .airline,#arrival .lens,#warp .whead,#warp .campusTabs{display:flex;align-items:center;justify-content:space-between;gap:7px}
-#arrival .airline{font:700 10px Arial;letter-spacing:1.7px;color:#326f62}
-#arrival .welcomeHead{display:flex;align-items:center;gap:15px;margin:13px 0 3px}
+#arrival .airline{font:700 10px/1.3 Arial,sans-serif;letter-spacing:1.6px;color:#7a6243;padding-bottom:9px;border-bottom:1px solid rgba(168,133,80,.22)}
+#arrival .airline .motto-tag{font:600 11px/1.3 KaiTi,STKaiti,"Noto Serif SC",serif;letter-spacing:2px;color:#0f6153}
+#arrival .welcomeHead{display:flex;align-items:center;gap:15px;margin:14px 0 4px}
 #arrival .welcomeCopy{min-width:0;flex:1}
-#arrival .arrival-emblem{width:64px;height:64px;box-shadow:0 6px 18px #10352e22,0 0 0 2.5px #fff}
-#arrival h1{font-size:33px;letter-spacing:1px;margin:15px 0 4px}
-#arrival .welcomeHead h1{margin:0 0 3px}
-#arrival p,#warp p{font-size:13px;color:#516962;line-height:1.65;margin:0}
-#arrival .students{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0}
-#arrival button[data-student]{display:block;position:relative;overflow:hidden;padding:0;background:#edf2ef;border:2px solid transparent;border-radius:16px}
-#arrival button[aria-pressed=true]{border-color:#086554;color:white;background:#086554}
+#arrival .arrival-emblem{width:60px;height:60px;box-shadow:0 6px 18px rgba(16,53,46,.14),0 0 0 2px #fffdf8,0 0 0 3px rgba(176,140,86,.32)}
+#arrival h1{font:700 32px/1.2 KaiTi,STKaiti,"Noto Serif SC",serif;letter-spacing:2px;margin:15px 0 4px;color:#123831}
+#arrival .welcomeHead h1{margin:0 0 4px}
+#arrival p,#warp p{font-size:13px;color:#546c64;line-height:1.65;margin:0}
+#arrival .students{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+#arrival button[data-student]{display:block;position:relative;overflow:hidden;padding:0;background:#eee8da;border:1.5px solid rgba(176,143,94,.34);border-radius:16px;color:#224740;transition:transform .2s,border-color .2s,box-shadow .2s}
+#arrival button[aria-pressed=true]{border-color:#c89f62;color:#fffdf6;background:linear-gradient(135deg,#0c5c4f,#146f60);box-shadow:0 8px 20px rgba(12,78,66,.22)}
+#arrival button[aria-pressed=true] b{color:#ffd89b}
 #arrival button[data-student] img{width:100%;height:clamp(88px,21dvh,192px);object-fit:cover;object-position:center 46%;display:block;clip-path:inset(0);transform:scale(1.12)}
 #arrival button[data-student] span{position:relative;display:flex;padding:10px 14px;font-weight:700;background:inherit;justify-content:space-between}
 #arrival button[aria-pressed=false] b{visibility:hidden}
 #arrival label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
-#arrival small,#arrival .lens span{font-size:12px;color:#647b75;font-weight:400}
-#nickname{display:block;width:100%;font-size:16px;user-select:text;pointer-events:auto;background:#f0f4ef;padding:11px 14px;border:1px solid #d1dfd6;border-radius:10px;margin:7px 0 10px}
-#nickname:focus,#walkUI button:focus-visible{outline:2px solid #e99b5d}
-#arrival #beginTrip{width:100%;padding:14px 22px;justify-content:space-between;font-weight:700;background:#ff994e;color:#1d342a;font-size:16px;margin-top:18px;border-radius:13px}
+#arrival small,#arrival .lens span{font-size:12px;color:#687b73;font-weight:400}
+#nickname{display:block;width:100%;font-size:16px;user-select:text;pointer-events:auto;background:#fffdf9;padding:11px 14px;border:1px solid #d5c7af;border-radius:10px;margin:7px 0 10px;transition:border-color .2s,box-shadow .2s}
+#nickname:focus{outline:none;border-color:#0f6254;box-shadow:0 0 0 3px rgba(15,98,84,.14)}
+#walkUI button:focus-visible{outline:2px solid #d99352}
+#arrival #beginTrip{width:100%;padding:14px 22px;justify-content:space-between;font-weight:700;background:linear-gradient(135deg,#0d5c4f 0%,#157263 58%,#1c806f 100%);color:#fffaf0;font-size:16px;letter-spacing:1px;margin-top:18px;border-radius:13px;box-shadow:0 8px 22px rgba(13,86,74,.25),inset 0 0 0 1px rgba(235,201,145,.38)}
+#arrival #beginTrip span{color:#ffd89a}
+#arrival #beginTrip:hover{background:linear-gradient(135deg,#116b5c 0%,#198271 60%,#22917e 100%)}
 #eyes{accent-color:#14665b;width:17px;height:17px}
 #walkUI #travelTools{display:flex;align-items:center;position:absolute;right:var(--gutter);top:calc(var(--gutter) + 105px);padding:4px;gap:0}
 #walkUI #travelTools button{font-size:12px;padding:4px 9px;min-height:32px}

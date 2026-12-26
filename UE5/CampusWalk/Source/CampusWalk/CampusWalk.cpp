@@ -12,6 +12,7 @@
 #include "HAL/FileManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Compression.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "ProceduralMeshComponent.h"
@@ -252,7 +253,7 @@ void ACampusGameMode::StartPlay()
     Campus = GetWorld()->SpawnActor<ACampusScene>();
     if (!Campus || !Campus->ReadGeometry())
     {
-        Problem = TEXT("Cannot load Content/CampusData/campus.bin (SCV2)");
+        Problem = TEXT("Cannot load Content/CampusData/campus.bin (SCV2/3)");
     }
     TArray<FString> Lines;
     FFileHelper::LoadFileToStringArray(Lines, *DataPath(TEXT("stops.csv")));
@@ -337,22 +338,42 @@ bool ACampusScene::ReadGeometry()
     if (!Stream || Stream->TotalSize() < 8) return false;
     uint32 Magic = 0, Count = 0;
     *Stream << Magic << Count;
-    if (Magic != 0x32564353u || Count == 0 || Count > 20000) return false;
-    // SCV2 is little-endian. No per-vertex calls through the file system.
+    const bool bCompressed = Magic == 0x33564353u;
+    bLiftShaft = bCompressed;
+    if ((!bCompressed && Magic != 0x32564353u) || Count == 0 || Count > 20000) return false;
+    // SCV3 retains SCV2's little-endian payloads, with a zlib block per
+    // material. Decompress only the current section, even on a full campus.
     for (uint32 Index = 0; Index < Count; ++Index)
     {
         uint32 Flags = 0, Color = 0, NV = 0, NI = 0;
         *Stream << Flags << Color << NV << NI;
         const int64 Bytes = int64(NV) * 24 + int64(NI) * 4;
         if (Stream->IsError() || Flags > 3 || NV < 3 || NV > 8000000 || NI < 3 ||
-            NI > 24000000 || NI % 3 != 0 || Bytes > Stream->TotalSize() - Stream->Tell())
+            NI > 24000000 || NI % 3 != 0)
             return false;
+        uint32 Stored = uint32(Bytes);
+        if (bCompressed) *Stream << Stored;
+        if (Stream->IsError() || !Stored || Stored > 288000000u || Stored > Stream->TotalSize()-Stream->Tell()) return false;
         TArray<FPackedPoint> Packed;
         TArray<int32> Faces;
         Packed.SetNumUninitialized(NV);
         Faces.SetNumUninitialized(NI);
-        Stream->Serialize(Packed.GetData(), int64(NV) * 24);
-        Stream->Serialize(Faces.GetData(), int64(NI) * 4);
+        if (bCompressed)
+        {
+            TArray<uint8> Block, Raw;
+            Block.SetNumUninitialized(Stored);
+            Raw.SetNumUninitialized(int32(Bytes));
+            Stream->Serialize(Block.GetData(), Stored);
+            if (Stream->IsError() || !FCompression::UncompressMemory(NAME_Zlib, Raw.GetData(), Bytes,
+                Block.GetData(), Stored)) return false;
+            FMemory::Memcpy(Packed.GetData(), Raw.GetData(), int64(NV)*24);
+            FMemory::Memcpy(Faces.GetData(), Raw.GetData()+int64(NV)*24, int64(NI)*4);
+        }
+        else
+        {
+            Stream->Serialize(Packed.GetData(), int64(NV) * 24);
+            Stream->Serialize(Faces.GetData(), int64(NI) * 4);
+        }
         if (Stream->IsError()) return false;
         for (int32 I : Faces) if (uint32(I) >= NV) return false;
         TArray<FVector> Positions, Normals;
@@ -390,6 +411,7 @@ bool ACampusScene::ReadGeometry()
             if (Diffuser && (Color == 0xfff5dc || Color == 0xf9f6eb))
             {
                 Surface = CeilingMaterial(this,Diffuser,Color == 0xfff5dc);
+                if (Color == 0xfff5dc) LampMaterial = Surface;
                 UV.Reserve(NV);
                 for (const FVector& P : Positions)
                     UV.Emplace(P.X/700.+.5,(P.Y+18350.)/700.+.5);

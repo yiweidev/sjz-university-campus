@@ -1,6 +1,7 @@
 from base import *
 from detail import pennant, portal, rock_monument
 from library import build_library
+from teaching07 import lecture_pair
 
 def gates(a):
  b=a.box;t=a.tube
@@ -45,7 +46,7 @@ def teaching(a,sgn):
  y0=451 if sgn==1 else 304
  def y(d):return y0+sgn*d
  name='尚学楼' if sgn==1 else '尚知楼'
- a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。红砖端墙、弧形玻璃门厅和圆形采光口，是这一组建筑最醒目的特征。',[572,y(-85),32,488,y(12),12])
+ a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。红砖端墙、弧形玻璃门厅和圆形格栅天窗面向中央广场。一层玻璃门厅通往多媒体教室，室内为推定布置。',[572,y(-85),32,488,y(12),12])
  b=a.box;t=a.tube
  b(478,y(43),0,164,106,.13,'walk')
  a.block(478,y(74),149,17.7,5,'brick',fh=3.92,z=.13)
@@ -54,7 +55,7 @@ def teaching(a,sgn):
   b(sx,y(43),.13,36,32,.1,'lawn')
   for i in range(6):a.tree(sx+R.uniform(-13,13),y(R.uniform(31,55)),R.uniform(5,9))
   a.stripe((sx-18,y(42)),(sx+18,y(42)),2,.23,.03,'walk')
- a.block(474,y(17),131,16,5,'#c8c2b8',fh=3.85,z=.13)
+ lecture_pair(a,sgn,y0,name)
  # West end brick pavilion & East iconic red-brick corner pavilion (refs 01 & 14)
  b(416,y(9),.13,16.2,17,20.5,'brick');b(416,y(9),20.63,16.55,17.3,.31,'pearl')
  for dx in (-5.74,3.65):b(416+dx,y(.38),1.42,1.9,.38,18.41,'blueglass')
@@ -62,12 +63,12 @@ def teaching(a,sgn):
  b(540.4,y(8.8),.13,17.2,17.6,20.8,'brick');b(540.4,y(8.8),20.93,17.6,18.0,.36,'tile')
  for zb in (4.15,7.95):b(540.4,y(8.8),zb,17.44,17.84,.28,'tile')
  # Projecting corner blue-glass bay tower + inner vertical blue window strip on plaza face
- b(545.8,y(-.2),.65,3.2,2.6,19.3,'blueglass');b(545.8,y(-.2),19.95,3.45,2.85,.28,'tile')
+ b(535.5,y(-.2),.65,3.2,2.6,19.3,'blueglass');b(535.5,y(-.2),19.95,3.45,2.85,.28,'tile')
  for zf in (4.15,7.95,11.75,15.55):
-  b(545.8,y(-1.52),zf,3.3,.18,.16,'tile')
-  b(547.42,y(-.2),zf,.18,2.7,.16,'tile')
- b(534.6,y(-.05),4.2,2.3,.42,15.4,'blueglass')
- for zf in (7.95,11.75,15.55):b(534.6,y(-.25),zf,2.36,.16,.14,'tile')
+  b(535.5,y(-1.52),zf,3.3,.18,.16,'tile')
+  b(537.12,y(-.2),zf,.18,2.7,.16,'tile')
+ b(545.5,y(-.05),4.2,2.3,.42,15.4,'blueglass')
+ for zf in (7.95,11.75,15.55):b(545.5,y(-.25),zf,2.36,.16,.14,'tile')
  # East side blue window strip
  b(549.02,y(5.4),4.2,.38,2.6,15.4,'blueglass')
  a.text('\n'.join(name),540.2,y(-.12),13.6,1.62,'gold','N' if sgn==1 else 'S')
@@ -83,8 +84,8 @@ def teaching(a,sgn):
  b(461.5,y(-.75),7.2,4.9,.42,3.6,'dark')
  # Curved glazed rotunda atrium with red-brick side wrap & perforated clerestory cornice (refs 01, 14)
  x=512
- t((x,y(7),.13),(x,y(7),13.2),10.25,'blueglass',48)
- for k in (0,4.2,8.4,12.4):t((x,y(7),.16+k),(x,y(7),.46+k),10.42,'metal',48)
+ t((x,y(7),3.96),(x,y(7),13.2),10.25,'blueglass',48)
+ for k in (3.80,8.4,12.4):t((x,y(7),.16+k),(x,y(7),.46+k),10.42,'metal',48)
  t((x,y(7),13.15),(x,y(7),14.85),10.78,'tile',48)
  t((x,y(7),14.85),(x,y(7),15.12),10.95,'slate',48)
  for i in range(-10,11):
@@ -100,11 +101,12 @@ def teaching(a,sgn):
   a.poly([p1,p2,p3,p4],13.73,.28,'tile')
  for i in range(-9,10):
   ang=i*pi/18;xx=x+10.29*sin(ang);yy=y(7-10.29*cos(ang))
-  t((xx,yy,.18),(xx,yy,13.15),.091,'metal')
- # Tie the tangent doorway into the curved glazed atrium.
- b(512,y(-2.93),.13,3.42,1.02,3.247,'pane')
- def atrium(u,v,z,w,d,h,mat):b(512+u,y(-3.44-v),.13+z,w,d,h,mat)
- portal(atrium,3.172,3.042)
+  t((xx,yy,3.96),(xx,yy,13.15),.091,'metal')
+ # The central pair of leaves is open below the glazing.
+ for zz in (5.66,9.84):
+  for i in range(-8,8):
+   a1=i*pi/18;a2=(i+1)*pi/18
+   a.stripe((x+10.331*sin(a1),y(7-10.331*cos(a1))),(x+10.331*sin(a2),y(7-10.331*cos(a2))),.082,zz,.069,'metal')
  # Diagonal wedge cantilevered great roof (widest at East red-brick end, tapering West: aerial + refs 01, 14)
  def lo(px):return -3.2 - 12.6*((px-400)/154.0)**1.12
  for xc in (410,430,450,470,493,531,549):

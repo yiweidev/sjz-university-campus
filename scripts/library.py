@@ -231,6 +231,13 @@ def storey(a,level):
     a.group('s_lib_F'+str(level),str(level)+'F · '+TITLES[level-1])
     # A single double-return stair opening through seven slabs, plus the atrium.
     def deck(w,e,n,s):
+        # Keep the well open on all elevated storeys, including the underside.
+        if level>1 and w<233.08 and e>235.68 and n<391.55 and s>394.35:
+            deck(w,e,n,391.55)
+            deck(w,233.08,391.55,394.35)
+            deck(235.68,e,391.55,394.35)
+            deck(w,e,394.35,s)
+            return
         slab(a,w,e,n,s,z,.21 if level>1 else .06,'libceramic')
         if level>1:slab(a,w,e,n,s,z-.211,.034,'libceiling')
     if level==1:
@@ -270,17 +277,24 @@ def storey(a,level):
             b(u,y,h-.73,5,.12,.04,'libstrip')
         b(243,y,h-1.32,5.2,.143,.58,'libink')
         a.text(TITLES[level-1],243,y-j*.100,h-1.039,.433,'libwall','N' if j==1 else 'S')
-    # Paired lift doors on the south side of the central landing.
-    b(233,393.2,z,10.28,3.25,h-z-.24,'libwall')
-    for x in (230.45,234.38):
-        b(x,391.524,z,2.78,.133,3.22,'libgrey')
-        for side in (-1,1):
-            b(x+.574*side,391.431,z,1.13,.067,2.67,'metal')
-            b(x+1.249*side,391.382,z,.113,.175,2.89,'libbronze')
-        b(x,391.40,z+2.93,.83,.092,.32,'libink')
-        a.text(str(level),x,391.328,z+3.09,.31,'lamp','N')
-    b(232.37,391.45,z+1.16,.204,.166,.47,'libgrey')
-    for k in (1.29,1.52):b(232.37,391.344,z+k,.118,.046,.079,'libstrip')
+    # Lift shaft, clear opening 2.20 x 2.66 m on the north side. Web and
+    # UE attach the door leaves and moving car at runtime.
+    b(230.47,393.2,z,5.22,3.25,h-z-.245,'libwall')
+    b(236.91,393.2,z,2.46,3.25,h-z-.245,'libwall')
+    b(234.38,394.58,z,2.60,.46,h-z-.245,'libgrey')
+    for side in (-1,1):
+        b(234.38+side*1.20,391.635,z,.20,.235,2.66,'libgrey')
+        b(234.38+side*1.215,391.46,z,.197,.16,2.88,'libbronze')
+        b(234.38+side*1.19,391.365,z+.11,.022,.043,2.55,'libstrip')
+    b(234.38,391.71,z+2.66,2.60,.32,h-z-2.905,'libwall')
+    b(234.38,391.46,z+2.67,2.63,.16,.21,'libbronze')
+    b(234.38,391.52,z-.026,2.19,.094,.034,'metal')
+    b(230.38,391.50,z+.12,3.98,.182,3.16,'libink')
+    a.text(str(level)+'F',230.38,391.376,z+2.37,.76,'libwall','N')
+    a.text('乘客电梯  →',230.38,391.376,z+1.54,.405,'libwall','N')
+    a.text('L I F T',230.38,391.376,z+.98,.259,'gold','N')
+    b(232.84,391.45,z+.97,.264,.166,.74,'libgrey')
+    for k in (1.14,1.43):b(232.84,391.344,z+k,.118,.046,.079,'libstrip')
     b(237.22,391.444,z,1.41,.31,3.54,'libink')
     a.text(str(level)+'F',237.22,391.258,z+2.18,.88,'libwall','N')
     # Display the floor number and collection at the stair landing.

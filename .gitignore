@@ -169,3 +169,10 @@
 !/qa/library_test.py
 !/qa/v6-*.jpg
 !/scripts/library_film.py
+!/scripts/teaching07.py
+!/scripts/shop07.py
+!/src/campus07.css
+!/qa/lift07.py
+!/qa/recess07.py
+!/qa/v7-*.jpg
+!/docs/campus-v7.md

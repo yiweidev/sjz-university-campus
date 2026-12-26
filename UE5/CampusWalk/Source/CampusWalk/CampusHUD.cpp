@@ -76,16 +76,17 @@ void ACampusHUD::DrawHUD()
     }
     const FString Site = Stops[Player->HomeIndex].Site;
     const bool bSouth = Site == TEXT("s");
-    const int32 Floor = Player->LibraryFloor();
+    const int32 Floor = Player->bPassenger ? Player->DisplayLevel : Player->LibraryFloor();
     static const TCHAR* Collections[] = {TEXT("文化展厅"),TEXT("总服务台"),TEXT("社会科学阅览一区"),TEXT("社会科学阅览二区"),
                                          TEXT("自然科学阅览区"),TEXT("综合借阅一区"),TEXT("综合借阅二区"),TEXT("特色馆藏")};
-    if (Player->bLibraryMenu)
+    if (Player->bLibraryMenu || Player->bLiftMenu)
     {
         const float X = Right*.5f-290.f, Y = Bottom*.5f-207.f;
         Rect(Panel,X,Y,580,414);
         Rect(Accent,X,Y,580,4);
-        Label(TEXT("南校区图书馆    /    楼层导览"), Ink, X+29,Y+26,1.45f);
-        Label(TEXT("按数字键直达电梯厅，也可沿中庭北侧的楼梯步行。"),Sub,X+30,Y+73);
+        Label(Player->bLiftMenu ? TEXT("乘客电梯    /    选择楼层") : TEXT("南校区图书馆    /    快速传送"), Ink, X+29,Y+26,1.45f);
+        Label(Player->bLiftMenu ? TEXT("按数字键选层，抵达后自动开门。") :
+              TEXT("按数字键传送，或在中庭南侧按 E 呼叫电梯。"),Sub,X+30,Y+73);
         for (int32 I=0; I<8; ++I)
         {
             const float U=X+29+(I/4)*270, V=Y+116+(3-I%4)*55;
@@ -94,7 +95,7 @@ void ACampusHUD::DrawHUD()
             Label(Collections[I],Color,U+51,V,1.1f);
         }
         Rect(Sub,X+30,Y+339,520,1);
-        Label(TEXT("[0] 返回广场       [L] 或 [Esc] 关闭导览"),Sub,X+30,Y+366);
+        Label(Player->bLiftMenu ? TEXT("[E] 或 [Esc] 返回轿厢") : TEXT("[0] 返回广场       [L] 或 [Esc] 关闭导览"),Sub,X+30,Y+366);
         return;
     }
     const int32 Total = Player->StampCount();
@@ -137,7 +138,7 @@ void ACampusHUD::DrawHUD()
     if (Floor)
     {
         Rect(Panel,22,134,310,65);
-        Label(TEXT("[L]   图书馆楼层导览"),Sub,41,141,.93f);
+        Label(Player->bPassenger ? TEXT("乘客电梯") : TEXT("[L]   楼层快速传送"),Sub,41,141,.93f);
         Label(FString::Printf(TEXT("%dF    /    %s"),Floor,Collections[Floor-1]),Ink,41,164,1.12f);
     }
     else if (Stops.IsValidIndex(Player->NextIndex))
@@ -170,10 +171,10 @@ void ACampusHUD::DrawHUD()
         Label(Total == Stops.Num() ? TEXT("十二枚印记已集齐！") : TEXT("本校区已完成    [N] 换校区"), Ink, 41, 145);
     }
 
-    FString Prompt;
-    if (Player->Remaining > 0.f)
+    FString Prompt=Player->LiftHint();
+    if (Prompt.IsEmpty() && Player->Remaining > 0.f)
         Prompt = Player->Notice;
-    else if (Stops.IsValidIndex(Player->NearIndex))
+    else if (Prompt.IsEmpty() && Stops.IsValidIndex(Player->NearIndex))
     {
         const auto& Here = Stops[Player->NearIndex];
         Prompt = Player->Passport->Stamps.Contains(Here.Id()) ? TEXT("已打卡   /   ") : TEXT("[E] 打卡   /   ");
@@ -186,6 +187,11 @@ void ACampusHUD::DrawHUD()
         Label(Prompt, Ink, 41, Bottom-124, 1.04f);
     }
     Rect(Panel, 22, Bottom-83, Right-44, 62);
+    if (Player->bPassenger)
+    {
+        Center(TEXT("乘客电梯    /    鼠标环顾    V 切换视角    到站开门后即可走出轿厢"),Ink,Right*.5f,Bottom-61);
+        return;
+    }
     Center(Player->bRiding ?
         TEXT("W / S 前进与倒车    A / D 转向    Shift 加速    空格 刹车    M 地图传送    V 切换视角    C 换人    F 人像") :
         TEXT("WASD 行走    鼠标 环顾    Shift 跑步    空格 跳跃    M 地图传送    V 切换视角    C 换人    F 人像"),

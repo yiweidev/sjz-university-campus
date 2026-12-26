@@ -1,10 +1,12 @@
 # 石院漫游 · 纸飞机寻迹（UE5 单机）
 
-Windows x64 单机游戏，使用 Unreal Engine 5.9 与 C++。0.6 独立版可进入南校区图书馆，角色动作沿用 0.4。公共校园、好友房间和新版人物动作由网页版提供，见 [联机部署说明](../../multiplayer/README.md)。
+Windows x64 单机游戏，使用 Unreal Engine 5.9 与 C++。0.7 独立版可在南校区图书馆步行和乘坐电梯，角色动作沿用 0.4。公共校园、好友房间和新版人物动作由网页版提供，见 [联机部署说明](../../multiplayer/README.md)。
 
-## 0.6 图书馆
+## 0.7 图书馆
 
-在南校区按 5 到外阶前，走过广场、石阶和中央敞开的门，进入二层大厅。中庭北侧的楼梯贯通一至八层。靠近门口或进入楼内按 L 打开导览，按 1–8 选层，0 回广场，Esc 关闭。详见[楼层路线与建模依据](../../docs/library.md)。
+在南校区按 5 到外阶前，走过广场、石阶和中央敞开的门，进入二层大厅。中庭北侧的楼梯贯通一至八层。沿中庭南侧的乘客电梯指示牌找到电梯门，按 **E** 呼梯。等门完全打开，走到轿厢中间，再按 **E** 后用数字键 **1–8** 选层。乘梯时可以用鼠标环顾、按 V 切换视角。到站开门后走出轿厢。若要直接传送，按 **L** 打开快速传送面板，按 1–8 选层，0 回广场，Esc 关闭。详见[楼层路线与建模依据](../../docs/library.md)。
+
+尚知楼、尚学楼、尚德楼和实训楼的首层主要空间，以及南门旁的好想来已开放。按 7 后向东北看，红色店招就在路边。详见[实景参考和范围](../../docs/campus-v7.md)。七站课间护照由网页版提供。
 
 ## 0.5 地图更新
 
@@ -12,18 +14,18 @@ Windows x64 单机游戏，使用 Unreal Engine 5.9 与 C++。0.6 独立版可�
 
 ![UE5 游戏视角下的南门](../../qa/v5-ue-south.jpg)
 
-工程已经包含导出的地图。需要从本地 0.6 场景重新导出时，可在仓库根目录运行以下命令。需安装 Blender 并将其加入 PATH。
+工程已经包含导出的地图。需要从本地 0.7 场景重新导出时，可在仓库根目录运行以下命令。需安装 Blender 并将其加入 PATH。
 
 ```powershell
-blender --factory-startup -b "dist/石院漫游-0.6-双校区.blend" --python-exit-code 1 -P scripts/ue_export.py
+blender --factory-startup -b "dist/石院漫游-0.7-双校区.blend" --python-exit-code 1 -P scripts/ue_export.py
 py -3.11 UE5/CampusWalk/verify_data.py
 ```
 
 导出脚本先在临时文件中校验网格、法线、落地位置、打卡路径、南门两侧门柱、自强石和穿过南门的 32 米通道。检查通过后替换 `campus.bin`，并写入 `qa/ue-mesh.json`。通道每 20 厘米采样一次，检查地面和角色胶囊净空。此检查未模拟 UE 运行时的物理行为。
 
-## 运行 0.6 独立版
+## 运行 0.7 独立版
 
-完整解压 `石院漫游-0.6-Windows-x64.zip` 后，双击 `CampusWalk-0.6/CampusWalk.exe`。请保留同级的 `CampusWalk` 和 `Engine` 文件夹。游玩无需安装 UE 编辑器。也可双击「女生第一视角.cmd」或「男生第一视角.cmd」预选角色，输入昵称出发后直接进入第一人称。若提示缺少 Visual C++ 运行库，可运行包内的 `Engine/Extras/Redist/en-us/vc_redist.x64.exe`。
+完整解压 `石院漫游-0.7-Windows-x64.zip` 后，双击 `CampusWalk-0.7/CampusWalk.exe`。请保留同级的 `CampusWalk` 和 `Engine` 文件夹。游玩无需安装 UE 编辑器。也可双击「女生第一视角.cmd」或「男生第一视角.cmd」预选角色，输入昵称出发后直接进入第一人称。若提示缺少 Visual C++ 运行库，可运行包内的 `Engine/Extras/Redist/en-us/vc_redist.x64.exe`。
 
 首次进入显示中文选角页。输入 1–12 字昵称，点击女生或男生查看当前角色，点击「出发」或按回车。昵称只用于本次游戏界面。每次从南校区东门出发。按 R 也会回到这里。
 
@@ -61,7 +63,8 @@ py -3.11 verify_data.py
 | F | 进入或退出人像模式，鼠标环绕，C 换人。此模式会暂停移动 |
 | B | 落地时召唤或收回自行车，默认骑行 12 米/秒，按 Shift 最高 17 米/秒 |
 | 骑行时 W、S、A、D、Shift、空格 | 前进、后退、左右转向、加速、刹车 |
-| E | 在目标 8 米内打卡 |
+| E | 在地标 8 米内打卡，在图书馆乘客电梯前呼叫电梯，在轿厢内打开选层面板 |
+| L | 在图书馆打开快速传送面板。按 1–8 传送至该层，0 回广场 |
 | 数字 1 至 6、7 | 前六个键传送到当前校区的站点，7 传送到南校区南门外并朝北 |
 | N、R | 切换南北校区、下车并重生在南校区东门 |
 | Esc | 退出地图或人像模式，在日常探索中退出独立版 |
@@ -77,9 +80,10 @@ py -3.11 verify_data.py
 
 ## 工程结构与限制
 
-- `Content/CampusData/campus.bin` 与 `stops.csv` 分别是 SCV2 校园网格和 12 个出生、打卡坐标。地面、建筑和设计的碰撞代理供角色与第三人称相机查询。打包设置包含该目录下的自定义文件。
+- `Content/CampusData/campus.bin` 与 `stops.csv` 分别是 SCV3 校园网格和 12 个出生、打卡坐标。地面、建筑和设计的碰撞代理供角色与第三人称相机查询。SCV3 按材质区段逐块用 zlib 无损压缩，运行时保留 SCV2 读取兼容。旧地图没有贯通井道，使用 SCV3 新版地图才能乘坐实体电梯。
 - `girl.bin` 和 `boy.bin` 支持两种数据。AV02 保存分段颜色，AV03 增加 UV、同名 PNG 贴图和可选的 SK01 蒙皮权重文件。每人有九个关节分组，UE 使用厘米，角色正面为 +X、右侧为 +Y。本版使用 AV03 和 SK01。两个角色共用骑行骨架尺寸，头部与鞋子另有姿态修正。Characters/M_Uniform 为受场景光照影响的贴图材质。署名见 [Characters.txt](Content/CampusData/Characters.txt)。
 - 第一人称步行时隐藏自己的身体，骑车时可见前臂与双手。程序根据车把的形状让手掌与手指弯曲。模型没有独立指骨，近看仍可能发现局部接缝。
 - `Source/CampusWalk/CampusRider.cpp` 负责关节分件、两段式逆向运动学和自行车构建，`CampusWalker.cpp` 控制移动、打卡和存档，`CampusHUD.cpp` 绘制中文提示、地图标记与自行车图标。角色的头发与衣服跟随骨骼，暂未加入布料模拟和表情动画。自行车采用角色胶囊移动，车轮与踏板按速度联动。急转、贴墙和极端姿态下仍可能出现局部穿插。
-- 这是供单人探索的室外展示模型，场地和建筑的细节有推定部分，不能用于精确导航。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，遵循 ODbL 1.0。资料说明见原校园项目的建模依据。
+- 这是供单人探索的校园模型，场地和建筑的细节有推定部分，不能用于精确导航。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，遵循 ODbL 1.0。资料说明见原校园项目的建模依据。
 - `verify_data.py` 检查工程配置、按键、源文件方法、二进制结构及数据完整性。若仓库包含 `data/stops.json`，还会比对两端的打卡点、传送落点和朝向。开发版可以用 -game -CampusCheck -CampusShots -RenderOffscreen 执行自动检查，核对加载、选角、移动、骑车和跨校区南门传送。日志中的 southGate=1 表示角色在南门预期落点 50 厘米以内且已站稳。
+- 开发版中可用 -game -LibraryCheck -CampusShots -RenderOffscreen 检查外阶、室内楼梯、各层快速传送和实体电梯。程序先走到八楼，然后呼叫电梯，从八楼乘梯到一楼，走出后重新进厢乘到五楼。日志中 LibraryCheck passed route=35 shortcuts=8 rides=2 表示通过。
