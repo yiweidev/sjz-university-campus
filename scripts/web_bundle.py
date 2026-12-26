@@ -14,6 +14,9 @@ def build():
     if len(names) != 3 or len({s.rsplit('-', 1)[0] for s in names}) != 3:
         raise ValueError(f'Unexpected page manifest: {names}')
     files = {'index.html': html, 'index.html.gz': gzip.compress(html, compresslevel=6, mtime=0)}
+    # The static single-player distribution has no relay. Report that at the
+    # same URL as the live relay so discovery never hits a missing endpoint.
+    files['healthz'] = b'{"ok":false,"mode":"static"}\n'
     for name in sorted(names):
         key = 'assets-v5/' + name
         data = (ROOT / key).read_bytes()

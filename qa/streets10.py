@@ -83,8 +83,31 @@ def run(p):
     print('PASS north gate and Yuhua East Rd both ways',flush=True)
     assert not errors,errors[:3]
 
+def overview(b,url):
+    p=b.new_page(viewport={'width':1400,'height':830})
+    p.on('pageerror',lambda err:errors.append(str(err)))
+    p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
+    try:
+        p.goto(url+'?capture=1&map=1',timeout=90000)
+        p.wait_for_function('window.sjReady===true',timeout=85000)
+        for campus in ('s','n'):
+            s=p.evaluate('site=>{atlas.freeze();atlas.home(site);atlas.render();return atlas.state()}',campus)
+            assert s['site']==campus and s['eye'][1]>410 and not s['city'],s
+            assert s['treeCount']>300 and s['tri']>300000,s
+            if '--fast' not in sys.argv:
+                p.wait_for_timeout(200)
+                p.screenshot(path=OUT/('overview-'+campus+'.jpg'),quality=94)
+        assert not errors,errors[:3]
+        print('PASS both overviews, hidden city backdrop, tree batches restored',flush=True)
+    finally:
+        p.close()
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=launch(pw)
-        run(enter(b,next((v for v in sys.argv if v.startswith('http')),'http://127.0.0.1:5190/'),online=False))
+        url=next((v for v in sys.argv if v.startswith('http')),'http://127.0.0.1:5190/').rstrip('/')+'/'
+        p=enter(b,url,online=False)
+        run(p)
+        p.close()
+        overview(b,url)
         b.close()
