@@ -38,7 +38,7 @@ def run(p, base):
         ev('atlas.freeze()');tick(.2)
         print('start',i,pos(),flush=True)
         shot('front'+str(i),True)
-    for i,point in enumerate([(112,-305),(112,-140),(229,-302),(121,-417),(10.4,505)]):
+    for i,point in enumerate([(112,-305),(112,-140),(229,-302),(121,-417),(10.4,491.3)]):
         travel(i)
         go(*point)
         assert state()['current']==i
@@ -59,8 +59,8 @@ def run(p, base):
         assert i in state()['scores'],state()
         p.click('#closeRecess')
     travel(5)
-    for i,point in enumerate([(30,513.6),(30,511.2),(30,509.55),(34.9,517.2)]):
-        if i==3:go(30,517.2)
+    for i,point in enumerate([(-11.3,494.6),(-11.3,492.2),(-11.3,490.55),(-6.4,498.2)]):
+        if i==3:go(-11.3,498.2)
         go(*point)
         assert state()['spot']==i
         if i in (0,3):shot('shop'+str(i))
@@ -85,7 +85,7 @@ def run(p, base):
                            ('shangxue',(166,.18,-228,-2.52,-.139)),
                            ('shangde',(217,.18,-249,.37,-.151)),
                            ('training',(121,.18,-394,0,-.52)),
-                           ('computer',(105,.18,-137,math.pi,.08)),('hall',(253,1.18,-287,0,0)),('pottery',(117,.18,-419,-2.63,.1)),('shop',(30,.18,517.6,0,.07)),('gate',(10.4,.18,535,0,-.08)),('storefront',(30,.18,535,0,-.08))]:
+                           ('computer',(105,.18,-137,math.pi,.08)),('hall',(253,1.18,-287,0,0)),('pottery',(117,.18,-419,-2.63,.1)),('shop',(-11.3,.18,498.6,0,.07)),('gate',(10.4,.18,506.4,0,-.054)),('storefront',(-6.7,.18,511.3,-.38,-.196))]:
             ev('walk.pose(%s);atlas.render()'%','.join(map(str,coords)))
             shot(name,True)
     assert not errors,errors

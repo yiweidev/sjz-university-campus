@@ -1,6 +1,6 @@
 """Export the dual-campus Blender scene to UE5's CampusWalk SCV3 stream.
 
-blender -b dist/石院漫游-0.7-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
+blender -b dist/石院漫游-0.8-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
 No add-ons or external mesh files required. Only the map binary and its audit
 report are written. The source scene is never saved. Units in the stream are cm.
@@ -380,20 +380,20 @@ def test_library(tri):
 
 
 def test_landmarks(tri):
-    # Probe actual corners from scripts/landmarks.py after SCV3 decoding.
+    # Probe actual corners from scripts/south08.py and scripts/landmarks.py after SCV3 decoding.
     xyz = tri.reshape(-1, 3)
-    corners = {'south_gate_west': [-50576, 336.5, 453],
-               'south_gate_east': [-50576, 1556.5, 453],
+    corners = {'south_gate_west': [-49382.5, -37., 322.6],
+               'south_gate_east': [-49123.25, 1917.5, 601.2],
                'ziqiang_stone_base': [-2865, -6563, 41]}
     for name, point in corners.items():
         assert np.any(np.all(abs(xyz - point) < .05, axis=1)), name
-    start, finish = np.array([-52200, 1000]), np.array([-49000, 1000])
+    start, finish = np.array([-52200, 1000]), np.array([-48400, 1000])
     region = tri[np.all((tri[:, :, :2].max(axis=1) > start - 60) &
                         (tri[:, :, :2].min(axis=1) < finish + 60), axis=1)]
     floor = max(z for z in floors_at(region, *start) if 0 <= z < 73)
     passage = trace_route(region, start, finish, floor, margin=0.)
     assert passage['passable'], passage
-    return dict(corners_cm=corners, south_gate_center_xy_cm=[-50300, 1000],
+    return dict(corners_cm=corners, south_gate_center_xy_cm=[-49130, 1040],
                 entrance_path_xy_cm=[start.tolist(), finish.tolist()], passage=passage)
 
 

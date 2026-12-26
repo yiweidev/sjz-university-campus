@@ -13,7 +13,7 @@ const floorAO=new T.DataTexture(gunzipSync(Uint8Array.from(atob(plan.ao),c=>c.ch
 floorAO.minFilter=floorAO.magFilter=T.LinearFilter;floorAO.needsUpdate=true;
 
 // World-space details stay the same size across split GLB primitives.
-export function libraryFinish(m,night){
+export function libraryFinish(m,night,warm={value:0}){
  const n=m.name.replace(/^SJ_/,'');
  const book=bindSpines(m);
  const clear=n==='libclear',glass=n==='libpane',stone=n==='libstone',tile=n==='libceramic';
@@ -30,11 +30,11 @@ export function libraryFinish(m,night){
  m.customProgramCacheKey=()=>k+'/lib6/'+[book,glass,stone,tile,wood,ceiling].join('-');
  m.onBeforeCompile=function(sh,r){
   prev.call(this,sh,r);
-  sh.uniforms.libAO={value:floorAO};sh.uniforms.libNight=night;
+  sh.uniforms.libAO={value:floorAO};sh.uniforms.libNight=night;sh.uniforms.libWarm=warm;
   if(tile)Object.assign(sh.uniforms,{libMirror:reflection.texture,libVP:reflection.view,libHeight:reflection.height});
   sh.vertexShader='varying vec3 lPos;\n'+sh.vertexShader.replace('#include <project_vertex>',
     'lPos=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-  sh.fragmentShader=(tile?'uniform mat4 libVP;uniform float libHeight;uniform sampler2D libMirror;':'')+'varying vec3 lPos;uniform sampler2D libAO;uniform float libNight;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  sh.fragmentShader=(tile?'uniform mat4 libVP;uniform float libHeight;uniform sampler2D libMirror;':'')+'varying vec3 lPos;uniform sampler2D libAO;uniform float libNight,libWarm;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   vec3 L=normalize(cameraPosition-lPos);
   vec3 LN=inverseTransformDirection(normal,viewMatrix);
   vec3 ln=abs(LN);
@@ -62,6 +62,7 @@ export function libraryFinish(m,night){
   float rim=clamp(.38+ray.y*.96+facet*.076,0.,1.);
   float spring=.06*sin(ray.z*23.+ray.x*11.)+.027*sin(ray.z*55.);
   vec3 reflection=mix(vec3(.033,.095,.12),mix(vec3(.43,.71,.82),vec3(.09,.38,.79),rim),smoothstep(-.19,.12,ray.y+spring));
+  reflection=mix(reflection,mix(vec3(.72,.26,.082),vec3(.105,.135,.27),smoothstep(-.15,.5,ray.y)),libWarm*.74);
   vec3 skyReflect=mix(reflection,vec3(.012,.047,.108)+smoothstep(.8,1.,facet)*vec3(.58,.31,.074),libNight);
   float inner=(1.-step(-141.1,cameraPosition.x))*step(-188.,cameraPosition.x)*step(-257.,cameraPosition.z)*(1.-step(-177.,cameraPosition.z));
   float skyline=.5+.23*sin(ray.z*40.)+.18*cos(ray.x*71.)+.05*sin(ray.x*420.);

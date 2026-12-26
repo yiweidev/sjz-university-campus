@@ -7,7 +7,10 @@ let game;
 import {libraryFinish,libraryScene} from './library.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {loadModel} from './resources.js';
+import {gateFinish,shutters} from './gate08.js';
+import {daylight} from './daylight.js';
+import {refineSurface} from './surface08.js';
+import {loadModel,loadFailed} from './resources.js';
 import {grove} from './grove.js';
 let treesNearby;
 
@@ -22,14 +25,16 @@ let drawLibrary,lastLibraryTime=0;
 function campusFinish(m,id){
  const name=m.name,shop=id==='s_shop',prev=m.onBeforeCompile,key=m.customProgramCacheKey();
  const ceiling=/ceiling/i.test(name),tile=/shoptile|SJ_walk/.test(name),wood=/rgb(d8aa73|985f39)/i.test(name);
- m.customProgramCacheKey=()=>key+'/room/'+[id,tile,ceiling,wood].join('/');
+ m.customProgramCacheKey=()=>key+'/room/'+[id,tile,ceiling,wood,shop&&name==='SJ_shopbox'].join('/');
  m.onBeforeCompile=function(sh,r){
   prev.call(this,sh,r);
+  sh.uniforms.shopNight=dark;
   sh.vertexShader='varying vec3 wall07;\n'+sh.vertexShader.replace('#include <project_vertex>','wall07=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-  sh.fragmentShader='varying vec3 wall07;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  sh.fragmentShader='uniform float shopNight;varying vec3 wall07;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   {
     vec3 v=wall07;
-    float indoor=${shop?'step(507.7,v.z)*(1.-step(519.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?'step(-325.,v.z)*(1.-step(-292.,v.z))':'step(-420.,v.z)*(1.-step(-406.,v.z))'};
+    ${shop&&name==='SJ_shopbox'?'totalEmissiveRadiance+=vec3(.71,.008,.018)*shopNight*smoothstep(2.91,3.05,v.y);':''}
+    float indoor=${shop?'step(488.7,v.z)*(1.-step(500.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?'step(-325.,v.z)*(1.-step(-292.,v.z))':'step(-420.,v.z)*(1.-step(-406.,v.z))'};
     indoor*=1.-smoothstep(3.89,4.33,v.y);
     vec2 q=mod(v.xz,4.)-2.;
     float pool=.19*exp(-dot(q,q)*.65);
@@ -50,7 +55,12 @@ const sites={s:new T.Group(),n:new T.Group()},trees=[],pick=[],lamps=[],birds=ne
 const sun=new T.DirectionalLight(0xffedd0,2.15),hemi=new T.HemisphereLight(0xf6fbff,0xcbd4ca,1.54);
 scene.add(sites.s,sites.n,sun,sun.target,hemi,birds);
 const capture=new URLSearchParams(location.search).has('capture');
-const sky=skyDome(scene,dark);
+const direction={value:new V()},warm={value:0};
+const sky=skyDome(scene,dark,direction,warm,clock);
+const light=daylight({sun,hemi,sites,dark,direction,warm,onChange(n,recast){
+ night=n;dirty=true;
+ if(recast){renderer.shadowMap.needsUpdate=true;if(game)game.needsShadow=true}
+}});
 let quality='清晰';
 function resolution(){
  const ratio=quality==='流畅'?Math.min(devicePixelRatio,1):quality==='超清'?Math.max(2,devicePixelRatio):Math.max(1.28,devicePixelRatio);
@@ -64,9 +74,9 @@ function surface(m){
  if(!glass&&!lamp&&!rim)return;
  m.customProgramCacheKey=()=>[glass,lamp,rim].join('_');
  m.onBeforeCompile=sh=>{
-  sh.uniforms.uTime=clock;sh.uniforms.uNight=dark;
+  sh.uniforms.uTime=clock;sh.uniforms.uNight=dark;sh.uniforms.uWarm=warm;sh.uniforms.uDir=direction;
   sh.vertexShader='varying vec3 wp;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwp=(modelMatrix * vec4(transformed,1.)).xyz;');
-  sh.fragmentShader='varying vec3 wp;uniform float uTime;uniform float uNight;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  sh.fragmentShader='varying vec3 wp;uniform float uTime;uniform float uNight,uWarm;uniform vec3 uDir;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   vec3 Vv=normalize(cameraPosition-wp);
   float t=mod(uTime,48.)/12.;
   float h=fract(t); float p=t<1.?wp.x/900.+.5:t<2.?length(wp.xz-vec2(-155.,-219.))/1150.:t<3.?wp.z/1400.+.5:length(wp.xz-vec2(51.,-90.))/850.;
@@ -74,8 +84,12 @@ function surface(m){
   vec3 glow=mix(vec3(.045,.65,.91),vec3(1.,.43,.08),smoothstep(.18,.8,.5+.5*sin(t*1.5708-2.1)));
   float room=fract(sin(dot(floor(vec2((wp.x+wp.z)*.26,wp.y*.28)),vec2(13.15,48.78)))*5821.451);
   ${glass?`float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
-  totalEmissiveRadiance+=vec3(.08,.19,.27)*(.18+fr*.64+max(wp.y*.012,0.))*(1.-uNight);
-  totalEmissiveRadiance+=uNight*(mix(vec3(.012,.056,.103),vec3(1.,.56,.21)*(.5+.5*room),smoothstep(.36,.52,room))+.82*glow*wave);`:lamp?'totalEmissiveRadiance+=uNight*vec3(3.8,1.9,.47);':'totalEmissiveRadiance+=uNight*(.032+wave*.82)*glow;'}`);
+  vec3 echoed=reflect(-Vv,inverseTransformDirection(normal,viewMatrix));
+  float sunEdge=max(0.,dot(echoed,uDir));
+  vec3 tint=mix(vec3(.08,.19,.27),mix(vec3(.58,.212,.082),vec3(.11,.124,.29),smoothstep(-.07,.55,echoed.y)),uWarm);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.,.77,.66),uWarm);
+  totalEmissiveRadiance+=(tint*(.18+fr*.64+max(wp.y*.012,0.))+uWarm*vec3(1.,.52,.205)*(.43*pow(sunEdge,12.)+1.8*pow(sunEdge,290.)))*(1.-uNight);
+  totalEmissiveRadiance+=uNight*(mix(vec3(.012,.056,.103),vec3(1.,.56,.21)*(.5+.5*room),smoothstep(.36,.52,room))+.088*glow*wave);`:lamp?'totalEmissiveRadiance+=uNight*vec3(3.8,1.9,.47);':'totalEmissiveRadiance+=uNight*(.026+wave*.095)*glow;'}`);
  };
 }
 function loadMap(gltf){
@@ -92,9 +106,10 @@ function loadMap(gltf){
   }
   let ob=new T.Mesh(o.geometry,o.material);ob.applyMatrix4(o.matrixWorld);
   ob.castShadow=ob.receiveShadow=true;ob.userData.pid=id;
+  if(id==='s_southgate'||id==='s_frontage'||id==='s_parking')gateFinish(ob.material,dark);
   if(id?.startsWith('s_lib')){
    ob.material=ob.material.clone();
-   libraryFinish(ob.material,dark);
+   libraryFinish(ob.material,dark,warm);
    if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
   }else if(id==='s_shop'&&ob.material.name==='SJ_shopglass'){
    ob.material=ob.material.clone();ob.material.transparent=true;ob.material.opacity=.25;
@@ -104,15 +119,18 @@ function loadMap(gltf){
    if(/SJ_(libstrip|shoplight)$/.test(ob.material.name)){
     ob.material.emissive.setHex(0xfff8e4);ob.material.emissiveIntensity=1.84;ob.castShadow=false;
    }else{
+    // Material.clone copies userData but not the custom shader hooks.
+    delete ob.material.userData.done;delete ob.material.userData.fine;
     surface(ob.material);decorate(ob.material,dark);
     campusFinish(ob.material,id);
    }
   }else if(id==='s_southgate'&&
      (/^SJ_lib/.test(ob.material.name)||/^SJ_rgb(d8aa73|985f39)$/i.test(ob.material.name))){
    ob.material=ob.material.clone();
-   libraryFinish(ob.material,dark);
+   libraryFinish(ob.material,dark,warm);
    if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
   }else{surface(ob.material);decorate(ob.material,dark)}
+  refineSurface(ob.material,id);
   const campus=id?.charAt(0)||'s';sites[campus].add(ob);
   if(byId[id])pick.push(ob);
   if(o.material.name==='SJ_lamp'&&!id?.startsWith('s_lib'))lamps.push(ob);
@@ -128,31 +146,26 @@ function nightLights(){
  r.addColorStop(0,'#fff7cb');r.addColorStop(.11,'#ffcc7f99');r.addColorStop(.46,'#fbbf641f');r.addColorStop(1,'#f4ca7b00');g.fillStyle=r;g.fillRect(0,0,96,96);
  const tex=new T.CanvasTexture(surface);
  for(const key of ['s','n']){
-  let loc=[];
+  let loc=[];const point=new V();
   for(const mesh of lamps){
    if(mesh.parent!==sites[key])continue;
    const a=mesh.geometry.attributes.position,seen=new Set();
    for(let i=0;i<a.count;i++){
-    let x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=Math.round(x/4)+','+Math.round(z/4);
+    const {x,y,z}=point.fromBufferAttribute(a,i).applyMatrix4(mesh.matrix);
+    const k=Math.round(x/4)+','+Math.round(z/4);
     if(y>3&&!seen.has(k)){seen.add(k);loc.push(x,y,z)}
    }
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(loc,3));
-  const obj=new T.Points(geo,new T.PointsMaterial({map:tex,size:17,color:0xffd297,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  const obj=new T.Points(geo,new T.PointsMaterial({map:tex,size:3.25,color:0xe2ad76,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   obj.name='nightlights';sites[key].add(obj)
  }
 }
 function shadow(){
  sun.shadow.normalBias=.36;sun.shadow.bias=-.00012;
- const c=centres[site],w=site==='s'?695:404;sun.target.position.copy(c);sun.position.copy(c).add(new V(510,880,430));
+ const c=centres[site],w=site==='s'?695:404;sun.target.position.copy(c);sun.position.copy(c).add(light.lightOffset);
  Object.assign(sun.shadow.camera,{left:-w,right:w,top:w,bottom:-w,near:200,far:2160});sun.shadow.camera.updateProjectionMatrix();
  renderer.shadowMap.needsUpdate=true;
-}
-function day(n){
- night=!!n;for(let s of Object.values(sites)){const glow=s.getObjectByName('nightlights');if(glow)glow.visible=night}dark.value=+night;document.body.classList.toggle('night',night);
- sun.intensity=night?.45:2.58;hemi.intensity=night?.65:1.38;
- sun.color.set(night?0xb0caff:0xffefd4);hemi.color.set(night?0x7da4e8:0xe4f3ff);hemi.groundColor.set(night?0x3c5372:0xb2c5b6);
- $('mode').innerHTML=icon(night?'sun':'moon')+'<span>'+(night?'日景':'夜景')+'</span>';dirty=true;
 }
 let preset='overview';
 function fit(top=false){
@@ -222,7 +235,7 @@ function list(){
 }
 function labels(){
  const points=pois.filter(p=>p.site===site),near=cam.position.distanceTo(ctrl.target)<405,used=[];
- const favored=['s_southgate','s_lib','s_gate','s_study','s_learn','s_admin','s_east','s_sport','s_life','s_lab','s_pitch','n_qiyuan','n_lib','n_hall','n_sport','n_life','n_gate'];
+ const favored=['s_southgate','s_parking','s_lib','s_gate','s_study','s_learn','s_admin','s_east','s_sport','s_life','s_lab','s_pitch','n_qiyuan','n_lib','n_hall','n_sport','n_life','n_gate'];
  const order=p=>p===selected?-2:favored.includes(p.id)?favored.indexOf(p.id):100;
  points.sort((a,b)=>order(a)-order(b));
  for(const p of pois)p.label.hidden=true;
@@ -270,13 +283,14 @@ function resize(){
 function draw(){
  const now=performance.now();
  drawLibrary?.(game?.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,quality,game?.active&&site==='s'&&game.doorVisitor());
+ game?.shutters?.(game.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,game.gateVisitor());
  lastLibraryTime=now;
  treesNearby?.(cam,site,!!game?.active,quality,elapsed,night);
  sky.visible=!!game?.active;
  if(game?.active){
   sky.position.copy(cam.position);
   if(game.needsShadow || sun.target.position.distanceTo(game.pos)>28){
-   sun.target.position.copy(game.pos);sun.position.copy(game.pos).add(new V(510,880,430));
+   sun.target.position.copy(game.pos);sun.position.copy(game.pos).add(light.lightOffset);
    Object.assign(sun.shadow.camera,{left:-96,right:96,top:96,bottom:-96,near:850,far:1320});
    sun.shadow.normalBias=.038;sun.shadow.bias=-.000026;
    sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;game.needsShadow=false;
@@ -293,6 +307,7 @@ function loop(now){
  requestAnimationFrame(loop);
  if(manual)return;
  const dt=Math.min(.12,(now-last)/1000);last=now;if(anim)elapsed+=dt;
+ light.update();
  if(game?.active){game.tick(dt,elapsed);draw();return}
  advance(now);tickFlight(now);
  if(ctrl.update())dirty=true;
@@ -307,7 +322,7 @@ function setupUI(){
  const on=(id,fn)=>$(id).onclick=fn;
  on('s',()=>campus('s'));on('n',()=>campus('n'));on('home',()=>campus(site));on('top',()=>campus(site,false,true));
  on('compass',()=>{stop();const v=cam.position.clone().sub(ctrl.target);v.z=Math.hypot(v.x,v.z);v.x=0;move(ctrl.target.clone().add(v),ctrl.target.clone(),800,v.length()*.08)});
- on('mode',()=>day(!night));on('play',begin);on('close',dismiss);
+ on('mode',light.cycle);on('play',begin);on('close',dismiss);
  on('clean',()=>{hide();document.body.classList.add('clean')});on('restore',()=>{document.body.classList.remove('clean');dirty=true});
  on('full',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{document.body.classList.toggle('clean')}});
  on('layers',()=>{let h=$('layer').hidden;hide();$('layer').hidden=!h});
@@ -317,7 +332,7 @@ function setupUI(){
   on(id,()=>{fn($(id).classList.toggle('on'));dirty=true})
  }
  for(let [id,scale] of [['plus',.71],['minus',1.41]])on(id,()=>{stop();let v=cam.position.clone().sub(ctrl.target),d=T.MathUtils.clamp(v.length()*scale,9,2650);move(v.setLength(d).add(ctrl.target),ctrl.target.clone(),350)});
- document.addEventListener('keydown',e=>{if(game?.active)return;if(e.key==='Escape'){hide();stop();dismiss();document.body.classList.remove('clean');dirty=true}});
+ document.addEventListener('keydown',e=>{if(game?.active)return;if(e.code==='KeyH'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='INPUT')light.cycle();if(e.key==='Escape'){hide();stop();dismiss();document.body.classList.remove('clean');dirty=true}});
  const pointers=new Set();let down=null;const ray=new T.Raycaster();
  canvas.addEventListener('pointerdown',e=>{if(game?.active)return;stop();flight=null;hide();pointers.add(e.pointerId);down=pointers.size===1?[e.clientX,e.clientY,e.button,e.pointerId]:null});
  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);down=null});
@@ -338,7 +353,7 @@ async function start(){
  ctrl=new OrbitControls(cam,canvas);ctrl.maxPolarAngle=Math.PI*.498;ctrl.minDistance=7;ctrl.maxDistance=2900;ctrl.screenSpacePanning=false;ctrl.enableDamping=false;ctrl.zoomSpeed=1.08;ctrl.rotateSpeed=.54;
  ctrl.zoomToCursor=false;cam.position.set(20,150,200);resize();
  const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);drawLibrary=libraryScene(sites.s,scene,renderer,cam);
- architecture(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();day(false);campus('s',true);
+ architecture(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();light.select(new URLSearchParams(location.search).get('light')||'day');campus('s',true);
  game=createGame({canvas,cam,scene,sites,byId,trees,capture,
   changeQuality(){quality=quality==='清晰'?'超清':quality==='超清'?'流畅':'清晰';resize();return quality},
   overhead(key,x,z,w,h){
@@ -360,7 +375,7 @@ async function start(){
    for(let i=0;i<c.height;i++)img.data.set(bytes.subarray(i*n,i*n+n),(c.height-1-i)*n);
    g.putImageData(img,0,0);return c
   },
-  toggleLight(){day(!night);return night},
+  light,quality:()=>quality,
   site:()=>site,
   render(){renderer.render(scene,cam)},
   walk(s){
@@ -371,6 +386,7 @@ async function start(){
   nearby:()=>selected?.id
  });
  if(capture)window.walk=game.probe;
+ game.shutters=shutters(sites.s);
  if(!new URLSearchParams(location.search).has('map'))game.enter();
  draw();
  const loader=$('load');
@@ -384,8 +400,8 @@ async function start(){
  }
  window.sjReady=true;
  if(capture)window.atlas={
-  freeze(v=true){manual=v;dirty=true;draw()},
-  setNight(n){day(n);draw()},setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
+  gate:game.shutters.state,freeze(v=true){manual=v;dirty=true;draw()},
+  setNight(n){light.select(n?'night':'day');draw()},setLight(id){light.select(id);draw()},light:light.state,setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
   home(n='s',top=false){campus(n,true,top);draw()},focus(id){go(id,true);draw()},
   state(){return {site,night,selected:selected?.id,eye:cam.position.toArray(),target:ctrl.target.toArray(),tri:renderer.info.render.triangles,draws:renderer.info.render.calls,assets:renderer.info.memory.geometries,trees:trees.length}},
   setPose(e,t){move(new V(...e),new V(...t),0);draw()},render(){draw()}
@@ -396,6 +412,5 @@ async function start(){
 }
 start().catch(e=>{
  console.error(e);
- const msg='暂时无法载入校园。请检查网络或 WebGL 2 支持，然后刷新页面。',st=$('loadState');
- if(st){st.textContent=msg;$('load').classList.add('load-error')}else $('load').textContent=msg;
+ loadFailed('无法启动校园，请检查 WebGL 2 支持后重试。');
 });

@@ -1,3 +1,5 @@
+import {pedestrians} from './pedestrians.js';
+import {postcard} from './postcard.js';
 import {atLibrarySteps,floorGuide,insideLibrary,nearDoor} from './library.js';
 import {elevator} from './elevator.js';
 import {recess,studySpace} from './recess.js';
@@ -43,7 +45,7 @@ function mount(){
  <div id="cameraStrip" class="dark">
   <span>拖动环绕 · 滚轮变焦</span>
   <button id="flipW">换角色</button><button id="zoomW">近景</button>
-  <button id="shoot">${svg('camera')}保存照片</button><button id="endPhoto">返回${k('F')}</button>
+  <button id="cardW" title="保存校园纪念明信片">明信片</button><button id="shoot">${svg('camera')}保存照片</button><button id="endPhoto">返回${k('F')}</button>
  </div>
  <div id="guide" class="dark">
   <div><b id="speed">0</b><small>KM/H</small></div>
@@ -64,8 +66,8 @@ function mount(){
   <p id="summary"></p>
   <div id="routeList"></div>
   <p>点击地标可传送到附近。进入目标 8 米内，点「打卡」或按 E 收集印记。</p>
-  <p>拖动转向，滚轮调整跟随距离。R 回到出发点，M 开关打卡册。骑车时用 A、D 转弯，W 加速，S 刹车或倒车。</p>
-  <div class="foot"><button id="newSite">切换校区</button><button id="resetPos">回到出发点</button><button id="newTrip">重置打卡</button></div>
+  <p>H 切换时光，拖动转向，滚轮调整跟随距离。R 回到出发点，M 开关打卡册。骑车时用 A、D 转弯，W 加速，S 刹车或倒车。</p>
+  <div class="foot"><button id="crowdW">隐藏行人</button><button id="newSite">切换校区</button><button id="resetPos">回到出发点</button><button id="newTrip">重置打卡</button></div>
  </section>`;
  document.body.appendChild(div);
 }
@@ -81,6 +83,7 @@ export function createGame(api){
  let player=0,checks=new Set(),canSave=true,active=false,physics,first=false,riding=false,grounded=true,speed=0,vy=0;
  let yaw=0,pitch=.098,dist=4.32,spawn,target,near,drag=null,stick=null,joyX=0,joyF=0,frameTurn=0,bob=0;
  const fill=new T.PointLight(0xffeddc,0,5);scene.add(fill);
+ let crowd,showPeople=true;
  let photo=false,photoDistance=2.72,photoYaw=0,photoPitch=0;
  let cameraY=0,entranceView=false;
  let timer=0,lastHUD='',askReset=false,open=false,bikeVel=0;
@@ -114,6 +117,7 @@ export function createGame(api){
    trunks.push({x:v[12],y:v[13],z:v[14],r:clamp(v[5]*.022,.095,.36)});
   }
   physics=buildPhysics(Object.values(sites).flatMap(group=>group.children.filter(o=>o.isMesh&&!o.isInstancedMesh)),trunks);
+  crowd=pedestrians({scene,sites,cam,physics,nearPeer:test=>room.anyNearby(test)});
   for(const p of stops)p.y=physics.ground(p.x,p.z,p.id==='s_lib'?5.65:2)??0;
  }
  const rings=new T.Group();scene.add(rings);
@@ -175,7 +179,7 @@ export function createGame(api){
   const same=spawn?.site===api.site()&&!stopId;
   active=true;document.body.classList.add('explore');api.walk(api.site());
   if(!physics)initPhysics();
-  $('lightW').innerHTML=svg(document.body.classList.contains('night')?'sun':'moon');
+  api.light.controls();
   student.root.visible=true;student.select?.(player);
   cam.near=.055;cam.far=1550;cam.fov=wide?83:66;cam.updateProjectionMatrix();
   if(!same){
@@ -185,7 +189,7 @@ export function createGame(api){
  }
  function leave(){
   cabin.cancel();activities.update(false,0);guide.update(false);
-  room.leave();
+  crowd?.update(pos,api.site(),0,api.quality(),false);room.leave();
   menu(false);active=false;inputReset();document.body.classList.remove('explore');
   rings.visible=student.root.visible=false;cam.fov=41;cam.updateProjectionMatrix();scene.fog=null;api.map();
  }
@@ -237,7 +241,7 @@ export function createGame(api){
   $('zoomW').textContent='近景';rings.visible=!photo&&!!target;
   cam.fov=photo?52:wide?83:66;cam.updateProjectionMatrix();
  }
- function picture(){
+ function picture(asCard=false){
   requestAnimationFrame(()=>{
    api.render();
    // Include the sky behind the WebGL canvas when saving a souvenir.
@@ -250,17 +254,18 @@ export function createGame(api){
    g.fillStyle=sky;g.fillRect(0,0,out.width,out.height);g.drawImage(canvas,0,0);
    const credit=['© OpenStreetMap contributors'];
    if(hasSelected()) credit.push((player?'Boy 7':'Girl 5')+' · Reddit Rabbit · CC BY 4.0 · 校园改编');
-   g.font='12px sans-serif';
+   const output=asCard?postcard(out,{byId,pos,site:api.site(),period:api.light.state().period,credit}):out;
+    g.font='12px sans-serif';
    if(credit.length>1&&g.measureText(credit.join('    |    ')).width+16<=out.width)
     credit.splice(0,credit.length,credit.join('    |    '));
    const width=Math.min(out.width,Math.ceil(Math.max(...credit.map(s=>g.measureText(s).width)))+16);
    const top=out.height-7-credit.length*16;
    g.fillStyle='#102321aa';g.fillRect(0,top,width,out.height-top);
    g.fillStyle='white';credit.forEach((s,i)=>g.fillText(s,8,top+16*(i+1),width-16));
-   out.toBlob(blob=>{
+   output.toBlob(blob=>{
     if(!blob){message('照片保存失败');return}
     const link=document.createElement('a'),url=URL.createObjectURL(blob);
-    link.href=url;link.download='石院漫游-'+(hasSelected()?(player?'Boy7':'Girl5'):(player?'银发':'黑发'))+'-'+Date.now()+'.png';
+    link.href=url;link.download=(asCard?'石院明信片-':'石院漫游-')+(hasSelected()?(player?'Boy7':'Girl5'):(player?'银发':'黑发'))+'-'+Date.now()+'.png';
     link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
    },'image/png');
   });
@@ -323,8 +328,13 @@ export function createGame(api){
  }
  const interact=()=>{if(!room.interact())photoMode()};
  const arrival=welcome(api,{index:player,name:nickname,first,stops,pos,jump:jumpTo,home,warp,
+  parking(){
+    if(warp('s',-32.9,384)){
+     yaw=0;pitch=.068;student.root.rotation.y=0;message('生活区停车场');tick(0,0)
+    }
+  },
   southGate(){
-    if(warp('s',10.4,525)){
+    if(warp('s',10.4,515)){
      yaw=0;pitch=first?-.055:.038;student.root.rotation.y=0;message('南门 · 学苑路');tick(0,0)
     }
   },
@@ -335,15 +345,22 @@ export function createGame(api){
    jumpTo(stops[0]);room.enter();message('你好，'+name+' · 南校区东门');
   }
  });
- const buttons={photoW:photoMode,endPhoto:photoMode,shoot:picture,flipW:character,
+ function changeLight(){
+  const name=api.light.cycle();
+  message(name==='流转'?'时光流转 · 每 12 分钟一个昼夜，按 H 回到晴昼':name+' · 按 H 或轻点时光图标切换');
+ }
+ const buttons={cardW:()=>picture(true),crowdW:()=>{
+  showPeople=!showPeople;$('crowdW').textContent=showPeople?'隐藏行人':'显示行人';
+ },photoW:photoMode,endPhoto:photoMode,shoot:picture,flipW:character,
   zoomW:()=>{photoDistance=photoDistance<1.4?(riding?2.91:2.72):.86;$('zoomW').textContent=photoDistance<1.4?'全身':'近景'},backToGame:()=>menu(false),book:()=>menu(!open),routesW:()=>menu(!open),mapW:leave,
-  lightW:()=>{$('lightW').innerHTML=svg(api.toggleLight()?'sun':'moon')},
+  lightW:changeLight,
   newSite:changeSite,resetPos:home,newTrip:()=>{
    if(!askReset){askReset=true;$('newTrip').textContent='确认重置';$('newTrip').classList.add('confirm');return}
    checks.clear();save();jumpTo(options()[0]);message('开始新的旅程');
   },characterW:character,rideW:toggleBike,viewW:view,jumpW:jump,check:collect,enterWalk:enter};
  for(const [id,fn] of Object.entries(buttons))$(id).onclick=()=>{fn();$(id).blur()};
  game.doorVisitor=()=>room.anyNearby(nearDoor);
+ game.gateVisitor=()=>room.anyNearby(p=>Math.abs(p.x-10.4)<5.8&&Math.abs(p.z-491.3)<10);
  function pause07(){inputReset();speed=bikeVel=vy=0;grounded=true;velocity.setScalar(0)}
  function orient07(a,b){entranceView=false;yaw=a;pitch=b;student.root.rotation.y=-a}
  const activities=recess(sites.s,pos,{pause:pause07,notify:message,
@@ -369,7 +386,7 @@ export function createGame(api){
    message('已到达图书馆 '+(i+1)+' 层');
   }
  });
- const actions={KeyQ:()=>activities.book(),KeyL:()=>guide.toggle(),KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:()=>cabin.act()||activities.act()||collect(),KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
+ const actions={KeyH:changeLight,KeyQ:()=>activities.book(),KeyL:()=>guide.toggle(),KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:()=>cabin.act()||activities.act()||collect(),KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
   Digit7:()=>{if(!arrival.open)$('goSouthGate').click()},KeyR:home,Space:jump,Escape:()=>open?menu(false):leave()};
  for(let i=1;i<=6;i++)actions['Digit'+i]=()=>jumpTo(options()[i-1]);
  const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
@@ -382,6 +399,7 @@ export function createGame(api){
   if(photo){
    if(!e.repeat&&(c==='Escape'||c==='KeyF'))photoMode();
    else if(!e.repeat&&c==='KeyC')character();
+   else if(!e.repeat&&c==='KeyH')changeLight();
    else if(!e.repeat&&c==='Space')picture();
    return
   }
@@ -416,10 +434,9 @@ export function createGame(api){
  joy.onpointermove=e=>{if(e.pointerId===stick)joystick(e)};
  joy.onlostpointercapture=e=>{if(e.pointerId===stick){joyX=joyF=0;stick=null;joy.firstElementChild.style.transform=''}};
 
- const fogDay=new T.FogExp2(0xe4ede5,.00118),fogNight=new T.FogExp2(0x112439,.00168);
- const pressed=c=>keys.has(c)?1:0;
+  const pressed=c=>keys.has(c)?1:0;
  function tick(dt,t){
-  scene.fog=document.body.classList.contains('night')?fogNight:fogDay;
+  scene.fog=api.light.fog;
   const pilot=room.follow(dt);
   const visible07=active&&api.site()==='s'&&!photo&&!open&&!arrival.open&&!room.open&&!guide.open&&!activities.open&&!pilot;
   cabin.update(dt,visible07);
@@ -513,6 +530,7 @@ export function createGame(api){
   student.root.visible=photo||first||cabin.aboard||focus.distanceTo(cam.position)>.55;
   student.update({passenger:!!pilot,dt:open?0:dt,speed:(riding?bikeVel:w)*speed<0?-speed:speed,riding,grounded,first:(first||cabin.aboard)&&!photo,steer:clamp(steer+frameTurn,-1,1)});
   room.tick(dt);
+  crowd?.update(pos,api.site(),t,api.quality(),showPeople&&active&&!photo&&!arrival.open&&!cabin.locked);
   frameTurn*=exp(-dt*12);
   if(target){
    glider.position.y=2.92+.14*sin(t*2.3);
@@ -526,7 +544,7 @@ export function createGame(api){
  }
  if(api.capture)game.probe={
   state:()=>({active,site:api.site(),pos:pos.toArray(),yaw,pitch,first,photo,riding,grounded,speed,player,wide,aboard,near:near?.id,target:target?.id,checks:[...checks]}),
-  lift:cabin.state,activity:activities.state,room:room.probe,
+  people:()=>crowd?.state(),lift:cabin.state,activity:activities.state,room:room.probe,
   tick(seconds,start=0){for(let i=0;i<round(seconds*60);i++)tick(1/60,start+i/60)},
   gotoIndex(i){jumpTo(stops[i])},
   pose(x,y,z,a,b=0){

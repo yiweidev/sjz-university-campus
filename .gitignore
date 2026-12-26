@@ -177,3 +177,10 @@
 !/qa/recess07.py
 !/qa/v7-*.jpg
 !/docs/campus-v7.md
+!/scripts/parking08.py
+!/scripts/south08.py
+!/scripts/scooters08.py
+!/qa/daylight08.py
+!/qa/south08.py
+!/qa/v8-*.jpg
+!/docs/campus-v8.md

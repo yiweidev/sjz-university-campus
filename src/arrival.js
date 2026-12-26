@@ -72,8 +72,12 @@ export function welcome(api,settings){
    $('warpPins').replaceChildren();
    if(south){
      const el=document.createElement('button');el.textContent='南门';el.className='south-pin';
-     el.style.left=100*px(10)+'%';el.style.top=100*pz(504)+'%';
+     el.style.left=100*px(10.4)+'%';el.style.top=100*pz(491.3)+'%';
      el.onclick=()=>{travel.close();settings.southGate()};$('warpPins').append(el);
+     const park=document.createElement('button');
+     park.textContent='P';park.className='south-pin';park.title=park.ariaLabel='生活区停车场';
+     Object.assign(park.style,{left:100*px(-32.9)+'%',top:100*pz(363)+'%',background:'#205890',width:'23px',height:'19px'});
+     park.onclick=()=>{travel.close();settings.parking()};$('warpPins').append(park);
    }
    settings.stops.filter(p=>p.site===side).forEach((p,i)=>{
      const b=document.createElement('button');b.textContent=String(i+1);b.title=p.name;b.ariaLabel=p.name;

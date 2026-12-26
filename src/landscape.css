@@ -90,6 +90,10 @@
 }
 #walkUI #closeWarpMobile{display:none}
 @media(orientation:landscape) and (max-height:535px){#walkUI #closeWarpMobile{display:block}}
+#walkUI #journeys .foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#walkUI #journeys .foot button{justify-content:center}
+body.evening #back{background:radial-gradient(ellipse at 30% 50%,#ffe2ad,#eda883 50%,#a27978)}
+@media(max-height:530px){#cameraStrip span{display:none}}
 /* Virtual landscape only if the device stays upright after a touch gesture.
    Native dialogs remain unrotated to keep the OS keyboard usable. */
 body.turn.explore #scene,body.turn.explore #walkUI{position:fixed;inset:auto;left:100%;top:0;transform-origin:0 0;transform:rotate(90deg);width:100dvh;height:100dvw}

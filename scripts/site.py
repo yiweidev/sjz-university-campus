@@ -21,7 +21,7 @@ def yard(a):
  # Register the gate approach before planting the row along Xueyuan Road.
  a.road([(411,1102),(410,1134)],10,False)
  # lanes, plaza, pedestrian links
- for line,w in [([(68,75),(707,64)],17),([(709,61),(732,1143)],16),([(234,1135),(740,1135)],17),([(346,71),(350,531),(378,594),(416,672),(419,918),(411,1102)],10),([(190,209),(579,206),(587,904),(593.5,940),(593.5,1102)],8),([(190,206),(190,517),(251,621),(252,1107)],7),([(190,327),(693,327)],6),([(190,439),(315,439),(339,428),(690,428)],6),([(207,544),(583,544)],6),([(246,917),(704,917)],10),([(244,1102),(707,1102)],8),([(248,997),(419,997)],5),([(498,923),(501,1104)],5),([(686,69),(709,1102)],6)]:
+ for line,w in [([(68,75),(707,64)],17),([(709,61),(732,1143)],16),([(234,1135),(740,1135)],17),([(346,71),(350,531),(378,594),(416,672),(419,918),(411,1102)],10),([(190,209),(579,206),(587,904),(593.5,940),(593.5,1102)],8),([(190,206),(190,517),(251,621),(252,1107)],7),([(190,327),(693,327)],6),([(190,439),(315,439),(339,428),(690,428)],6),([(207,544),(583,544)],6),([(246,917),(704,917)],10),([(248,997),(419,997)],5),([(498,923),(501,1104)],5),([(686,69),(709,1102)],6)]:
   a.road(line,w,False,w>=10)
  for line in [[(72,287),(126,233),(187,205)],[(112,126),(194,143),(275,133),(351,201)],[(482,207),(479,217.68)],[(478,545),(478,640)],[(256,695),(421,695)],[(586,606),(464,607),(464,916)],[(461,859),(584,859)],[(399,899),(252,899)],[(245,593),(367,593)],[(365,1007),(365,1078.35)],[(188,285),(219,289),(253,289),(268,277),(320,277),(350,285)],[(570,353),(708,353)],[(569,400),(707,400)]]:a.road(line,3,True)
  a.group('s_plaza','中心广场',393,379,1,'景观','东门与图书馆之间的步行主轴贯穿教学区。两侧有林荫步道，广场深色石材铺成方格。',[625,484,125,399,379,3])
@@ -174,15 +174,13 @@ def other(a):
    for i in range(7):b(x-33+11*i,y+8.69,0,1.1,.55,19.4,'ivory')
    for dy in (-14,14):a.row((x-35,y+dy),(x+35,y+dy),10,7.4,'plane')
    a.road([(x-43,y+21),(x+43,y+21)],3,True)
- for x in [366,457,548,640]:bl(x,1088,73,15,5,'#d2b99a',fh=3.39)
+ # Student residence/shop row is constructed together with the gate.
  bl(456,1028,65,21,3,'brick');bl(461,964,64,32,3,'ivory')
  bl(305,1041,40,66,2,'#969b8c')
  for i in range(4):a.row((336+i*19,1013),(336+i*19,1063),11,6.4,'pine')
- b(368,961,.035,71,55,.085,'curb')
- for i in range(8):
-  for j in range(4):
-   x=343+i*6.45;y=941+j*12.3
-   b(x,y,.12,2.34,4.9,.87,R.choice(['ivory','slate','metal','brick']));b(x,y,.99,2.08,3,.65,'dark');b(x,y,1.64,2.09,2.86,.1,'rim')
+ a.group('s_parking','生活区停车场',371,963,1.4,'生活','宿舍区西北侧的地面停车场。沿中央车道向南可到生活区横路。车位朝向参考俯视影像，车辆及停放数量为场景设计。',[415,1017,42,372,963,1])
+ from parking08 import parking
+ parking(a)
 def southern():
  a=Model(False);terrain(a);yard(a);library(a);gates(a);teaching(a,-1);teaching(a,1);other(a)
  a.group('s_sport','田径场',347,794,3,'运动','西场环形跑道包围足球内场，蓝白拱形看台在西侧。向北是成排的球类场地，向东可到训练场。',[564,976,167,348,782,2])
@@ -238,7 +236,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.7-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.8-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
 build()

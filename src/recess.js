@@ -7,8 +7,8 @@ const trips=[
  ['尚学楼','诗词接龙',112,-172,pi,112,-140],
  ['尚德楼','数字推理',229,-273,0,229,-302],
  ['实训楼','拉坯体验',121,-394,0,121,-417],
- ['南门','散步到学苑路',10.4,525,0,10.4,505],
- ['好想来','零食采购',30,525.2,0,30,519.1],
+ ['南门','散步到学苑路',10.4,515,0,10.4,491.3],
+ ['好想来','零食采购',-11.3,506.2,0,-11.3,500.1],
  ['图书馆','乘梯体验',-93,-217,-pi/2,-165.62,-210.4]
 ];
 const questions=[
@@ -16,9 +16,9 @@ const questions=[
  ['“纸上得来终觉浅”，下一句是？',['绝知此事要躬行','春风又绿江南岸','一寸光阴一寸金'],0,'陆游在《冬夜读书示子聿》中写下这两句，鼓励儿子亲自实践。'],
  ['观察这串数字，每次都比上次多加 2。下一个数是多少？　2，6，12，20，…',['26','28','30'],2,'每次依次加 4、6、8、10，所以 20 后面是 30。']
 ];
-const snacks=[['薯片',29.35,513.6],['饼干',30.65,511.2],['饮料',30,509.55],['收银台',34.9,517.2]];
+const snacks=[['薯片',-11.95,494.6],['饼干',-10.65,492.2],['饮料',-11.3,490.55],['收银台',-6.4,498.2]];
 const distance=(p,x,z)=>Math.hypot(p.x-x,p.z-z);
-const shop=p=>p.x>21.8&&p.x<38.2&&p.z>=507.8&&p.z<519.85;
+const shop=p=>p.x>-19.5&&p.x<-3.1&&p.z>=488.8&&p.z<500.85;
 export const studySpace=p=>shop(p)||trips.slice(0,4).some(([,,x,z,yaw,,end])=>
  Math.abs(x-p.x)<12&&Math.abs(p.z-end)<14&&(yaw?p.z>=-153:p.z<end+12));
 export function recess(site,pos,{pause,travel,notify}){
@@ -105,7 +105,7 @@ export function recess(site,pos,{pause,travel,notify}){
   if(trigger.hidden||modal.open)return false;
   if(current<3)quiz(current);
   else if(current===3)craft();
-  else if(current===4){finish(4,'从校园走到学苑路，顺着临街店面找找红色的好想来招牌。')}
+  else if(current===4){finish(4,'从校内走出南门向右转，在西侧红砖公寓楼下找好想来的红色转角招牌。')}
   else if(current===5){
     if(spot===3){
      if(basket.size<3)notify('还差 '+(3-basket.size)+' 件。先找到清单里的三种零食。');

@@ -138,20 +138,40 @@ export function decorate(m,night){
  };
 }
 
-export function skyDome(scene,dark){
+export function skyDome(scene,dark,direction,warm,clock){
  const sky=new T.Mesh(new T.SphereGeometry(1350,32,20),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,depthTest:true,fog:false,uniforms:{night:dark},
+  side:T.BackSide,depthWrite:false,depthTest:true,fog:false,uniforms:{night:dark,sunDir:direction,warm,seconds:clock},
   vertexShader:'varying vec3 vDir; void main(){ vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader:`varying vec3 vDir;uniform float night;
+  fragmentShader:`varying vec3 vDir;uniform float night,warm,seconds;uniform vec3 sunDir;
   float h(vec2 p){vec3 v=fract(p.xyx*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1)),f.x),f.y);}
   void main(){
-   vec3 d=normalize(vDir);float t=max(0.,d.y);vec2 q=d.xz/(t+.105)*2.15;
-   float cloud=.52*n(q)+.26*n(q*2.1)+.14*n(q*4.3)+.08*n(q*9.7);
-   vec3 color=mix(vec3(.715,.844,.912),vec3(.083,.31,.65),smoothstep(0.,.85,pow(t,.57)));
-   color=mix(color,vec3(.98,.965,.93),.72*smoothstep(.48,.765,cloud)*smoothstep(.02,.24,t));
-   color+=vec3(1.,.82,.55)*.55*pow(max(0.,dot(d,normalize(vec3(510.,880.,430.)))),55.);
-   color=mix(color,mix(vec3(.037,.069,.118),vec3(.002,.006,.026),smoothstep(0.,.62,t)),night);
+   vec3 d=normalize(vDir);float t=max(0.,d.y);
+   float align=max(0.,dot(d,sunDir)),horizon=1.-smoothstep(.01,.52,t);
+   vec2 q=d.xz/(t+.10)*2.1+vec2(seconds*.006,seconds*.001);
+   mat2 spin=mat2(.8,-.6,.6,.8);
+   float cloud=.48*n(q)+.28*n(spin*q*2.1)+.16*n(q*4.3)+.08*n(spin*q*10.);
+   float cover=smoothstep(.475,.76,cloud)*smoothstep(.03,.22,t);
+   vec3 zenith=mix(vec3(.074,.27,.63),vec3(.046,.085,.23),warm);
+   vec3 low=mix(vec3(.715,.844,.912),mix(vec3(.70,.33,.29),vec3(1.81,.57,.132),align),warm);
+   vec3 color=mix(low,zenith,smoothstep(0.,.86,pow(t,.66)));
+   vec3 rim=mix(vec3(.97,.96,.94),mix(vec3(.55,.195,.155),vec3(1.4,.59,.22),align),warm);
+   color=mix(color,rim*(1.21-.38*cover),.77*cover);
+   vec3 halo=mix(vec3(1.,.82,.55),vec3(1.,.40,.095),warm);
+   float disc=1.-smoothstep(.014,.017,length(d-sunDir));
+   color+=halo*(.39*pow(align,14.)+1.33*pow(align,180.)+10.*disc)*(1.-.62*cover);
+   color+=vec3(.30,.094,.038)*warm*horizon*pow(align,4.);
+   vec3 starlight=mix(vec3(.036,.064,.134),vec3(.002,.005,.031),smoothstep(.04,.64,t));
+   if(night>.01){
+    vec2 sp=d.xz/(t+1.)*187.;
+    float seed=h(floor(sp)),sz=max(length(fwidth(sp))*.45,.08);
+    float star=(1.-smoothstep(.025,.085+sz,length(fract(sp)-.5)))*min(1.,.17/sz);
+    starlight+=vec3(.62,.74,1.)*star*step(.965,seed)*smoothstep(.06,.36,t)*(.7+.28*sin(seconds*1.17+seed*1100.));
+    starlight+=vec3(.34,.49,.8)*(.115*pow(align,60.)+.20*pow(align,860.));
+    starlight+=vec3(1.8,1.96,2.4)*(1.-smoothstep(.019,.021,length(d-sunDir)))*(.66+n(d.xz*133.)*.54);
+    starlight=mix(starlight,vec3(.027,.04,.085),cover*.51);
+   }
+   color=mix(color,starlight,night);
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>

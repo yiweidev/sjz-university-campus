@@ -1,8 +1,8 @@
-"""South gate grocery stop. The owner's nearby-store identification and
-street context inform its location. The frontage and stock layout are inferred
-from chain photography, not a surveyed floor plan of this branch.
+"""Corner tenancy underneath the western dormitory, facing Xueyuan Road.
 
-Plan metres east / south. Entry centre (430,1119.8); cashier faces north.
+The interior is authored in the original 0.7 fixture coordinates. Its complete
+group, including signs, is moved as a unit; the store faces the gateway
+on the east. Only the south doors are walkable. Plan units are metres.
 """
 from pathlib import Path
 import os
@@ -21,9 +21,9 @@ PACKS = (AMBER, RED, LIME, ORANGE, TEAL, PINK, INDIGO, BROWN, WHITE)
 
 def snack_shop(a):
     b,t=a.box,a.tube
-    a.group('s_shop','好想来 · 南门店',430,1119.8,5.35,'生活',
-            '从南门出来左转，沿学苑路北侧找红色招牌。店铺位置、外观和货架按街区与品牌资料示意。',
-            [418,1138,5.95,430,1117,2.35])
+    a.group('s_shop','好想来 · 学苑路',388.7,1100.8,5.01,'生活',
+            '从校内出南门向右转。好想来位于西侧红砖宿舍楼一层，转角有两面红色店招。',
+            [403,1117,4.7,388.7,1100.3,3.56])
     fontfile=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts/msyhbd.ttc'
     facefont=bpy.data.fonts.load(str(fontfile)) if fontfile.is_file() else None
 
@@ -74,27 +74,38 @@ def snack_shop(a):
     b(430,1120.057,3.025,16.62,.057,.079,DEEP)
     b(430,1119.86,4.84,16.744,.635,.095,DEEP)
     b(430,1119.97,2.958,16.54,.23,.044,LIGHT)
-    sign('好想来',428.16,1120.088,3.956,1.56,LIGHT)
-    b(430.99,1120.082,3.366,.044,.024,1.07,WHITE)
-    sign('品牌零食',433.51,1120.09,3.937,1.008,LIGHT)
-    b(421.773,1114.41,3.001,.238,11.11,1.54,RED)
-    sign('好想来',421.626,1116.44,3.791,1.261,WHITE,'W')
-    # Side-facing, inset advertising panels are visible from the south gate.
-    b(421.757,1114.17,.18,.113,11.52,.34,DEEP)
-    for i,(heading,colour) in enumerate((('冰 饮',TEAL),('饼 干',ORANGE),('薯 片',LIME))):
-        yy=1110.56+3.446*i
-        b(421.741,yy,.683,.139,3.065,2.008,DARK)
-        b(421.647,yy,2.692,.383,3.203,.082,RED)
-        stamp(421.659,yy,.762,2.924,1.853,PAPER,'W')
-        stamp(421.65,yy-.751,.762,1.414,1.853,RED,'W')
-        sign(heading,421.628,yy-.75,1.701,.452,WHITE,'W')
-        for j in (-1,0,1):
-            v=yy+.69+.40*j
-            h=1.225-abs(j)*.241
-            stamp(421.633,v,.996,.359,h,colour,'W')
-            stamp(421.63,v,1.316,.22,.281,WHITE,'W',.041*j)
-            stamp(421.63,v,.908+h,.279,.031,AMBER,'W')
-        b(421.566,yy,2.659,.109,2.832,.04,LIGHT)
+    def badge(x,y,side=False):
+        # A small raised, circular animal badge, built from relief discs.
+        def disc(u,v,d,r,mat,segments=16):
+            def point(h):return (x+h,y-u,3.94+v) if side else (x+u,y+h,3.94+v)
+            t(point(d),point(d+.021),r,mat,segments)
+        for s in (-1,1):disc(s*.411,.389,.002,.21,LIGHT)
+        disc(0,0,.015,.581,LIGHT,32)
+        for s in (-1,1):
+            disc(s*.227,.02,.044,.122,DARK)
+            disc(s*.208,.044,.071,.046,LIGHT,10)
+            disc(s*.344,-.155,.046,.067,RED)
+        disc(0,-.141,.044,.064,DARK)
+        disc(0,-.277,.044,.077,RED)
+    badge(425.78,1120.075)
+    sign('好想来',429.79,1120.088,3.934,1.729,LIGHT)
+    sign('品牌',433.66,1120.09,4.377,.813,LIGHT)
+    sign('零食',433.66,1120.09,3.57,.813,LIGHT)
+    # The narrow return sign points east, toward the guard booth.
+    b(438.228,1116.73,3.005,.26,6.65,1.83,RED)
+    badge(438.366,1119.015,True)
+    sign('好想来',438.382,1116.046,3.946,1.547,LIGHT,'E')
+    b(438.213,1113.818,.175,.115,11.807,2.85,'brick')
+    b(438.244,1113.844,.163,.13,11.921,.79,'slate')
+    for j in range(5):
+        x=423.4+j*3.3
+        t((x,1119.94,4.87),(x,1120.71,5.064),.032,'metal')
+        b(x,1120.69,4.97,.371,.164,.139,DARK)
+        b(x,1120.631,4.946,.336,.151,.031,LIGHT)
+    for s in [-1,1]:
+        b(430+s*8.078,1119.862,.151,.346,.362,2.848,'ivory')
+    b(430,1119.94,2.52,2.943,.129,.44,RED)
+    sign('来来来  好想来',430,1120.023,2.743,.263,WHITE)
     # Telescoping doors parked behind the sidelights. 2.94 m clear gap.
     for s in (-1,1):
         x=430+s*4.965
@@ -239,3 +250,8 @@ def snack_shop(a):
     for k in range(7):
         for j in range(3):
             b(425.151+(k-3)*.287,1118.342+(j-1)*.252,.68,.27,.23,.36,PACKS[(k+j)%7])
+
+    a.flush()
+    for obj in a.col.objects:
+        obj.location.x -= 41.3
+        obj.location.y += 19.
