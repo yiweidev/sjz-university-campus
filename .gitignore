@@ -184,3 +184,15 @@
 !/qa/south08.py
 !/qa/v8-*.jpg
 !/docs/campus-v8.md
+!/scripts/residence09.py
+!/qa/link09.py
+!/qa/plane09.py
+!/qa/photo09.py
+!/qa/study09.py
+!/qa/dorm09.py
+!/src/play09.css
+!/src/study09.css
+!/src/photo09.css
+!/src/plane09.css
+!/qa/v9-*.jpg
+!/docs/campus-v9.md

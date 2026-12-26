@@ -1,0 +1,32 @@
+#walkUI #play09{background:#f5d797;color:#153d32;font-weight:700}
+#walkUI #play09 kbd{background:#285047;color:#fff}
+#walkUI #fleet09,#walkUI #timer09{position:absolute;bottom:calc(var(--gutter) + 78px);right:var(--gutter);display:flex;align-items:center;color:#fff;background:#103733e8;border:1px solid #ffffff47;border-radius:14px;backdrop-filter:blur(8px)}
+#walkUI #fleet09 button{padding:7px 10px;font-size:12px;color:#fff3ca}
+#walkUI #fleet09 #horn09{color:#abf4d5}
+#walkUI #timer09{font-variant-numeric:tabular-nums;left:var(--gutter);right:auto;bottom:auto;top:calc(var(--gutter) + 154px);color:#ffdc96;font-weight:650}
+#walkUI #fleet09[hidden],#walkUI #fleet09 button[hidden],#walkUI #timer09[hidden],#walkUI.photo #timer09{display:none}
+#walkUI #playPanel{width:min(542px,94vw);padding:22px 24px}
+#playPanel .libHead small{color:#957038;font-size:11px;letter-spacing:1px;margin-left:10px}
+#playPanel .pages09{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+#walkUI #playPanel .pages09 button{padding:11px 12px;display:grid;text-align:left;justify-content:stretch;gap:4px;color:#194940;background:#f0eddf;border-radius:11px}
+#playPanel .pages09 span,#playPanel p,#scanPanel p{font-size:12px;line-height:1.65;color:#506058}
+#playPanel #run09{border-top:1px solid #28493930;margin-top:15px;padding-top:12px}
+#playPanel h3{font-size:16px;margin:0}
+#playPanel p{margin:4px 0 9px}
+#playPanel #roomNote:not(:empty){margin:12px 0 0;color:#92502d}
+#walkUI #scanPanel{text-align:center;width:min(380px,95vw)}
+.scanMark{margin:15px auto 5px;width:113px;height:113px;position:relative;border:8px solid #fff;outline:1px solid #345b51;background:repeating-conic-gradient(#15443d 0 25%,transparent 0 50%) 0 0 / 16px 16px}
+.scanMark:before{content:'石';position:absolute;inset:31px;background:#20453d;color:#ffe4ae;font:700 28px/50px serif}
+.scanMark:after{content:'';position:absolute;inset:0 0 auto;height:3px;background:#35c78d;box-shadow:0 0 8px #55e698;animation:scan09 1.4s ease-in-out alternate infinite}
+.reading .scanMark:after{animation-duration:.28s}
+@keyframes scan09{to{transform:translateY(108px)}}
+@media(max-height:530px),(max-width:760px){
+ #walkUI #playPanel{width:min(634px,96vw);padding:10px 15px}
+ #playPanel .pages09{grid-template-columns:repeat(3,1fr);gap:4px;margin-top:5px}
+ #walkUI #playPanel .pages09 button{padding:4px 7px;font-size:12px;gap:0;white-space:normal}
+ #playPanel .pages09 span,#playPanel p{font-size:10px}
+ #walkUI #run09{margin-top:6px;padding-top:4px}
+ #walkUI #fleet09{bottom:128px}
+ #walkUI #fleet09 button{min-height:29px;padding:4px;font-size:10px}
+ #walkUI #timer09{top:84px;min-height:22px;font-size:10px;padding:4px 6px}
+}

@@ -1,3 +1,4 @@
+import {moped} from './scooter09.js';
 import {createLook} from './looks.js';
 import {attachSelected} from './selected.js';
 import * as T from 'three';
@@ -215,9 +216,10 @@ export function createAvatar() {
     anchor.support=support;
     anchor.phase=phase;
   }
+  let scooter;
   let phase=.25,seconds=0,spin=0,roll=0,turn=0,effort=0,run=0;
   const axisX=V(1,0,0);
-  function update({dt=0,speed=0,riding=false,passenger=false,first=false,grounded=true,steer=0}={}){
+  function update({dt=0,speed=0,riding=false,electric=false,lit=false,passenger=false,first=false,grounded=true,steer=0}={}){
     dt=T.MathUtils.clamp(dt,0,.1);
     const pace=abs(speed);
     run=T.MathUtils.damp(run,!riding&&!passenger?T.MathUtils.smoothstep(pace,1.92,4.4):0,17,dt);
@@ -227,7 +229,9 @@ export function createAvatar() {
     effort=T.MathUtils.damp(effort,!passenger&&!riding?min(1,pace/.91):0,15,dt);
     turn=T.MathUtils.damp(turn,T.MathUtils.clamp(steer,-1,1),10,dt);
     const jump=!grounded;
-    cycle.visible=riding;
+    cycle.visible=riding&&!electric;
+    if(riding&&electric&&!scooter)scooter=moped(root);
+    if(scooter)scooter.shell.visible=riding&&electric;
     body.visible=!first&&!pair;
     hands.visible=(!first||riding)&&!pair;
     if(first&&!riding)pair?.update(true);
@@ -243,12 +247,13 @@ export function createAvatar() {
         roll=(roll-speed*dt/.332)%(2*PI);
         // Shift into a tall gear so the crank never exceeds ~98 rpm.
         const angularSpeed=pace<7?pace/.92:7/.92+2.6*Math.tanh((pace-7)/2.392);
-        spin=(spin-Math.sign(speed)*dt*angularSpeed)%(2*PI);
+        spin=electric?0:(spin-Math.sign(speed)*dt*angularSpeed)%(2*PI);
       }
       for(const w of wheels)w.rotation.x=roll;
       gear.rotation.x=spin;
       front.rotation.y=-turn*.212;
-      bars.position.y=first ? .078:0;
+      bars.position.y=first&&!electric ? .078:0;
+      if(electric)scooter.set(front.rotation.y,roll*1.333,lit);
     }
     const breath=.003*sin(seconds*2.5)*(1-.6*effort);
     motion.sample(selected,phase,run);
@@ -282,6 +287,10 @@ export function createAvatar() {
         ankle.set(.171*s,.349+.094,.55+(selected?.102:.081));
         shoe.rotation.set(0,selected?s*.186:0,0);
       }else if(riding){
+        if(electric){
+          ankle.set(.145*s,.45,-.126);
+          shoe.rotation.set(0,s*.052,0);
+        }else{
         const pedal=pedals[i];
         pedal.position.set(.144*s,.157*s,0).applyAxisAngle(axisX,spin).add(gear.position);
         const tilt=-.056+.112*s*sin(spin);
@@ -289,6 +298,7 @@ export function createAvatar() {
         ankle.set(0,(selected?.109:.103)+.00985,selected?.107:.081).applyAxisAngle(axisX,tilt).add(pedal.position);
         ankle.y+=.094-(selected?.109:.103);
         shoe.rotation.set(tilt,selected?s*.235:0,0);
+        }
       }else{
         const progress=(phase+(s<0?.5:0))%1;
         const rollZ=step(progress,stride,stance,run,effort,shoe,ankle,s,selected,motion.walk[i],motion.run[i]);

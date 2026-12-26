@@ -1,0 +1,29 @@
+#walkUI #lens09 {position:absolute;inset:0;z-index:8;pointer-events:none;--brass09:#f5d79d}
+#walkUI #lens09[hidden],#walkUI #lens09 [hidden],#walkUI.photo #lens09 {display:none}
+#lensGuide09 {position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,94%);padding:9px 12px;border-radius:15px;background:#102e2be8;border:1px solid #fff5dc3b;color:#fef7e7;box-shadow:0 3px 20px #001e2133}
+#lensHeader09,#lensTools09 {display:flex;align-items:center;justify-content:center;gap:6px}
+#lensHeader09 b {font-size:14px;letter-spacing:1.5px;color:var(--brass09);margin-right:4px}
+#walkUI #lens09 button {pointer-events:auto;display:inline-flex;justify-content:center;align-items:center;padding:5px 9px;border-radius:8px;line-height:1.3;font-size:12px;min-height:30px;background:#ffffff14;color:#fffaf0;border:0;white-space:nowrap}
+#walkUI #lens09 button:is(:hover,:focus-visible) {background:#ffffff28;outline:1px solid #f5d79d}
+#walkUI #lens09 button[aria-pressed="true"],#walkUI #lens09 #lensSnap09 {background:var(--brass09);color:#173e34;font-weight:700}
+#walkUI #lens09 button.exhibited:before {content:"✓";margin-right:3px}
+#walkUI #lens09 #lensClose09 {font-size:20px;padding:0 7px;background:none}
+#lensCaption09 {font-size:12px;text-align:center;line-height:1.65;margin:6px 0;letter-spacing:.2px}
+#lens09.framed #lensCaption09 {color:var(--brass09)}
+#lensEdges09 {position:absolute;inset:5% 3%;color:#fff9}
+#lens09.framed #lensEdges09 {color:var(--brass09)}
+#lensEdges09 i {position:absolute;width:25px;height:25px;border:2px solid;border-width:2px 0 0 2px;opacity:.9}
+#lensEdges09 i:nth-child(2) {right:0;transform:rotate(90deg)}
+#lensEdges09 i:nth-child(3) {bottom:0;right:0;transform:rotate(180deg)}
+#lensEdges09 i:nth-child(4) {bottom:0;transform:rotate(270deg)}
+#walkUI.composing09 :is(#route,#guide,#toolsW,#travelTools,#meet) {visibility:hidden}
+@media(max-height:560px),(max-width:900px){
+ #lensGuide09 {top:6px;width:min(382px,91%);padding:4px 8px;border-radius:12px}
+ #walkUI #lens09 button {font-size:11px;min-height:25px;padding:3px 7px}
+ #lensHeader09 b {font-size:12px}
+ #lensCaption09 {font-size:11px;line-height:1.42;margin:3px 0}
+}
+@media(max-width:430px) and (orientation:portrait){
+ #lensHeader09 b {display:none}
+ #lensHeader09,#lensTools09 {gap:3px}
+}

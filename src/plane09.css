@@ -1,0 +1,74 @@
+/* The mail desk stays a native dialog so a phone's soft keyboard can resize it. */
+#walkUI #planeDock {
+ position:absolute;right:var(--gutter);top:41%;display:grid;justify-items:end;
+ gap:6px;max-width:min(244px,40%);grid-template-columns:minmax(0,1fr);color:#fff8e9;transform:translateY(-20%);
+}
+#walkUI #planeDock[hidden],#walkUI #planeDock [hidden],#walkUI.photo #planeDock {display:none!important}
+#walkUI #planePlan,#walkUI #paperTake {padding:6px 10px;color:#ffecd2;border-radius:19px;min-height:37px;gap:6px}
+#walkUI #planePlan:hover,#walkUI #paperTake:hover {color:white;background:#176050}
+#walkUI #planePlan kbd,#walkUI #paperTake kbd,#walkUI #chasePlane kbd {margin:0}
+#walkUI #paperTake {background:#f6d494;color:#123e37;max-width:100%;overflow-wrap:anywhere}
+#walkUI #paperTake kbd {background:#194d3f;color:white;flex-shrink:0}
+#walkUI #paperTake span {min-width:0;white-space:normal;overflow-wrap:anywhere}
+#walkUI #planeBeacon {display:flex;align-items:center;justify-content:center;gap:7px;padding:5px 10px;border-radius:16px;font-size:12px;color:#ffe4ab}
+#planeBeacon svg {width:13px;height:13px}
+#walkUI #flightStrip {padding:12px 14px;min-width:194px;max-width:100%;border-radius:14px}
+#flightStrip>div:first-child {display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f8e2b8;font-size:12px}
+#flightStrip b {font:700 17px/1.3 Georgia,serif;color:#fff6e4;font-variant-numeric:tabular-nums}
+#flightStrip .paperTrack {margin:8px 0 6px;background:#ffffff2e;border-radius:4px;height:3px;overflow:hidden}
+#flightStrip .paperTrack i {display:block;height:100%;background:#ffc87a;transform-origin:left}
+#flightStrip small {display:block;font-size:12px;color:#e5f2e7;overflow-wrap:anywhere}
+#walkUI #chasePlane {justify-content:center;margin-top:8px;min-height:30px;padding:4px 9px;background:#ffffff18;width:100%;font-size:12px}
+#walkUI #paperDesk {
+ pointer-events:auto;position:fixed;inset:0;margin:auto;width:min(448px,94vw);max-height:94dvh;
+ overflow-y:auto;color:#123d35;background:linear-gradient(148deg,#fffaf0,#f1e9d8);
+ border:1px solid #c8aa74;border-radius:22px;box-shadow:0 25px 75px #071d1b63;
+ padding:24px;font:14px/1.5 "Microsoft Yahei UI","PingFang SC",sans-serif;
+}
+#paperDesk::backdrop {background:#081e21a1;backdrop-filter:blur(3px)}
+#paperDesk .paperHead,#paperDesk .paperStats,#paperDesk .paperPitch,#paperDesk .paperOptions,
+#paperDesk .paperBottom,#paperDesk .paperLine,#paperDesk .paperPitch label {display:flex;align-items:center;gap:10px;justify-content:space-between}
+#paperDesk .paperHead small {color:#9b6932;font-size:11px;letter-spacing:.16em}
+#paperDesk h2 {font-family:'Songti SC',SimSun,serif;margin:3px 0 0;line-height:1.3;letter-spacing:.04em;font-size:26px}
+#walkUI #paperDesk #paperClose {font:23px Georgia,serif;padding:6px 10px;color:#31544f}
+#paperDesk .paperStats {margin:13px 0 11px;padding:10px 0;color:#517069;font-size:12px;border-block:1px solid #b9985c65;font-variant-numeric:tabular-nums}
+#walkUI #paperDesk button {color:inherit;border-radius:10px;min-height:38px}
+#walkUI #paperDesk [data-sheet] {flex:1;display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;white-space:nowrap;background:#fff9e9;border:1px solid #d5c8a4;padding:5px}
+#paperDesk [data-sheet] i {display:block;width:13px;height:16px;background:#ffdf9c;box-shadow:inset 0 0 0 1px #7752204a;clip-path:polygon(0 0,70% 0,100% 32%,100% 100%,0 100%)}
+#paperDesk [data-sheet="1"] i {background:linear-gradient(135deg,#b36b10,#ffe495,#d69527)}
+#paperDesk [data-sheet="2"] i {background:linear-gradient(135deg,#277498,#cefdf7,#72d9be)}
+#walkUI #paperDesk [data-sheet][aria-pressed=true] {background:#fff6d8;border-color:#b37935;box-shadow:0 0 0 1px #b37935;color:#713c0e}
+#walkUI #paperDesk [data-sheet]:disabled {opacity:.5}
+#paperDesk .paperLine {margin:15px 0;padding:8px 12px;background:#fffdf6;border:1px solid #d6c7a8;border-radius:11px}
+#paperDesk #paperNote {width:0;flex:1;color:#14392e;outline:none;background:none;border:0;font:inherit}
+#paperDesk #paperCount {color:#805936}
+#paperDesk .paperLine:focus-within {border-color:#236853}
+#paperDesk #paperAngle {flex:1;min-width:58px;accent-color:#1b6959}
+#paperDesk .paperPitch label {font-size:13px;gap:6px}
+#paperDesk #autoChase {width:16px;height:16px;accent-color:#1b6959}
+#paperDesk #paperDegrees {width:34px;font-size:13px;display:inline-block;color:#9f5319;font-variant-numeric:tabular-nums}
+#paperDesk #paperHelp {margin:13px 0 15px;font-size:12px;line-height:1.72;color:#45665b;text-align:left}
+#walkUI #paperDesk #sendPaper,#walkUI #paperDesk #savePaper {flex:1;position:relative;overflow:hidden;justify-content:center;border:1px solid #bfb499;min-height:43px;padding:6px}
+#walkUI #paperDesk #sendPaper {touch-action:none;user-select:none;-webkit-touch-callout:none;background:#0d5145;color:#fff8e7;border-color:#0d5145}
+#walkUI #paperDesk #sendPaper i {position:absolute;inset:0;transform:scaleX(0);transform-origin:left;background:#956129}
+#walkUI #paperDesk #sendPaper span {position:relative}
+@media(max-width:960px),(max-height:535px),(pointer:coarse) {
+ #walkUI #planeDock {top:42%;right:auto;left:50%;transform:translate(-50%,-32%);justify-items:center;max-width:52%}
+ #walkUI #planeDock #planePlan,#walkUI #planeDock #planeBeacon {display:none}
+ #walkUI #flightStrip {padding:7px 10px;min-width:172px}
+ #walkUI #flightStrip small,#walkUI #paperTake {font-size:11px}
+ #walkUI #flightStrip b {font-size:14px}
+ #walkUI #flightStrip .paperTrack {margin:4px 0}
+ #walkUI #paperTake kbd,#walkUI #chasePlane kbd {display:none}
+ #walkUI #chasePlane {min-height:27px;margin-top:4px}
+}
+@media(max-height:535px),(max-width:420px) {
+ #walkUI #paperDesk {padding:12px 16px}
+ #paperDesk h2 {font-size:20px}
+ #paperDesk .paperHead small {display:none}
+ #paperDesk .paperStats,#paperDesk .paperLine {margin:7px 0;padding:5px 8px}
+ #paperDesk #paperHelp {margin:6px 0;font-size:11px;line-height:1.55}
+ #walkUI #paperDesk #sendPaper,#walkUI #paperDesk #savePaper {font-size:12px;min-height:36px}
+ #walkUI #paperDesk .paperOptions {gap:5px}
+ #walkUI #paperDesk [data-sheet] {font-size:11px;gap:3px;padding:3px}
+}

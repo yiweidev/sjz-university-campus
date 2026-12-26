@@ -107,7 +107,7 @@ test('Sixth player joins the lobby, positions update and released IDs can be use
 test('Malformed, out-of-bounds, binary and excessive updates cannot enter the room', {timeout:5000}, async t => {
   const { join } = await fixture(t);
   for (const bad of ['broken', JSON.stringify([]), JSON.stringify([5001,...frame.slice(1)]),
-    JSON.stringify(frame.with(6,2)), JSON.stringify(frame.with(5,false)), Buffer.from('[]')]) {
+    JSON.stringify(frame.with(6,3)), JSON.stringify(frame.with(5,false)), Buffer.from('[]')]) {
     const ws = await join();
     assert.deepEqual(await get(ws), {hello:1,room:''});
     ws.send(bad);
@@ -140,6 +140,77 @@ const ride=async (ws,id) => {
   return (await until(ws,r=>r.rideResult)).rideResult;
 };
 const send=(ws,v)=>ws.send(JSON.stringify(v));
+
+// A pong follows all earlier actions on this socket, including a burst of
+// replays sent in the same TCP read. Do not race individual 'message' listeners.
+async function flush(ws) {
+  const pong=once(ws,'pong');
+  ws.ping();
+  await pong;
+}
+async function visitor(open) {
+  const ws=open(), events=[];
+  ws.on('message',(raw,binary)=>{
+    if (!binary) {
+      const msg=JSON.parse(raw);
+      if (Array.isArray(msg)) events.push(msg);
+    }
+  });
+  await once(ws,'open');
+  send(ws,{join:code,actions:9,compact:1});
+  const {hello:id}=await get(ws);
+  send(ws,frame);
+  await flush(ws);
+  return {ws,id,events};
+}
+const landing=(note,ref=0)=>['land',frame[9],...frame.slice(0,3),24.6,2,note,ref];
+
+test('Only twelve landings replay. Concurrent pickups grant one relay with the original paper and note', {timeout:4000},async t=>{
+  const {open}=await fixture(t);
+  for (const start of [1,8]) {
+    const {ws}=await visitor(open);
+    for (let i=start;i<start+7;i++) send(ws,landing('签'+i));
+    await flush(ws);
+  }
+  const pair=await Promise.all([visitor(open),visitor(open)]);
+  for (const {ws,events} of pair) {
+    assert.deepEqual(events.map(e=>e[1]),Array.from({length:12},(_,i)=>i+3));
+    send(ws,['take',14]);
+  }
+  await Promise.all(pair.map(p=>flush(p.ws)));
+  const winner=pair.find(p=>p.id===p.events.find(e=>e[0]==='take')?.[2]);
+  assert.ok(winner);
+  for (const p of pair) {
+    assert.deepEqual(p.events.slice(12),[['take',14,winner.id],...(p===winner?[]:[['lost',14]])]);
+  }
+  send(winner.ws,landing('改签',14).with(6,0));
+  await flush(winner.ws);
+  assert.deepEqual(winner.events.at(-2).slice(7),[49.2,2,'签14',2]);
+  assert.deepEqual(winner.events.at(-1).slice(0,3),['record',49.2,2]);
+});
+
+test('Action validation and room changes prevent fake landings and cross-room pickups', {timeout:4000},async t=>{
+  const {open}=await fixture(t);
+  const {ws,events}=await visitor(open);
+  send(ws,landing('长'.repeat(16)));
+  send(ws,landing('越界').with(2,1900));
+  send(ws,landing('虚构接力',42));
+  send(ws,['clay',255,256,123,0]);
+  send(ws,landing('大厅'));
+  await flush(ws);
+  assert.deepEqual(events.slice(0,3),[['lost',0],['lost',0],['lost',42]]);
+  const other=await visitor(open);
+  assert.deepEqual(other.events,[events[3]]);
+  send(other.ws,{create:true});
+  send(other.ws,frame);
+  send(other.ws,['take',1]);
+  send(other.ws,landing('私房'));
+  await flush(other.ws);
+  assert.deepEqual(other.events[1],['lost',1]);
+  assert.equal(other.events[2][9],'私房');
+  assert.deepEqual((await visitor(open)).events,[events[3]]);
+  assert.equal(events.length,4);
+});
 
 test('Names are short plain text. One passenger shares a moving bike, leaves, and is replaced', {timeout:6000},async t=>{
   const {join}=await fixture(t);

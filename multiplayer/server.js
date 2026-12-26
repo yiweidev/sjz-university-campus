@@ -16,15 +16,100 @@ function invite() {
   return Array.from(randomBytes(10),byte=>roomAlphabet[byte%32]).join('');
 }
 function newRoom(code) {
-  return {code,players:new Map(),available:new Set(),highId:0};
+  return {code,players:new Map(),available:new Set(),highId:0,planes:[],pots:[],serial:0};
+}
+
+// Only completed actions travel over the wire. The room never holds images,
+// meshes or flight state. A receipt belongs to a connection, not a slot number.
+function sendEvent(ws,body){
+  if(!ws?.events||ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>=8192)return false;
+  ws.send(body);
+  return true;
+}
+const wire=(type,...data)=>JSON.stringify([type,...data]);
+function announce(room,type,...data){
+  const body=wire(type,...data);
+  for(const peer of room.players.values())sendEvent(peer,body);
+}
+function replay(room,ws){
+  for(const row of room.planes)sendEvent(ws,wire('land',...row));
+  for(const row of room.pots)sendEvent(ws,wire('clay',...row));
+  if(room.best)sendEvent(ws,wire('best',...room.best));
+  if(room.relay)sendEvent(ws,wire('record',...room.relay));
+}
+function action(room,ws,id,v,now){
+  if(!ws.frame)return;
+  const f=ws.driver?.frame||ws.frame;
+  const [type,...args]=v;
+  const reply=(key,...data)=>sendEvent(ws,wire(key,...data));
+  if(type==='gift'&&args.length===1){
+    const target=room.players.get(args[0]),at=target?.driver?.frame||target?.frame;
+    if(!at||target===ws||f[10]!==at[10]||distance(f,at)>4||
+        !sendEvent(target,wire('gift',ws.nickname)))return reply('refused');
+    return reply('given',args[0]);
+  }
+  if(type==='clay'&&args.length===4&&args.every(i=>Number.isInteger(i)&&i>=0&&i<=255)&&args[3]<=2){
+    const exhibit=[...args,ws.nickname];
+    if(room.pots.length===4)room.pots.shift();
+    room.pots.push(exhibit);
+    const data=wire('clay',...exhibit);
+    for(const peer of room.players.values())if(peer!==ws)sendEvent(peer,data);
+    return;
+  }
+  if(type==='take'){
+    const key=Number.isSafeInteger(args[0])?args[0]:0;
+    const j=room.planes.findIndex(p=>p[0]===key),p=room.planes[j];
+    if(!p||ws.ticket||p[1]===id||p[2]!==f[10]||
+       Math.hypot(f[1]-p[3],f[2]-p[4],f[3]-p[5])>4)return reply('lost',key);
+    ws.ticket=room.planes.splice(j,1)[0];
+    return announce(room,'take',key,id);
+  }
+  if(type==='land'&&args.length===8){
+    const [site,x,y,z,dist,paper,note,ref]=args;
+    const prev=ws.ticket;
+    if(![x,y,z,dist].every(Number.isFinite)||!flag(site)||site!==f[10]||
+       Math.abs(x)>1800||Math.abs(z)>3100||y< -5||y>100||dist<0||dist>500||
+       ![0,1,2].includes(paper)||typeof note!=='string'||[...note].length>15||
+       !Number.isSafeInteger(ref)||(ref&&ref!==prev?.[0]))return reply('lost',Number.isSafeInteger(ref)?ref:0);
+    const r=n=>Math.round(n*100)/100;
+    const total=r((ref?prev[6]:0)+dist),legs=ref?prev[9]+1:1;
+    const msg=ref?prev[8]:note.replace(/[\p{C}<>]/gu,'').trim();
+    const plane=[++room.serial,id,site,r(x),r(y),r(z),total,ref?prev[7]:paper,msg,legs];
+    if(ref)ws.ticket=null;
+    if(room.planes.length===12)room.planes.shift();
+    room.planes.push(plane);
+    announce(room,'land',...plane);
+    if(ref&&(!room.relay||total>room.relay[0])){
+      room.relay=[total,legs,ws.nickname];
+      announce(room,'record',...room.relay);
+    }
+    return;
+  }
+  // A casual split timer. The client determines the objective, the server
+  // checks sequence, site, approximate position and elapsed monotonic time.
+  if(type==='split'&&args.length===1&&f[10]===0){
+    const i=args[0];
+    const inside=(x,z,r)=>Math.hypot(f[1]-x,f[3]-z)<r;
+    if(i===0&&inside(274,-220,38)){ws.race=[now,1];return}
+    if(!ws.race||ws.race[1]!==i)return;
+    if((i===1&&inside(-162,-205,55)&&f[2]>8)||(i===2&&inside(248,-302,24))){
+      ws.race[1]++;return;
+    }
+    if(i===3&&inside(-6.4,498,9)){
+      const ms=Math.round(now-ws.race[0]);ws.race=null;
+      if(ms>0&&(!room.best||ms<room.best[0])){
+        room.best=[ms,ws.nickname];announce(room,'best',...room.best);
+      }
+    }
+  }
 }
 
 function validFrame(v) {
   if (!Array.isArray(v) || v.length !== 10 || !v.every(Number.isFinite)) return false;
   const [x, y, z, yaw, speed, avatar, bike, ground, steer, site] = v;
   return Math.abs(x) <= 5000 && y >= -100 && y <= 200 && Math.abs(z) <= 5000 &&
-    Math.abs(yaw) <= 3.15 && Math.abs(speed) <= 20 && Math.abs(steer) <= 1 &&
-    [avatar, bike, ground, site].every(flag);
+    Math.abs(yaw) <= 3.15 && Math.abs(speed) <= 30 && Math.abs(steer) <= 1 &&
+    [avatar, ground, site].every(flag) && (flag(bike)||bike===2);
 }
 
 function displayName(value, id) {
@@ -131,7 +216,7 @@ function pack(frame) {
   out.writeInt16LE(Math.round(a*10000),14);
   out.writeInt16LE(Math.round(speed*1000),16);
   out.writeInt8(Math.round(steer*100),18);
-  out[19] = style | bike<<1 | grounded<<2 | site<<3;
+  out[19] = style | Number(!!bike)<<1 | grounded<<2 | site<<3 | Number(bike===2)<<4;
   return out;
 }
 
@@ -259,6 +344,8 @@ export async function startServer(env = process.env) {
       release(ws);
       if (id && room.players.get(id) === ws) {
         room.players.delete(id);
+        for(const plane of room.planes)if(plane[1]===id)plane[1]=0;
+        ws.ticket=ws.race=null;
         room.available.add(id);
         while (room.highId && room.available.delete(room.highId)) room.highId--;
         if (!room.players.size && room.code) rooms.delete(room.code);
@@ -278,13 +365,14 @@ export async function startServer(env = process.env) {
         ws.nickname = displayName(ws.name,id);
       }
       ws.send(JSON.stringify({hello:id,room:room.code}));
+      if(ws.events)replay(room,ws);
     };
     const close = (n, msg) => {
       vacate();
       ws.close(n, msg);
       setTimeout(() => { if (ws.readyState !== WebSocket.CLOSED) ws.terminate(); }, 1500).unref();
     };
-    let room, id = 0, budget = 32, changes = 8, prev = performance.now();
+    let room, id = 0, actions = 8, budget = 32, changes = 8, prev = performance.now();
     const expiry = setTimeout(() => close(4001, 'Join timeout'), 5000);
     ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
@@ -293,6 +381,7 @@ export async function startServer(env = process.env) {
     ws.on('message', (raw, binary) => {
       if (ws.readyState !== WebSocket.OPEN) return;
       const now = performance.now();
+      actions = Math.min(8,actions+(now-prev)/400);
       changes = Math.min(8,changes+(now-prev)/1000);
       budget = Math.min(32, budget + 30 * (now - prev) / 1000);
       prev = now;
@@ -303,7 +392,7 @@ export async function startServer(env = process.env) {
       catch { return close(4003, 'Invalid JSON'); }
       if (!id) {
         if (v?.join!=='public') return close(4001,'Use the new public lobby');
-        ws.compact = v.compact===1;
+        ws.compact = v.compact===1;ws.events=v.actions===9;
         ws.name = v.name;
         return enter(lobby);
       }
@@ -326,6 +415,10 @@ export async function startServer(env = process.env) {
         const result = v.ride === 0 ? 'off' : board(ws, room.players.get(v.ride));
         ws.send(JSON.stringify({ rideResult: result }));
         return;
+      }
+      if(ws.events&&Array.isArray(v)&&typeof v[0]==='string'){
+        if(actions<1)return;
+        actions--;action(room,ws,id,v,now);return;
       }
       if (!validFrame(v)) return close(4003, 'Invalid frame');
       const nextFrame = [id, ...v];

@@ -19,14 +19,6 @@
 #walkUI #getOut,#walkUI .actionPanel .main07{background:#17483d;color:#fff8df;width:100%;margin-top:13px;min-height:39px;padding:8px 12px}
 #walkUI #passport{color:#ffde9e}
 #recessBody p{font-size:14px;line-height:1.65;margin:10px 0}
-#answers07{display:grid;gap:6px}
-#walkUI #answers07 button{background:#efeadd;color:#15463e;justify-content:flex-start;padding:10px 16px}
-#walkUI #answers07 button:disabled{opacity:.45}
-#band07{height:16px;position:relative;background:#e3dcc8;border-radius:12px}
-#band07 i{width:28%;height:100%;position:absolute;background:#489777;border-radius:10px}
-#band07 b{width:5px;position:absolute;top:-5px;bottom:-5px;background:#713a20;box-shadow:0 0 0 2px #fff;border-radius:3px}
-#potBox{text-align:center;margin-bottom:13px}
-#potBox svg{width:160px;height:104px;stroke:none;display:inline-block}
 .medal07{display:grid;place-items:center;background:#ffda9a;border-radius:12px;font-weight:bold;color:#744712}
 #walkUI #warp .campusTabs{flex-wrap:wrap}
 #walkUI #warp .campusTabs button{padding-inline:9px}
@@ -41,7 +33,6 @@
  #walkUI #travelTools button{padding:4px 6px}
  #walkUI #passport kbd{display:none}
  #tripList b,#liftLevels strong{min-width:26px;font-size:13px}
- #potBox svg{height:71px}
 }
 @media(max-height:530px) and (min-width:560px){
  #liftLevels,#tripList{grid-template-columns:repeat(4,1fr)}

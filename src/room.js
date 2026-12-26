@@ -10,12 +10,12 @@ function unpack(buffer) {
    list.push([view.getUint32(i,true),view.getInt32(i+4,true)/1000,
      view.getInt16(i+12,true)/100,view.getInt32(i+8,true)/1000,
      view.getInt16(i+14,true)/10000,view.getInt16(i+16,true)/1000,
-     bits&1,bits>>1&1,bits>>2&1,view.getInt8(i+18)/100,bits>>3&1]);
+     bits&1,bits&16?2:bits>>1&1,bits>>2&1,view.getInt8(i+18)/100,bits>>3&1]);
  }
  return list;
 }
 
-export function createRoom({scene,cam,state,notify,reset,choose,spread}){
+export function createRoom({scene,cam,state,notify,reset,choose,spread,event=()=>{},light}){
  const $=id=>document.getElementById(id);
  const hud=$('walkUI');
  hud.insertAdjacentHTML('beforeend',`
@@ -66,6 +66,7 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
  }
  function clear(){
    for(const id of peers.keys())drop(id);
+   if(me)event('reset',[]);
    me=people=driver=passenger=pending=0;sendAt=0;ownName='';code='';latest={};lastPost='';ready(false);
  }
  function leave(){
@@ -86,7 +87,7 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
    if(!me||switching||socket?.readyState!==1||socket.bufferedAmount>4096)return;
    const s=state(),n=v=>Math.round(v*1000)/1000;
    const packet=JSON.stringify([n(s.pos.x),n(s.pos.y),n(s.pos.z),n(Math.atan2(Math.sin(s.a),Math.cos(s.a))),
-    n(T.MathUtils.clamp(s.speed,-20,20)),s.player,+s.riding,+s.grounded,n(s.steer),s.site]);
+    n(T.MathUtils.clamp(s.speed,-30,30)),s.player,s.electric?2:+s.riding,+s.grounded,n(s.steer),s.site]);
    const now=performance.now();
    if(!force && packet===lastPost && now<repeatAt)return;
    lastPost=packet;repeatAt=now+1200;
@@ -168,7 +169,7 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
      const pilot=peers.get(seats[me]);
      const next=pilot?.bike&&s.site===pilot.site?pilot.id:0;
      const other=[...peers.values()].find(p=>p.driver===me)?.id||0;
-     if(next!==driver)notify(next?'正在搭乘 '+pilot.name+' 的自行车 · F 下车':'后座行程结束');
+     if(next!==driver)notify(next?'正在搭乘 '+pilot.name+' 的车 · F 下车':'后座行程结束');
      if(other!==passenger)notify(other?peers.get(other).name+' 已坐上后座':'后座同伴已下车');
      driver=next;passenger=other;
    }
@@ -195,7 +196,7 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
      root.visible=s.site===p.site&&ds<220*220&&(paired||ds>.19);
      p.node.hidden=true;
      if(!root.visible)continue;
-     p.obj.update({dt,speed:paired?s.speed:p.speed,riding:!!p.bike,grounded:!!p.grounded,steer:p.steer,passenger:!!p.driver});
+     p.obj.update({dt,speed:paired?s.speed:p.speed,riding:!!p.bike,electric:p.bike===2,lit:light?.(),grounded:!!p.grounded,steer:p.steer,passenger:!!p.driver});
      if(ds>70*70||Math.abs(root.position.y-s.pos.y)>3.45||s.photo||(paired&&s.first))continue;
      sample.set(0,2.05,p.driver?.66:0).applyQuaternion(root.quaternion).add(root.position).project(cam);
      if(Math.abs(sample.x)>.95||Math.abs(sample.y)>.94||sample.z>1||sample.z< -1)continue;
@@ -239,14 +240,18 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
    const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
    ws.binaryType='arraybuffer';socket=ws;status.textContent='正在加入…';busy(true);
    const alarm=setTimeout(()=>{if(socket===ws&&!me)ws.close()},8000);
-   ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({join:'public',name:state().name,compact:1}))};
-   ws.onmessage=event=>{
+   ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({join:'public',name:state().name,compact:1,actions:9}))};
+   ws.onmessage=message=>{
      if(socket!==ws)return;
-     if(event.data instanceof ArrayBuffer){
-       if(me&&!switching)receive(unpack(event.data),latest);
+     if(message.data instanceof ArrayBuffer){
+       if(me&&!switching)receive(unpack(message.data),latest);
        return;
      }
-     const data=JSON.parse(event.data);
+     const data=JSON.parse(message.data);
+     if(Array.isArray(data)){
+       if(me&&!switching)event(data[0],data.slice(1));
+       return;
+     }
      if(data.hello){
        const wasPrivate=!!code,wasJoined=!!me;
        clearTimeout(alarm);clear();me=data.hello;people=1;code=data.room||'';
@@ -261,8 +266,8 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
        const result=data.rideResult;
        if(pending<0&&result!=='off')return;
        if(result==='ok'&&pending>0&&peers.has(pending)){
-         driver=pending;notify('正在搭乘 '+peers.get(driver).name+' 的自行车 · F 下车');
-       }else if(result!=='off')notify(result==='full'?'后座已有人，试试另一辆车':'请靠近同校区的自行车再按 F');
+         driver=pending;notify('正在搭乘 '+peers.get(driver).name+' 的车 · F 下车');
+       }else if(result!=='off')notify(result==='full'?'后座已有人，试试另一辆车':'请靠近同校区的车再按 F');
        pending=0;
      }else if(me&&data.names){
        const changed=latest.campus!==data.campus||people!==data.online;
@@ -287,6 +292,14 @@ export function createRoom({scene,cam,state,notify,reset,choose,spread}){
  }
  window.addEventListener('pagehide',leave);
  return {tick,enter,leave,interact,prompt,detach,follow,
+   me:()=>me,
+   people:()=>[...peers.values()].filter(p=>p.obj.root.visible).map(p=>({id:p.id,name:p.name,x:p.target.x,y:p.target.y,z:p.target.z})),
+   send(type,data){
+    if(!me||switching||socket?.readyState!==1||socket.bufferedAmount>4096)return false;
+    post(true);
+    socket.send(JSON.stringify([type,...data]));
+    return true;
+   },
    anyNearby(test){for(const p of peers.values())if(p.obj.root.visible&&test(p.obj.root.position))return true;return false},
    arrive(){if(me){detach();spread(me)}},
    get seated(){return !!driver},

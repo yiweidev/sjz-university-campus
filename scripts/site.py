@@ -167,13 +167,15 @@ def other(a):
    u=(i-6.5)*4.12;b(620+u,y,12,4.16,61,1.2+2.5*cos(u*pi/56),'pearl')
    b(620+u,y,13.2+2.5*cos(u*pi/56),.22,61,.16,'metal')
   for j in range(11):b(592.9,y-26+5.2*j,0,.95,.58,12.38,'ivory')
- a.group('s_life','学生生活区',558,1000,24,'生活','校园南端的学生公寓沿东西向成排分布。楼间小路连接运动区与生活服务设施。',[772,1269,216,513,1018,0])
+ a.group('s_life','学生生活区',558,1000,24,'生活','校园南端的学生公寓沿东西向成排分布。楼间小路连接运动区与生活服务设施。六栋公寓开放门厅、楼梯和六层示范寝室，室内按公开资料推定。',[772,1269,216,513,1018,0])
+ from residence09 import residence
  for y in [956,1002,1048]:
   for x in [547,639]:
-   bl(x,y,78,17,6,'#daac8b',fh=3.23)
-   for i in range(7):b(x-33+11*i,y+8.69,0,1.1,.55,19.4,'ivory')
+   residence(a,x,y)
    for dy in (-14,14):a.row((x-35,y+dy),(x+35,y+dy),10,7.4,'plane')
    a.road([(x-43,y+21),(x+43,y+21)],3,True)
+ a.trees[:]=[p for p in a.trees if not any(abs(a.cx+p[0]-x)<2.48 and 7.8<a.cy-p[1]-y<21 for x in (547,639) for y in (956,1002,1048))]
+ a.group('s_lifeservice','生活区配套')
  # Student residence/shop row is constructed together with the gate.
  bl(456,1028,65,21,3,'brick');bl(461,964,64,32,3,'ivory')
  bl(305,1041,40,66,2,'#969b8c')
@@ -236,7 +238,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.8-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-0.9-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
 build()

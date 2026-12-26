@@ -7,6 +7,7 @@ let game;
 import {libraryFinish,libraryScene} from './library.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {residenceFinish,residenceDetails} from './residence09.js';
 import {gateFinish,shutters} from './gate08.js';
 import {daylight} from './daylight.js';
 import {refineSurface} from './surface08.js';
@@ -21,7 +22,7 @@ document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbe
 const pois=JSON.parse($('poi').textContent), byId=Object.fromEntries(pois.map(p=>[p.id,p]));
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,1,5000),clock={value:0},dark={value:0};
 let renderer,ctrl,site='s',night=false,anim=true,tags=true,plants=true,flight=null,tour=null,selected=null,manual=false,dirty=true,last=0,elapsed=0;
-let drawLibrary,lastLibraryTime=0;
+let dorms,drawLibrary,lastLibraryTime=0;
 function campusFinish(m,id){
  const name=m.name,shop=id==='s_shop',prev=m.onBeforeCompile,key=m.customProgramCacheKey();
  const ceiling=/ceiling/i.test(name),tile=/shoptile|SJ_walk/.test(name),wood=/rgb(d8aa73|985f39)/i.test(name);
@@ -106,6 +107,7 @@ function loadMap(gltf){
   }
   let ob=new T.Mesh(o.geometry,o.material);ob.applyMatrix4(o.matrixWorld);
   ob.castShadow=ob.receiveShadow=true;ob.userData.pid=id;
+  if(id?.startsWith('s_res'))residenceFinish(ob.material,dark);
   if(id==='s_southgate'||id==='s_frontage'||id==='s_parking')gateFinish(ob.material,dark);
   if(id?.startsWith('s_lib')){
    ob.material=ob.material.clone();
@@ -282,6 +284,7 @@ function resize(){
 }
 function draw(){
  const now=performance.now();
+ dorms?.(game?.active&&site==='s'?game.pos:null);
  drawLibrary?.(game?.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,quality,game?.active&&site==='s'&&game.doorVisitor());
  game?.shutters?.(game.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,game.gateVisitor());
  lastLibraryTime=now;
@@ -375,7 +378,7 @@ async function start(){
    for(let i=0;i<c.height;i++)img.data.set(bytes.subarray(i*n,i*n+n),(c.height-1-i)*n);
    g.putImageData(img,0,0);return c
   },
-  light,quality:()=>quality,
+  light,direction:()=>direction.value,quality:()=>quality,
   site:()=>site,
   render(){renderer.render(scene,cam)},
   walk(s){
@@ -386,7 +389,7 @@ async function start(){
   nearby:()=>selected?.id
  });
  if(capture)window.walk=game.probe;
- game.shutters=shutters(sites.s);
+ game.shutters=shutters(sites.s);dorms=residenceDetails(sites.s);
  if(!new URLSearchParams(location.search).has('map'))game.enter();
  draw();
  const loader=$('load');

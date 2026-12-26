@@ -1,3 +1,6 @@
+import {play09} from './play09.js';
+import {planes09} from './plane09.js';
+import {photo09} from './photo09.js';
 import {pedestrians} from './pedestrians.js';
 import {postcard} from './postcard.js';
 import {atLibrarySteps,floorGuide,insideLibrary,nearDoor} from './library.js';
@@ -13,6 +16,7 @@ import {createRoom} from './room.js';
 const $=id=>document.getElementById(id);
 const V=T.Vector3, {min,max,abs,sin,cos,PI,hypot,atan2,round,exp}=Math;
 const clamp=T.MathUtils.clamp;
+const atDorm=p=>[147,239].some(x=>Math.abs(p.x-x)<39)&&[356,402,448].some(z=>Math.abs(p.z-z)<8.61);
 const icons={
   nav:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z M9 3v16M15 5v16',
   sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
@@ -78,7 +82,7 @@ export function createGame(api){
  for(const p of stops){p.name=byId[p.id].name;p.site=p.id[0]}
  const student=createAvatar();scene.add(student.root);
  const pos=student.root.position,velocity=new V(),delta=new V(),forward=new V(),focus=new V(),desired=new V(),gaze=new V(),aim=new V(),keys=new Set();
- let nickname='',wide=false,aboard=false,driverAngle=0;
+ let electric=false,nickname='',wide=false,aboard=false,driverAngle=0;
  const store='sjzc-paper-v2';
  let player=0,checks=new Set(),canSave=true,active=false,physics,first=false,riding=false,grounded=true,speed=0,vy=0;
  let yaw=0,pitch=.098,dist=4.32,spawn,target,near,drag=null,stick=null,joyX=0,joyF=0,frameTurn=0,bob=0;
@@ -161,6 +165,7 @@ export function createGame(api){
   inputReset();if(open)stampUI();
  }
  function jumpTo(p){
+  travelled();
   cabin.cancel();
   room.detach();aboard=false;menu(false);
   if(p.site!==api.site())api.walk(p.site);
@@ -175,7 +180,7 @@ export function createGame(api){
  function enter(){
   const stopId=api.nearby();
   arrival.show();
-  if(!api.capture&&!arrival.open&&nickname)room.enter();
+  if((!api.capture&&!arrival.open&&nickname)||(api.capture&&launch.has('online')))room.enter();
   const same=spawn?.site===api.site()&&!stopId;
   active=true;document.body.classList.add('explore');api.walk(api.site());
   if(!physics)initPhysics();
@@ -188,7 +193,8 @@ export function createGame(api){
   }else{menu(false);stampUI();game.needsShadow=true;tick(0,0)}
  }
  function leave(){
-  cabin.cancel();activities.update(false,0);guide.update(false);
+  travelled();cabin.cancel();activities.update(false,0,0);guide.update(false);
+  play.hide();
   crowd?.update(pos,api.site(),0,api.quality(),false);room.leave();
   menu(false);active=false;inputReset();document.body.classList.remove('explore');
   rings.visible=student.root.visible=false;cam.fov=41;cam.updateProjectionMatrix();scene.fog=null;api.map();
@@ -215,16 +221,16 @@ export function createGame(api){
  function character(){
   player=1-player;student.select?.(player);save();message(hasSelected()?(player?'Boy 7 · 红领带':'Girl 5 · 红蝴蝶结'):(player?'银发 · 黑衬衫':'黑发 · 针织开衫'))
  }
- function toggleBike(){
+ function toggleBike(power=false){
   if(room.seated){room.detach();return}
-  if(!grounded)return;
-  if(!riding&&(insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos))){message('馆内请步行，出门后可召唤单车');return}
+  if(!grounded&&!riding)return;
+  if(!riding&&(atDorm(pos)||insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos))){message('馆内请步行，出门后可召唤单车');return}
   if(riding)room.detach();
-  riding=!riding;bikeVel=0;velocity.setScalar(0);speed=0;
+  riding=!riding;electric=riding&&power===true;bikeVel=0;velocity.setScalar(0);speed=0;
   $('rideW').querySelector('span').textContent=riding?'收车':'召唤单车';
   $('jumpW').disabled=riding;
   if(first)pitch=riding?.18:0;
-  message(riding?'骑行中　W 前进，A / D 转向':'已下车')
+  message(electric?'小电驴已解锁 · Z 鸣笛 · B 归还':riding?'骑行中　W 前进，A / D 转向':'已下车')
  }
  function view(){
   first=!first;pitch=first?(riding?.18:0):.098;
@@ -252,9 +258,10 @@ export function createGame(api){
       [[0,'#03111e'],[.5,'#174560'],[1,'#071726']]:
       [[0,'#75b8d7'],[.38,'#d7eae4'],[.55,'#fdf0d4'],[1,'#b5ccb4']])sky.addColorStop(stop,color);
    g.fillStyle=sky;g.fillRect(0,0,out.width,out.height);g.drawImage(canvas,0,0);
+   const stamp=lens.capture(out);if(stamp)asCard=true;
    const credit=['© OpenStreetMap contributors'];
    if(hasSelected()) credit.push((player?'Boy 7':'Girl 5')+' · Reddit Rabbit · CC BY 4.0 · 校园改编');
-   const output=asCard?postcard(out,{byId,pos,site:api.site(),period:api.light.state().period,credit}):out;
+   const output=asCard?postcard(out,{byId,pos,site:api.site(),period:api.light.state().period,credit,stamp,cat:ctx.catStamp()}):out;
     g.font='12px sans-serif';
    if(credit.length>1&&g.measureText(credit.join('    |    ')).width+16<=out.width)
     credit.splice(0,credit.length,credit.join('    |    '));
@@ -277,7 +284,11 @@ export function createGame(api){
  }
  mount();
  $('viewW').querySelector('span').textContent=first?'第三人称':'第一人称';
- const room=createRoom({scene,cam,notify:message,
+ const lit=()=>['黄昏','星夜'].includes(api.light.state().period)||api.light.state().dark>.28;
+ const room=createRoom({scene,cam,notify:message,light:lit,
+  event(type,data){
+    activities.event(type,data);planes.event(type,data);play.event(type,data)
+  },
   reset(){menu(false);velocity.setScalar(0);speed=bikeVel=0},
   choose(id){
    if(player!==id)character();
@@ -292,11 +303,11 @@ export function createGame(api){
    pos.y=physics.ground(pos.x,pos.z,pos.y+.3)??pos.y;
   },
   state:()=>({name:nickname,first,pos,a:student.root.rotation.y,speed:(riding?bikeVel:velocity.dot(forward))<0?-speed:speed,
-    player,riding,grounded,steer:clamp((riding?(keys.has('KeyD')?1:keys.has('KeyA')?-1:joyX):0)+frameTurn,-1,1),site:+(api.site()==='n'),photo})
+    player,riding,electric,grounded,steer:clamp((riding?(keys.has('KeyD')?1:keys.has('KeyA')?-1:joyX):0)+frameTurn,-1,1),site:+(api.site()==='n'),photo})
  });
  function home(){
    if(riding)toggleBike();
-   riding=false;$('jumpW').disabled=false;$('rideW').querySelector('span').textContent='召唤单车';
+   electric=riding=false;$('jumpW').disabled=false;$('rideW').querySelector('span').textContent='召唤单车';
    jumpTo(stops[0]);message('已回到南校区东门');
  }
  function wideView(){
@@ -317,7 +328,7 @@ export function createGame(api){
      if(hypot(candidate.x-bx,candidate.z-bz)>.045)continue;
      const opts=stops.filter(p=>p.site===site);
      const dest=opts.sort((a,b)=>hypot(a.x-bx,a.z-bz)-hypot(b.x-bx,b.z-bz))[0];
-     cabin.cancel();room.detach();aboard=false;menu(false);entranceView=false;
+     travelled();cabin.cancel();room.detach();aboard=false;menu(false);entranceView=false;
      if(site!==api.site())api.walk(site);
      spawn=target=dest;pos.copy(candidate);grounded=true;vy=speed=bikeVel=0;
      velocity.setScalar(0);game.needsShadow=true;stampUI();tick(0,0);
@@ -363,19 +374,35 @@ export function createGame(api){
  game.gateVisitor=()=>room.anyNearby(p=>Math.abs(p.x-10.4)<5.8&&Math.abs(p.z-491.3)<10);
  function pause07(){inputReset();speed=bikeVel=vy=0;grounded=true;velocity.setScalar(0)}
  function orient07(a,b){entranceView=false;yaw=a;pitch=b;student.root.rotation.y=-a}
- const activities=recess(sites.s,pos,{pause:pause07,notify:message,
+ function travelled(){activities.resetFloor();play.cancelRace()}
+ const ctx={sites,byId,scene,cam,canvas,pos,notify:message,pause:pause07,site:api.site,render:api.render,
+  warp,changeLight,light:api.light.state,direction:api.direction,physics:()=>physics,active:()=>active,
+  enabled:()=>active&&!arrival.open&&!open&&!room.open&&!activities.open&&!guide.open&&!cabin.locked&&!photo&&!play.open&&!planes.open,
+  name:()=>nickname||room.probe().ownName||'同学',people:room.people,npcs:()=>crowd?.state()||[],student:()=>player,
+  send:room.send,online:()=>!!room.me(),me:room.me,catStamp:()=>activities.catStamp(),paper:()=>activities.paper(),
+  tone:key=>play.tone(key),stage:step=>play.stage(step),
+  scan(){
+   if(room.seated||!grounded||cabin.locked)return false;
+   if(riding)toggleBike();
+   toggleBike(true);return electric;
+  },
+  start(){home();return activities.raceStart()},
+  plan:()=>planes.planner(),shoot:()=>lens.shoot(),lesson:()=>lens.toggle(),book:()=>activities.book(),
+  passenger:()=>room.seated,
+
   travel(x,z,a,n){
    if(n===6){jumpTo(stops.find(p=>p.id==='s_lib'));return}
-   if(!warp('s',x,z)){message('请在传送地图上另选附近的道路');return}
+   if(!warp(n===7?'n':'s',x,z)){message('请在传送地图上另选附近的道路');return}
    if(riding)toggleBike();
-   orient07(a,n===4||n===5?-.03:-.13);tick(0,0);
+   orient07(a,n===7?.21:n===8?-.39:n===4||n===5?-.03:-.13);tick(0,0);
   }
- });
+ };
+ const play=play09(ctx),activities=recess(ctx),planes=planes09(ctx),lens=photo09(ctx);
  const cabin=elevator(sites.s,pos,{pause:pause07,orient:orient07,notify:message,onTrip:activities.ride});
  const guide=floorGuide({pos,
   pause(){menu(false);bikeVel=speed=0;velocity.setScalar(0)},
   travel(i,h){
-   cabin.cancel();room.detach();aboard=false;
+   travelled();cabin.cancel();room.detach();aboard=false;
    if(riding)toggleBike();
    if(i<0){jumpTo(stops.find(p=>p.id==='s_lib'));return}
    const x=-165.62,z=-210.50,y=physics.ground(x,z,h+.24);
@@ -386,14 +413,15 @@ export function createGame(api){
    message('已到达图书馆 '+(i+1)+' 层');
   }
  });
- const actions={KeyH:changeLight,KeyQ:()=>activities.book(),KeyL:()=>guide.toggle(),KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:()=>cabin.act()||activities.act()||collect(),KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
+ const actions={KeyI:play.menu,KeyK:()=>lens.toggle(),KeyX:()=>lens.shoot(),KeyZ:play.horn,KeyU:play.scan,
+  KeyH:changeLight,KeyQ:()=>activities.book(),KeyL:()=>guide.toggle(),KeyF:interact,KeyT:()=>$('tele').click(),KeyG:()=>$('wide').click(),KeyC:character,KeyB:toggleBike,KeyE:()=>cabin.act()||planes.act()||lens.act()||activities.act()||collect(),KeyV:view,KeyN:changeSite,KeyM:()=>menu(!open),
   Digit7:()=>{if(!arrival.open)$('goSouthGate').click()},KeyR:home,Space:jump,Escape:()=>open?menu(false):leave()};
  for(let i=1;i<=6;i++)actions['Digit'+i]=()=>jumpTo(options()[i-1]);
  const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
  window.addEventListener('keydown',e=>{
   if(!active||room.open||arrival.open||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
   const c=e.code;
-  if(activities.open)return;
+  if(activities.open||planes.open||play.open)return;
   if(cabin.locked&&cabin.key(c)){e.preventDefault();return}
   if(guide.open){if(c==='KeyL'&&!e.repeat)guide.toggle();return}
   if(photo){
@@ -438,9 +466,10 @@ export function createGame(api){
  function tick(dt,t){
   scene.fog=api.light.fog;
   const pilot=room.follow(dt);
-  const visible07=active&&api.site()==='s'&&!photo&&!open&&!arrival.open&&!room.open&&!guide.open&&!activities.open&&!pilot;
-  cabin.update(dt,visible07);
-  activities.update(visible07&&!cabin.locked&&$('callCar').hidden,t);
+  const free=active&&!photo&&!open&&!arrival.open&&!room.open&&!guide.open&&!activities.open&&!play.open&&!planes.open&&!pilot;
+  cabin.update(dt,free&&api.site()==='s');
+  activities.update(free&&!cabin.locked&&$('callCar').hidden,t,dt);
+  const boost=activities.buff()>0?1.23:1;
   const w=clamp(pressed('KeyW')+pressed('ArrowUp')-pressed('KeyS')-pressed('ArrowDown')+joyF,-1,1);
   const d=pressed('KeyD')-pressed('KeyA'), arrows=pressed('ArrowRight')-pressed('ArrowLeft');
   const steer=clamp(arrows+(riding?d:0)+joyX,-1,1);
@@ -449,19 +478,22 @@ export function createGame(api){
   forward.set(sin(yaw),0,-cos(yaw));
   aim.copy(forward);
   if(riding){
-   bikeVel+=((pressed('Space')?0:(w>0?(sprint?17:12):3.15)*w)-bikeVel)*(1-exp(-dt*(pressed('Space')?9:w<0?5.4:w>0?1.87:1.68)));
+   const cruise=electric?(sprint?23:18):(sprint?17:12);
+   const thrust=electric?(play.empty?0:3.18):1.87;
+   const speedGoal=pressed('Space')||!thrust?0:(w>0?cruise*boost:3.15)*w;
+   bikeVel+=(speedGoal-bikeVel)*(1-exp(-dt*(pressed('Space')?9:w<0?5.4:w>0&&thrust?thrust:1.68)));
    velocity.copy(forward).multiplyScalar(bikeVel)
   }else{
    aim.multiplyScalar(w);aim.x+=cos(yaw)*d;aim.z+=sin(yaw)*d;
    if(aim.lengthSq()>1)aim.normalize();
-   velocity.lerp(aim.multiplyScalar(sprint?4.55:1.65),1-exp(-dt*(grounded?12:5)));
+   velocity.lerp(aim.multiplyScalar(boost*(sprint?4.55:1.65)),1-exp(-dt*(grounded?12:5)));
   }
-  if(open||guide.open||activities.open||cabin.locked||arrival.open||room.open||pilot){velocity.setScalar(0);bikeVel=0}
+  if(open||guide.open||activities.open||planes.open||play.open||cabin.locked||arrival.open||room.open||pilot){velocity.setScalar(0);bikeVel=0}
   if(pilot){
    if(!aboard){yaw=-pilot.a;pitch=first?.035:.098;$('rideW').querySelector('span').textContent='下后座'}
    else yaw+=atan2(sin(driverAngle-pilot.a),cos(driverAngle-pilot.a));
    driverAngle=pilot.a;
-   pos.set(pilot.x,pilot.y,pilot.z);grounded=true;riding=false;
+   pos.set(pilot.x,pilot.y,pilot.z);grounded=true;electric=riding=false;
    student.root.rotation.y=pilot.a;
   }else if(aboard){
    $('rideW').querySelector('span').textContent='召唤单车';
@@ -483,7 +515,7 @@ export function createGame(api){
     if(pos.y<=floor){pos.y=floor;grounded=true;vy=0}else grounded=false;
    }
   }
-  if(riding&&grounded&&(insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos))){
+  if(riding&&grounded&&(atDorm(pos)||insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos))){
     toggleBike();message('已收车，请步行进入');
   }
   if(entranceView&&!photo&&!riding&&pos.x< -105){
@@ -528,9 +560,12 @@ export function createGame(api){
   }
   cam.lookAt(aim.copy(cam.position).add(gaze));
   student.root.visible=photo||first||cabin.aboard||focus.distanceTo(cam.position)>.55;
-  student.update({passenger:!!pilot,dt:open?0:dt,speed:(riding?bikeVel:w)*speed<0?-speed:speed,riding,grounded,first:(first||cabin.aboard)&&!photo,steer:clamp(steer+frameTurn,-1,1)});
+  student.update({passenger:!!pilot,electric,lit:lit(),dt:open?0:dt,speed:(riding?bikeVel:w)*speed<0?-speed:speed,riding,grounded,first:(first||cabin.aboard)&&!photo,steer:clamp(steer+frameTurn,-1,1)});
   room.tick(dt);
   crowd?.update(pos,api.site(),t,api.quality(),showPeople&&active&&!photo&&!arrival.open&&!cabin.locked);
+  play.tick(dt,{active,electric,riding,speed,grounded,angle:student.root.rotation.y,lit:lit(),pilot:!!pilot,visible:free&&!cabin.locked});
+  planes.tick(dt,t);
+  lens.tick(dt,t);
   frameTurn*=exp(-dt*12);
   if(target){
    glider.position.y=2.92+.14*sin(t*2.3);
@@ -543,8 +578,8 @@ export function createGame(api){
   nearest()
  }
  if(api.capture)game.probe={
-  state:()=>({active,site:api.site(),pos:pos.toArray(),yaw,pitch,first,photo,riding,grounded,speed,player,wide,aboard,near:near?.id,target:target?.id,checks:[...checks]}),
-  people:()=>crowd?.state(),lift:cabin.state,activity:activities.state,room:room.probe,
+  state:()=>({active,site:api.site(),pos:pos.toArray(),yaw,pitch,first,photo,riding,electric,grounded,speed,player,wide,aboard,near:near?.id,target:target?.id,checks:[...checks]}),
+  play:play.state,plane:()=>planes.state(),photo09:()=>lens.state(),people:()=>crowd?.state(),lift:cabin.state,activity:activities.state,room:room.probe,
   tick(seconds,start=0){for(let i=0;i<round(seconds*60);i++)tick(1/60,start+i/60)},
   gotoIndex(i){jumpTo(stops[i])},
   pose(x,y,z,a,b=0){

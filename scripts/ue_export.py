@@ -62,7 +62,7 @@ def points_in_world(ob, coords):
 def architecture(ob):
     mesh = ob.data
     # Walkable interiors keep upper walls, landings, floors and furniture.
-    interior = str(ob.get('pid', '')).startswith(('s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate'))
+    interior = str(ob.get('pid', '')).startswith(('s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate','s_res'))
     ids = triangles(mesh)
     pos = points_in_world(ob, collect(mesh.vertices, 'co', 3))
     tri = pos[ids]
