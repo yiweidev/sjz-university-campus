@@ -19,6 +19,7 @@ class USpringArmComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 struct FCampusSkin;
+struct FKey;
 
 struct FCampusStop
 {
@@ -54,6 +55,8 @@ private:
     TObjectPtr<UMaterialInterface> Paint;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> Finish;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> Diffuser;
     UPROPERTY()
     TMap<uint32, TObjectPtr<UMaterialInstanceDynamic>> Swatches;
 };
@@ -91,6 +94,9 @@ private:
     void ShowAtlas(bool bOpen);
     void FrameAtlas();
     bool JumpToGround(FVector Point);
+    int32 LibraryFloor() const;
+    bool UseLibraryLift(int32 Level);
+    bool bLibraryMenu = false;
     TSharedPtr<SWidget> Introduction;
     TSharedPtr<SEditableTextBox> StudentNameBox;
     TWeakPtr<SButton> EnterButton;
@@ -165,6 +171,9 @@ private:
     float Remaining = 0;
 #if !UE_BUILD_SHIPPING
     int32 TestFrame = -1;
+    int32 LibraryStep = -1;
+    int32 LibraryFrames = 0;
+    void WalkLibrary(FKey& Input, bool& Walk);
 #endif
 };
 

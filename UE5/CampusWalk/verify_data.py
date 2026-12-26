@@ -7,6 +7,7 @@ import sys
 import csv
 import math
 from collections import Counter
+from bisect import bisect_left, bisect_right
 
 root = Path(__file__).resolve().parent
 data = root / 'Content' / 'CampusData'
@@ -41,9 +42,71 @@ assert 'ACampusHUD::DrawHUD()' in impl
 print('Project', game['EngineAssociation'], 'verified config, inputs, gameplay methods and',len(rows),'stops')
 
 
+def library_probes():
+    """Independent SCV2 checks, without requiring Blender or a local audit JSON."""
+    points = []
+    def probe(east, south, top_cm):
+        # Group by height, keeping 1 cm tolerance in the actual intersection.
+        points.append((top_cm, (600.-south)*100., (east-400.)*100.))
+
+    edge = 292.6
+    for step in range(32):
+        probe(edge-.2, 383., 18 + 16*(step+1))
+        edge -= .4
+        if step in (7, 15, 23):
+            probe(edge-.78, 383., 18 + 16*(step+1))
+            edge -= 1.56
+    for east in (274., 272., 265., 239.):
+        probe(east, 383., 530.)
+    levels = [18] + [530 + 450*i for i in range(7)]
+    for z in levels:
+        probe(237.2, 373.4, z)
+        probe(237.2, 376.2, z)
+    for i, (start, end) in enumerate(zip(levels, levels[1:])):
+        count = 16 if i == 0 else 14
+        rise = (end - start) / (2*count)
+        probe(227.9, 374.8, (start+end)/2)
+        for k in range(count):
+            d = (k+.5)*6.4/count
+            probe(235.4-d, 373.4, start+(k+1)*rise)
+            probe(229.+d, 376.2, start+(count+k+1)*rise)
+    return sorted(points)
+
+
+def library_surfaces(samples, faces, probes, matched):
+    # UE's procedural mesh uses clockwise winding. Test only the horizontal
+    # walkable triangles in the decoded collision sections, never visual trim.
+    for i in range(0, len(faces), 3):
+        a = faces[i]*6
+        x0 = samples[a]
+        # Include the corners of the full 80 m ground slab, not only the aisle.
+        if not 16500. <= x0 <= 27500. or samples[a+5] < .9999:
+            continue
+        y0, z0 = samples[a+1], samples[a+2]
+        if not -19500. <= y0 <= -9800. or not 17. <= z0 <= 3231.:
+            continue
+        b, c = faces[i+1]*6, faces[i+2]*6
+        if abs(samples[b+2]-z0) > .1 or abs(samples[c+2]-z0) > .1:
+            continue
+        dx1, dy1 = samples[b]-x0, samples[b+1]-y0
+        dx2, dy2 = samples[c]-x0, samples[c+1]-y0
+        det = dx1*dy2-dx2*dy1
+        if det >= -1.e-5:
+            continue
+        for p in range(bisect_left(probes, (z0-1.,)), bisect_right(probes, (z0+1., math.inf))):
+            if p in matched:
+                continue
+            _, x, y = probes[p]
+            u = ((x-x0)*dy2-(y-y0)*dx2) / det
+            v = ((y-y0)*dx1-(x-x0)*dy1) / det
+            if u >= -1.e-5 and v >= -1.e-5 and u+v <= 1.00001:
+                matched.add(p)
+
+
 def unpack(path, avatar):
     vertices = indices = 0
     found = set()
+    probes, matched = ([], set()) if avatar else (library_probes(), set())
     with path.open('rb') as f:
         magic, count = struct.unpack('<4sI', f.read(8))
         assert magic in ((b'AV02', b'AV03') if avatar else (b'SCV2',))
@@ -69,6 +132,8 @@ def unpack(path, avatar):
             faces.fromfile(f, ni)
             if sys.byteorder!='little': faces.byteswap()
             assert max(faces) < nv
+            if not avatar and key & 1:
+                library_surfaces(samples, faces, probes, matched)
             vertices += nv
             indices += ni
         assert not f.read(1)
@@ -90,6 +155,9 @@ def unpack(path, avatar):
                 assert not sf.read(1)
     else:
         assert 1 in found or 3 in found
+        missing = [p for i,p in enumerate(probes) if i not in matched]
+        assert not missing, ('missing library collision (Z,X,Y cm)', len(missing), missing[:6])
+        print('Library collision:', len(matched), 'floor, landing and tread probes on 8 levels')
     print(path.name, count, 'sections', vertices, 'vertices', indices//3, 'triangles')
 
 unpack(data/'campus.bin', False)

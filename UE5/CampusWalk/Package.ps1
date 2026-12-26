@@ -17,14 +17,14 @@ $oldHttp=$env:HTTP_PROXY
 $oldHttps=$env:HTTPS_PROXY
 $oldNo=$env:NO_PROXY
 try {
-    $zen=[uri]'http://[::1]:8558/health/ready'
-    $route=[System.Net.WebRequest]::GetSystemWebProxy().GetProxy($zen)
-    if ($route -and $route -ne $zen -and !$env:HTTP_PROXY) {
-        $env:HTTP_PROXY=$route.AbsoluteUri
-        if (!$env:HTTPS_PROXY) { $env:HTTPS_PROXY=$route.AbsoluteUri }
+    $ext=[uri]'http://example.com'
+    $route=[System.Net.WebRequest]::GetSystemWebProxy().GetProxy($ext)
+    if ($route -and $route -ne $ext -and !$env:HTTP_PROXY) {
+        $env:HTTP_PROXY=$route.AbsoluteUri.TrimEnd('/')
+        if (!$env:HTTPS_PROXY) { $env:HTTPS_PROXY=$route.AbsoluteUri.TrimEnd('/') }
     }
     $env:NO_PROXY="localhost,127.0.0.1,::1,[::1],$oldNo".TrimEnd(',')
-    & $UAT BuildCookRun "-project=$Project" -target=CampusWalk -platform=Win64 -clientconfig=Shipping -installed -nop4 @steps -stage -pak -iostore -compressed -archive "-archivedirectory=$Archive" -nodebuginfo -prereqs -unattended -utf8output '-UbtArgs=-MaxParallelActions=2' '-AdditionalCookerOptions=-corelimit=4'
+    & $UAT BuildCookRun "-project=$Project" -target=CampusWalk -platform=Win64 -clientconfig=Shipping -installed -nop4 @steps -stage -pak -iostore -compressed -archive "-archivedirectory=$Archive" -nodebuginfo -prereqs -unattended -utf8output '-UbtArgs=-MaxParallelActions=4 -NoUBA' '-AdditionalCookerOptions=-corelimit=4'
 } finally {
     $env:HTTP_PROXY=$oldHttp
     $env:HTTPS_PROXY=$oldHttps

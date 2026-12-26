@@ -76,6 +76,27 @@ void ACampusHUD::DrawHUD()
     }
     const FString Site = Stops[Player->HomeIndex].Site;
     const bool bSouth = Site == TEXT("s");
+    const int32 Floor = Player->LibraryFloor();
+    static const TCHAR* Collections[] = {TEXT("文化展厅"),TEXT("总服务台"),TEXT("社会科学阅览一区"),TEXT("社会科学阅览二区"),
+                                         TEXT("自然科学阅览区"),TEXT("综合借阅一区"),TEXT("综合借阅二区"),TEXT("特色馆藏")};
+    if (Player->bLibraryMenu)
+    {
+        const float X = Right*.5f-290.f, Y = Bottom*.5f-207.f;
+        Rect(Panel,X,Y,580,414);
+        Rect(Accent,X,Y,580,4);
+        Label(TEXT("南校区图书馆    /    楼层导览"), Ink, X+29,Y+26,1.45f);
+        Label(TEXT("按数字键直达电梯厅，也可沿中庭北侧的楼梯步行。"),Sub,X+30,Y+73);
+        for (int32 I=0; I<8; ++I)
+        {
+            const float U=X+29+(I/4)*270, V=Y+116+(3-I%4)*55;
+            const FLinearColor Color = Floor==I+1 ? Accent : Ink;
+            Label(FString::Printf(TEXT("[%d]"),I+1),Color,U,V,1.1f);
+            Label(Collections[I],Color,U+51,V,1.1f);
+        }
+        Rect(Sub,X+30,Y+339,520,1);
+        Label(TEXT("[0] 返回广场       [L] 或 [Esc] 关闭导览"),Sub,X+30,Y+366);
+        return;
+    }
     const int32 Total = Player->StampCount();
     Rect(Panel, 22, 22, 310, 105);
     Rect(Accent, 22, 22, 5, 105);
@@ -111,9 +132,15 @@ void ACampusHUD::DrawHUD()
     Tube(5,5,15,-6); Tube(15,-6,21,5); Tube(21,5,5,5);
     Tube(15,-6,30,-6); Tube(30,-6,21,5); Tube(35,5,28,-12); Tube(28,-12,34,-12);
     Tube(14,-6,13,-10); Tube(9,-10,16,-10);
-    Label(Player->bRiding ? TEXT("[B]   收回自行车") : TEXT("[B]   召唤自行车"), Ink, Right-178,128,1.03f);
+    Label(Floor ? TEXT("馆内请步行") : Player->bRiding ? TEXT("[B]   收回自行车") : TEXT("[B]   召唤自行车"), Ink, Right-178,128,1.03f);
 
-    if (Stops.IsValidIndex(Player->NextIndex))
+    if (Floor)
+    {
+        Rect(Panel,22,134,310,65);
+        Label(TEXT("[L]   图书馆楼层导览"),Sub,41,141,.93f);
+        Label(FString::Printf(TEXT("%dF    /    %s"),Floor,Collections[Floor-1]),Ink,41,164,1.12f);
+    }
+    else if (Stops.IsValidIndex(Player->NextIndex))
     {
         const FCampusStop& Stop = Stops[Player->NextIndex];
         const FVector Delta = Stop.Marker - Player->GetActorLocation();

@@ -34,6 +34,13 @@ namespace
 {
     const FString PassportSlot(TEXT("SJZU_CampusWalk_Stamps_01"));
     constexpr double StampRange = 800.;
+    constexpr double LibraryLevels[] = {18., 530., 980., 1430., 1880., 2330., 2780., 3230.};
+    const FKey* FloorKeys()
+    {
+        static const FKey Keys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,
+                                    EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
+        return Keys;
+    }
 }
 
 ACampusWalker::ACampusWalker()
@@ -89,7 +96,8 @@ void ACampusWalker::BeginPlay()
     if (UGameplayStatics::DoesSaveGameExist(PassportSlot, 0))
         Passport = Cast<UCampusPassport>(UGameplayStatics::LoadGameFromSlot(PassportSlot, 0));
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(), TEXT("CampusCheck"))) TestFrame = 0;
+    if (FParse::Param(FCommandLine::Get(), TEXT("LibraryCheck"))) LibraryStep = 0;
+    else if (FParse::Param(FCommandLine::Get(), TEXT("CampusCheck"))) TestFrame = 0;
 #endif
     if (!Passport) Passport = NewObject<UCampusPassport>(this);
     if (!MakeRider())
@@ -302,6 +310,49 @@ bool ACampusWalker::JumpToGround(FVector Point)
     return true;
 }
 
+int32 ACampusWalker::LibraryFloor() const
+{
+    // UE uses north/east in centimetres. Include only the interior and the
+    // narrow landing in front of the open pair of doors, not the side wings.
+    const FVector P = GetActorLocation();
+    const double Feet = P.Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    if (P.Y < -18825. || FMath::Abs(P.X - 21700.) > 4050. || Feet >= 3680.) return 0;
+    if (P.Y > -14070.)
+    {
+        if (Feet < 440. || Feet > 970.) return 0;
+        if (P.Y > -12784.)
+            return P.Y <= -12250. && FMath::Abs(P.X - 21700.) <= 270. ? 2 : 0;
+        if (FMath::Abs(P.X - 21700.) > 1805.) return 0;
+    }
+    for (int32 I=UE_ARRAY_COUNT(LibraryLevels)-1; I>=0; --I)
+        if (Feet >= LibraryLevels[I] - 33.) return I+1;
+    return 0;
+}
+
+bool ACampusWalker::UseLibraryLift(int32 Level)
+{
+    if (Level < 1 || Level > int32(UE_ARRAY_COUNT(LibraryLevels)) || !LibraryFloor()) return false;
+    // Only use the east aisle beyond the balustrade, check the actual slab
+    // and full standing clearance before leaving the current floor.
+    const FVector Floor(21070., -16355., LibraryLevels[Level-1]);
+    FHitResult Hit;
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(LibraryLift), true, this);
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, Floor+FVector(0,0,35.), Floor-FVector(0,0,10.),
+            ECC_Visibility, Query) || Hit.ImpactNormal.Z < .95 || FMath::Abs(Hit.ImpactPoint.Z-Floor.Z) > 3.)
+        return false;
+    const FVector Goal = Hit.ImpactPoint + FVector(0,0,96.);
+    if (GetWorld()->OverlapBlockingTestByChannel(Goal,FQuat::Identity,ECC_Pawn,
+            FCollisionShape::MakeCapsule(39.f,92.f),Query)) return false;
+    StopJumping();
+    GetCharacterMovement()->StopMovementImmediately();
+    SetActorLocationAndRotation(Goal, FRotator(0.,113.,0.), false, nullptr, ETeleportType::TeleportPhysics);
+    Controller->SetControlRotation(FRotator(bEyesOnly ? -4. : -10.,113.,0.));
+    GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+    FindStops();
+    NotifyPlayer(FString::Printf(TEXT("图书馆    /    %dF    电梯厅"), Level));
+    return true;
+}
+
 void ACampusWalker::SetView()
 {
     Arm->bDoCollisionTest = !bEyesOnly;
@@ -402,6 +453,91 @@ void ACampusWalker::Stamp()
     FindStops();
 }
 
+#if !UE_BUILD_SHIPPING
+// -game -LibraryCheck [-CampusShots]. Drive the normal W input and character
+// physics continuously from stop 5, downstairs to 1F, then up to 8F. Only
+// after the walk, exercise the lift via the same L and digit keys as players.
+void ACampusWalker::WalkLibrary(FKey& Input, bool& Walk)
+{
+    if (Introduction)
+    {
+        StudentNameBox->SetText(FText::FromString(TEXT("图书馆巡查")));
+        EnterCampus(0);
+        bEyesOnly = true;
+        SetView();
+        Input = EKeys::Five;
+        return;
+    }
+    static const TArray<FVector> Waypoints = [] {
+        TArray<FVector> Points;
+        auto Add = [&](double East, double South, double Feet)
+        {
+            Points.Emplace((600.-South)*100., (East-400.)*100., Feet+94.);
+        };
+        Add(295.,383.,18.); Add(274.,383.,530.); Add(265.,383.,530.);
+        Add(237.2,383.,530.); Add(237.2,376.2,530.);
+        Add(227.9,376.2,274.); Add(227.9,373.4,274.); Add(237.2,373.4,18.);
+        for (int32 I=1; I<8; ++I)
+        {
+            const double Mid = (LibraryLevels[I]+LibraryLevels[I-1])*.5;
+            Add(227.9,373.4,Mid); Add(227.9,376.2,Mid); Add(237.2,376.2,LibraryLevels[I]);
+            if (I<7) Add(237.2,373.4,LibraryLevels[I]);
+        }
+        return Points;
+    }();
+    auto Shot = [this](const TCHAR* Label)
+    {
+        if (FParse::Param(FCommandLine::Get(), TEXT("CampusShots")))
+            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Screenshots"),
+                FString::Printf(TEXT("Library-%s-%02d.png"),Label,LibraryStep)),false,false);
+    };
+    auto Fail = [this](const TCHAR* Context)
+    {
+        UE_LOG(LogTemp,Error,TEXT("LibraryCheck failed %s step=%d position=%s"),
+            Context,LibraryStep,*GetActorLocation().ToString());
+        FPlatformMisc::RequestExit(false);
+    };
+    ++LibraryFrames;
+    if (Waypoints.IsValidIndex(LibraryStep))
+    {
+        const FVector Delta = Waypoints[LibraryStep]-GetActorLocation();
+        if (LibraryFrames > 1600) { Fail(TEXT("blocked")); return; }
+        if (Delta.Size2D() > 17.)
+        {
+            Controller->SetControlRotation(FRotator(-5.,Delta.Rotation().Yaw,0.));
+            Walk = true;
+        }
+        else if (GetCharacterMovement()->IsMovingOnGround() && GetVelocity().Size2D() < 1.)
+        {
+            if (FMath::Abs(Delta.Z) > 5.) { Fail(TEXT("floor")); return; }
+            UE_LOG(LogTemp,Display,TEXT("LibraryCheck waypoint=%d feet=%.1f"),LibraryStep,GetActorLocation().Z-94.);
+            if (LibraryStep < 9 || LibraryStep == Waypoints.Num()-1) Shot(TEXT("Walk"));
+            ++LibraryStep;
+            LibraryFrames = 0;
+        }
+        return;
+    }
+    const int32 Level = LibraryStep-Waypoints.Num()+1;
+    if (Level > 8)
+    {
+        UE_LOG(LogTemp,Display,TEXT("LibraryCheck passed route=%d lifts=8"), Waypoints.Num());
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
+    if (LibraryFrames == 1) Input = EKeys::L;
+    if (LibraryFrames == 4) Input = FloorKeys()[Level-1];
+    if (LibraryFrames >= 18)
+    {
+        if (bLibraryMenu || LibraryFloor() != Level || !GetCharacterMovement()->IsMovingOnGround()
+            || FMath::Abs(GetActorLocation().Y + 16355.) > 5.)
+        { Fail(TEXT("lift")); return; }
+        Shot(TEXT("Lift"));
+        ++LibraryStep;
+        LibraryFrames = 0;
+    }
+}
+#endif
+
 void ACampusWalker::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -418,6 +554,11 @@ void ACampusWalker::Tick(float DeltaSeconds)
     FKey TestKey;
 #if !UE_BUILD_SHIPPING
     // Exercise the normal gameplay code without changing progress on disk.
+    if (LibraryStep >= 0)
+    {
+        bCheck = true;
+        WalkLibrary(TestKey, bCheckWalk);
+    }
     if (TestFrame >= 0)
     {
         bCheck = true;
@@ -491,6 +632,40 @@ void ACampusWalker::Tick(float DeltaSeconds)
     auto Pressed = [PC,bCheck,TestKey](const FKey& Key) { return bCheck ? Key == TestKey : PC->WasInputKeyJustPressed(Key); };
     auto Held = [PC,bCheck,bCheckWalk](const FKey& Key) { return bCheck ? bCheckWalk && Key == EKeys::W : PC->IsInputKeyDown(Key); };
     if (Introduction) { Pose(DeltaSeconds); return; }
+    const bool bInLibrary = LibraryFloor() != 0;
+    if (bInLibrary && bRiding)
+    {
+        bRiding = false;
+        PedalSpeed = 0;
+        GetCharacterMovement()->StopMovementImmediately();
+        SetView();
+        NotifyPlayer(TEXT("已收车，馆内请步行"));
+    }
+    if (bLibraryMenu)
+    {
+        if (!bInLibrary || Pressed(EKeys::L) || Pressed(EKeys::Escape))
+            bLibraryMenu = false;
+        else if (Pressed(EKeys::Zero))
+        {
+            bLibraryMenu = false;
+            Travel(4);
+        }
+        else for (int32 I=0; I<int32(UE_ARRAY_COUNT(LibraryLevels)); ++I)
+            if (Pressed(FloorKeys()[I]))
+            {
+                bLibraryMenu = false;
+                if (!UseLibraryLift(I+1)) NotifyPlayer(TEXT("该楼层电梯厅暂不可用"));
+                break;
+            }
+        Pose(DeltaSeconds);
+        return;
+    }
+    if (bInLibrary && !bPortrait && !bAtlas && Pressed(EKeys::L))
+    {
+        GetCharacterMovement()->StopMovementImmediately();
+        bLibraryMenu = true;
+        return;
+    }
     if (bAtlas)
     {
         if (Pressed(EKeys::Escape) || Pressed(EKeys::M) || Pressed(EKeys::T) || Pressed(EKeys::RightMouseButton))
@@ -568,7 +743,7 @@ void ACampusWalker::Tick(float DeltaSeconds)
         Pose(DeltaSeconds);
         return;
     }
-    if (Pressed(EKeys::B) && GetCharacterMovement()->IsMovingOnGround())
+    if (!bInLibrary && Pressed(EKeys::B) && GetCharacterMovement()->IsMovingOnGround())
     {
         bRiding = !bRiding;
         if (bEyesOnly) { auto View = PC->GetControlRotation(); View.Pitch = bRiding ? -11.f : -3.f; PC->SetControlRotation(View); }

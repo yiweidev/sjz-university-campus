@@ -1,6 +1,10 @@
 # 石院漫游 · 纸飞机寻迹（UE5 单机）
 
-Windows x64 单机游戏，使用 Unreal Engine 5.9 与 C++。0.5 独立版采用新版地图并增加南门传送键，角色动作沿用 0.4。公共校园、好友房间和新版人物动作由网页版提供，见 [联机部署说明](../../multiplayer/README.md)。
+Windows x64 单机游戏，使用 Unreal Engine 5.9 与 C++。0.6 独立版可进入南校区图书馆，角色动作沿用 0.4。公共校园、好友房间和新版人物动作由网页版提供，见 [联机部署说明](../../multiplayer/README.md)。
+
+## 0.6 图书馆
+
+在南校区按 5 到外阶前，走过广场、石阶和中央敞开的门，进入二层大厅。中庭北侧的楼梯贯通一至八层。靠近门口或进入楼内按 L 打开导览，按 1–8 选层，0 回广场，Esc 关闭。详见[楼层路线与建模依据](../../docs/library.md)。
 
 ## 0.5 地图更新
 
@@ -8,18 +12,18 @@ Windows x64 单机游戏，使用 Unreal Engine 5.9 与 C++。0.5 独立版采�
 
 ![UE5 游戏视角下的南门](../../qa/v5-ue-south.jpg)
 
-工程已经包含导出的地图。需要从本地 0.5 场景重新导出时，可在仓库根目录运行以下命令。需安装 Blender 并将其加入 PATH。
+工程已经包含导出的地图。需要从本地 0.6 场景重新导出时，可在仓库根目录运行以下命令。需安装 Blender 并将其加入 PATH。
 
 ```powershell
-blender --factory-startup -b "dist/石院漫游-0.5-双校区.blend" --python-exit-code 1 -P scripts/ue_export.py
+blender --factory-startup -b "dist/石院漫游-0.6-双校区.blend" --python-exit-code 1 -P scripts/ue_export.py
 py -3.11 UE5/CampusWalk/verify_data.py
 ```
 
 导出脚本先在临时文件中校验网格、法线、落地位置、打卡路径、南门两侧门柱、自强石和穿过南门的 32 米通道。检查通过后替换 `campus.bin`，并写入 `qa/ue-mesh.json`。通道每 20 厘米采样一次，检查地面和角色胶囊净空。此检查未模拟 UE 运行时的物理行为。
 
-## 运行 0.5 独立版
+## 运行 0.6 独立版
 
-完整解压 `石院漫游-0.5-Windows-x64.zip` 后，双击 `CampusWalk-0.5/CampusWalk.exe`。请保留同级的 `CampusWalk` 和 `Engine` 文件夹。游玩无需安装 UE 编辑器。也可双击「女生第一视角.cmd」或「男生第一视角.cmd」预选角色，输入昵称出发后直接进入第一人称。若提示缺少 Visual C++ 运行库，可运行包内的 `Engine/Extras/Redist/en-us/vc_redist.x64.exe`。
+完整解压 `石院漫游-0.6-Windows-x64.zip` 后，双击 `CampusWalk-0.6/CampusWalk.exe`。请保留同级的 `CampusWalk` 和 `Engine` 文件夹。游玩无需安装 UE 编辑器。也可双击「女生第一视角.cmd」或「男生第一视角.cmd」预选角色，输入昵称出发后直接进入第一人称。若提示缺少 Visual C++ 运行库，可运行包内的 `Engine/Extras/Redist/en-us/vc_redist.x64.exe`。
 
 首次进入显示中文选角页。输入 1–12 字昵称，点击女生或男生查看当前角色，点击「出发」或按回车。昵称只用于本次游戏界面。每次从南校区东门出发。按 R 也会回到这里。
 

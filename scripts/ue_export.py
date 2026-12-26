@@ -1,4 +1,4 @@
-"""Export the 0.5 dual-campus Blender scene to UE5's CampusWalk SCV2 stream.
+"""Export the dual-campus Blender scene to UE5's CampusWalk SCV2 stream.
 
 blender -b dist/石院漫游-0.5-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
@@ -60,6 +60,9 @@ def points_in_world(ob, coords):
 
 def architecture(ob):
     mesh = ob.data
+    # The east doorway is already above the old courtyard-only physics cutoff.
+    # Keep every library floor and stair return in the same collision space.
+    library = str(ob.get('pid', '')).startswith('s_lib')
     ids = triangles(mesh)
     pos = points_in_world(ob, collect(mesh.vertices, 'co', 3))
     tri = pos[ids]
@@ -72,13 +75,15 @@ def architecture(ob):
         if not len(group):
             continue
         rgb = pack_color(m)
-        if '_type' in ob.name or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red'):
+        if '_type' in ob.name or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip'):
             parts[0, rgb].append(group)
             continue
         spans = np.ptp(group, axis=1)
         lo = group[:, :, 2].min(axis=1)
         hi = group[:, :, 2].max(axis=1)
-        decor = ((lo > 450.) | (spans.max(axis=1) < 16.))
+        decor = spans.max(axis=1) < 16.
+        if not library:
+            decor |= lo > 450.
         # Ground base plates and surface markings under 3 cm thick.
         decor |= ((hi <= 0) & (lo < -800))
         decor |= ((hi < 27) & (lo > 15.9) & (spans[:, 2] < 3.5)
@@ -101,9 +106,9 @@ def architecture(ob):
 
 # Quantize tree vertex colours to a small fixed palette. Each surviving
 # cluster comes from the artist's tree, including its orientation and scale.
-PALETTE = [0x284838, 0x396348, 0x487849, 0x679147, 0x92b755, 0xb5c66a,
-           0x274b40, 0x346956, 0x569469, 0x81a571,
-           0x884f52, 0xbc7777, 0xe6959c, 0xf9b9b8, 0xffdbcc]
+PALETTE = [0x14332b, 0x284838, 0x396348, 0x487849, 0x679147, 0x92b755, 0xb5c66a,
+           0x274b40, 0x2b5f4b, 0x346956, 0x569469, 0x81a571,
+           0x884f52, 0xbc7777, 0xe6959c, 0xf9b9b8, 0xffdbcc, 0xfff1f4]
 RGB = np.array([[(c >> s) & 255 for s in (16, 8, 0)] for c in PALETTE])
 
 
@@ -243,7 +248,7 @@ def floors_at(tri, x, y):
     return z[(u >= -1.e-6) & (v >= -1.e-6) & (u+v <= 1.000001)]
 
 
-def trace_route(tri, start, marker, floor, margin=700.):
+def trace_route(tri, start, marker, floor, margin=700., check_rise=False):
     """Conservative straight approach to within margin cm, checked every 20 cm.
 
     This checks static surface continuity and body clearance, not character
@@ -254,6 +259,7 @@ def trace_route(tri, start, marker, floor, margin=700.):
     axis = (marker - start) / max(length, 1.)
     lo, hi = tri.min(axis=1), tri.max(axis=1)
     largest = 0.
+    risers = 0
     for d in np.linspace(0., end, int(np.ceil(end / 20)) + 1):
         xy = start + d * axis
         surfaces = floors_at(tri, *xy)
@@ -261,6 +267,10 @@ def trace_route(tri, start, marker, floor, margin=700.):
         if not len(hits):
             return dict(passable=False, at_cm=round(float(d)), reason='no landing')
         landing = max(hits)
+        if check_rise and floor - landing > 28.01:
+            return dict(passable=False, at_cm=round(float(d)), reason='drop over a step')
+        if landing - floor > 9.:
+            risers += 1
         largest = max(largest, abs(floor - landing))
         floor = landing
         overlap = np.all((lo[:, :2] < xy + 36) & (hi[:, :2] > xy - 36), axis=1)
@@ -271,7 +281,8 @@ def trace_route(tri, start, marker, floor, margin=700.):
                 center = Vector((*xy, floor + k))
                 if (closest_point_on_tri(center, *face) - center).length < 35.99:
                     return dict(passable=False, at_cm=round(float(d)), reason='capsule candidate')
-    return dict(passable=True, distance_cm=round(float(end)), max_step_cm=round(float(largest), 2))
+    return dict(passable=True, distance_cm=round(float(end)), max_step_cm=round(float(largest), 2),
+                end_z_cm=round(float(floor), 2), risers=risers)
 
 
 def test_stops(tri):
@@ -286,7 +297,8 @@ def test_stops(tri):
             mask = np.all((lo[:, :2] < xymax) & (hi[:, :2] > xymin), axis=1)
             candidates = tri[mask]
             z = max(h for h in floors_at(candidates, *spawn) if h < 260)
-            z2 = max(h for h in floors_at(candidates, *marker) if h < 260)
+            marker_limit = 558 if (site, title) == ('s', 'South Library') else 260
+            z2 = max(h for h in floors_at(candidates, *marker) if h < marker_limit)
             # Conservative box test at the initial actor position. This is
             # independent of the engine's capsule sweep and cooking phase.
             overlap = np.all((lo[:, :2] < spawn + 36) & (hi[:, :2] > spawn - 36), axis=1)
@@ -308,6 +320,49 @@ def test_stops(tri):
                                 marker_z_cm=round(float(z2), 2),
                                 initial_capsule_clear=True, approach=route))
     return results
+
+
+def test_library(tri):
+    """Check the decoded physics mesh from the plaza to the 2F hall and up all flights."""
+    def cm(x, y):
+        return np.array([(600-y)*100., (x-400)*100.])
+
+    # Restrict the expensive capsule probes to the two intersecting corridors.
+    low, high = tri.min(axis=1), tri.max(axis=1)
+    nearby = np.all((high[:, :2] > cm(226, 384)) & (low[:, :2] < cm(308, 372)), axis=1)
+    tri, low, high = tri[nearby], low[nearby], high[nearby]
+
+    def route(name, points, initial, expected, risers):
+        level = initial
+        checks = []
+        for start, finish in zip(points, points[1:]):
+            a, b = cm(*start), cm(*finish)
+            mask = np.all((low[:, :2] < np.maximum(a,b)+40) &
+                          (high[:, :2] > np.minimum(a,b)-40), axis=1)
+            mask &= (high[:, 2] >= initial-30) & (low[:, 2] <= expected+205)
+            result = trace_route(tri[mask], a, b, level, margin=0., check_rise=True)
+            assert result['passable'], (name, start, finish, result)
+            checks.append(result)
+            level = result['end_z_cm']
+        assert abs(level-expected) < 3., (name, 'floor', level, expected)
+        observed = sum(s['risers'] for s in checks)
+        assert observed == risers, (name, 'risers', observed, risers, checks)
+        return dict(name=name, start_z_cm=initial, end_z_cm=level, risers=observed,
+                    max_step_cm=max(s['max_step_cm'] for s in checks),
+                    distance_cm=sum(s['distance_cm'] for s in checks),
+                    plan_xy_m=points, passable=True)
+
+    heights = [18] + [530 + i*450 for i in range(7)]
+    reports = [route('east stairs and open door to 2F',
+                     [(307,383), (274,383), (239,383), (239,373.4)],
+                     heights[0], heights[1], 32)]
+    # A visitor can reverse direction at the west half-landing and walk the
+    # full east landing across to the next flight, not just stand on its ends.
+    for i, (floor, top) in enumerate(zip(heights, heights[1:]), 1):
+        path = [(239,373.4), (227.9,373.4), (227.9,376.2), (239,376.2), (239,373.4)]
+        reports.append(route(f'{i}F to {i+1}F', path, floor, top, 32 if i == 1 else 28))
+    return dict(floors_cm=heights, sample_interval_cm=20, capsule_radius_cm=36,
+                capsule_height_cm=184, routes=reports)
 
 
 def test_landmarks(tri):
@@ -368,7 +423,8 @@ def verify(path):
                 vertices=count_v, triangles=count_t, collision_triangles=len(col),
                 triangles_by_flags=types, trees_by_species=trees, source=source,
                 checks='SCV2 structure, indices, face orientation, normals, spawn/marker ground probes, spawn capsule axis sampled every 4 cm and 20 cm approach samples to 7 m',
-                stops=test_stops(col), landmarks=test_landmarks(col), runtime_tested=False)
+                stops=test_stops(col), landmarks=test_landmarks(col),
+                library=test_library(col), runtime_tested=False)
 
 
 def main():
