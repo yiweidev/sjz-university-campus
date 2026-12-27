@@ -1,5 +1,6 @@
 """Campus sport facilities. Site coordinates in metres, x east, y south."""
-from math import cos, sin, radians, pi
+from math import atan2, cos, hypot, sin, radians, pi
+from survey11 import plan
 
 WHITE = '#f5efd6'
 LINE = '#ffe0c4'
@@ -42,6 +43,38 @@ def _capsule(radius, half, n=24):
             for i in range(n+1) for a in [start+pi*i/n]]
 
 
+def _mapped_pitch(api, way):
+    """Fit one orthogonal field to the four projected OSM corner points.
+
+    The two ways start at different corners. Average the opposed touchlines
+    and goal lines in the same direction, independent of winding. The local
+    +x axis points east, and +y is its clockwise normal in the plan frame.
+    """
+    points=plan('s',way)
+    if len(points)!=4:
+        raise ValueError(f'Expected four field corners for OSM way/{way}')
+    edges=[]
+    for (x,y),(u,v) in zip(points,points[1:]+points[:1]):
+        dx,dy=u-x,v-y
+        edges.append((hypot(dx,dy),dx,dy))
+    edges.sort()
+    width=(edges[0][0]+edges[1][0])*.5
+    length=(edges[2][0]+edges[3][0])*.5
+    if not (60<width<76 and 95<length<115):
+        raise ValueError(f'Unexpected football pitch dimensions for way/{way}')
+    # A long edge (dx,dy) contributes the perpendicular (dy,-dx).
+    ux=uy=0
+    for i,(size,dx,dy) in enumerate(edges):
+        if i>=2:
+            dx,dy=dy,-dx
+        factor=(1 if dx>=0 else -1)/size
+        ux+=dx*factor
+        uy+=dy*factor
+    cx=sum(p[0] for p in points)*.25
+    cy=sum(p[1] for p in points)*.25
+    return Frame(api,cx,cy,atan2(uy,ux)),width,length
+
+
 def _fence(f,x1,y1,x2,y2,height,ground=.16):
     distance=((x2-x1)**2+(y2-y1)**2)**.5
     count=max(1,round(distance/5.5))
@@ -62,8 +95,8 @@ def _flood(f,x,y,h=18):
             f.box(x+.19*side,y+dy,h+dz,.14,.61,.44,'lamp')
 
 
-def _goal(f,side):
-    y=52.5*side
+def _goal(f,side,half_length):
+    y=half_length*side
     for s in (-1,1):
         f.box(3.66*s,y,.24,.13,.13,2.49,WHITE)
         f.box(3.66*s,y+side,.25,.09,2,.1,WHITE)
@@ -77,31 +110,35 @@ def _goal(f,side):
         f.box(0,y+i*.4*side,2.68-i*.476,7.3,.034,.034,'#d7dece')
 
 
-def _pitch(f):
-    # 105 x 68 m pitch. White markings intentionally wider for high-altitude views.
-    f.box(0,0,.20,70,108,.018,'#417c54')
+def _pitch(f,width=68,length=105):
+    # Keep the goal, penalty area, spot and centre circle in metres. Only
+    # the perimeter and the lengths of the turf strips vary between pitches.
+    half_w,half_l=width*.5,length*.5
+    band=length/14
+    spot=half_l-11
+    f.box(0,0,.20,width+2,length+3,.018,'#417c54')
     for i in range(14):
-        f.box(0,7.5*(i-6.5),.218,68,7.5,.022,GREEN[i%2])
-    f.box(0,0,.24,67.8,.19,.018,WHITE)
+        f.box(0,band*(i-6.5),.218,width,band,.022,GREEN[i%2])
+    f.box(0,0,.24,width-.2,.19,.018,WHITE)
     for a in (0,pi):
         f.arc(0,0,9.15,a,a+pi,16,.24,.2)
     f.box(0,0,.24,.45,.45,.02,WHITE)
     for s in (-1,1):
-        f.box(34*s,0,.24,.20,105.2,.015,WHITE)
-        f.box(0,52.5*s,.24,67.8,.20,.018,WHITE)
-        f.box(0,41.5*s,.24,.42,.42,.016,WHITE)
-        for width,dep in ((40.32,16.5),(18.32,5.5)):
+        f.box(half_w*s,0,.24,.20,length+.2,.015,WHITE)
+        f.box(0,half_l*s,.24,width-.2,.20,.018,WHITE)
+        f.box(0,spot*s,.24,.42,.42,.016,WHITE)
+        for box_w,dep in ((40.32,16.5),(18.32,5.5)):
             for edge in (-1,1):
-                f.box(edge*width/2,s*(52.5-dep/2),.24,.18,dep-.2,.019,WHITE)
-            f.box(0,s*(52.5-dep),.24,width+.18,.18,.019,WHITE)
-        f.arc(0,41.5*s,9.15,-pi*s/2-.918,-pi*s/2+.918,10,.24)
-        _goal(f,s)
+                f.box(edge*box_w/2,s*(half_l-dep/2),.24,.18,dep-.2,.019,WHITE)
+            f.box(0,s*(half_l-dep),.24,box_w+.18,.18,.019,WHITE)
+        f.arc(0,spot*s,9.15,-pi*s/2-.918,-pi*s/2+.918,10,.24)
+        _goal(f,s,half_l)
         for edge in (-1,1):
-            f.box(34*edge,52.5*s,.25,.048,.048,1.48,WHITE)
-            f.box(34.21*edge,52.5*s,1.43,.42,.05,.29,'#eab949')
+            f.box(half_w*edge,half_l*s,.25,.048,.048,1.48,WHITE)
+            f.box((half_w+.21)*edge,half_l*s,1.43,.42,.05,.29,'#eab949')
 
 
-def _track(f,main):
+def _track(f,main,width=68,length=105):
     f.box(0,0,0,108,186,.16,RUNOFF)
     f.poly(_capsule(48.55,42.2),.16,.02,TRACK)
     f.poly(_capsule(36.38,42.2),.18,.02,'#bb6651')
@@ -122,7 +159,7 @@ def _track(f,main):
         r=37.11+i*1.22
         a=-.048*i
         f.box(r*cos(a),-42.2+r*sin(a),.22,1.18,.2,.015,WHITE,a)
-    _pitch(f)
+    _pitch(f,width,length)
     for s in (-1,1):
         _fence(f,-52,92*s,52,92*s,2.4)
         _fence(f,53*s,-89,53*s,89,1.5)
@@ -207,6 +244,7 @@ def build_sports(api,north=False):
         _courts(api,332,158,3,15,30)
         _courts(api,332,192,3,14.4,32,True)
         _courts(api,377,156,3,18,32)
+        api.group('n_adjacent11','东南侧校界外 · 相邻地块球场')
         _courts(api,529,443,2,16,35)
         small=Frame(api,495,419,pi/2)
         small.box(0,0,0,45,100,.15,'#c97f6c')
@@ -217,16 +255,20 @@ def build_sports(api,north=False):
             small.box(s*12.5,0,.185,.17,62,.018,WHITE)
         return
 
-    _track(Frame(api,346,795),True)
-    _tribune(Frame(api,276,795))
-    api.group('s_pitch','足球训练场',520,754,2,'运动','东侧训练场与田径场由林荫道分隔，南端与学生生活区相接。',[701,888,146,520,752,1])
-    field=Frame(api,520,752)
-    field.box(0,-11,0,110,202,.16,'#c4b6a2')
+    track,w,h=_mapped_pitch(api,1296659409)
+    api.group('s_sport','田径场',track.x,track.y,3,'运动','西场环形跑道包围足球内场，蓝白拱形看台在西侧。向北是成排的球类场地，向东可到训练场。',[564,976,167,track.x,track.y,2])
+    _track(track,True,w,h)
+    _tribune(Frame(api,*track.pt(-70,0),track.a))
+    field,w,h=_mapped_pitch(api,1296659408)
+    api.group('s_pitch','足球训练场',field.x,field.y,2,'运动','东侧训练场与田径场由林荫道分隔，南端与学生生活区相接。',[701,888,146,field.x,field.y,1])
+    # The rotated surface and its rails must clear the west footpath at x=464
+    # and the approach from the north ending at (478,640).
+    field.box(0,-9,0,106,198,.16,'#c4b6a2')
     field.poly(_capsule(48,39),.16,.04,'#94ad7b')
-    _pitch(field)
+    _pitch(field,w,h)
     for side in (-1,1):
-        _fence(field,54*side,-104,54*side,88,2.2)
-        _fence(field,-52,89*side,52,89*side,2.55)
+        _fence(field,52*side,-104,52*side,88,2.2)
+        _fence(field,-49.7,89*side,49.7,89*side,2.55)
         for t in (-1,1):
             _flood(field,51*side,t*64,16)
     _courts(api,264,556,4,17,33)

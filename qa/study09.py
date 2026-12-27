@@ -36,7 +36,8 @@ def test(p):
         assert hypot(x-pos()[0],z-pos()[2])<tolerance,('missed',x,z,pos(),state()['action'])
     def talk():
         trip(2)
-        go(229,-296.74);go(242,-296.74);go(248.15,-298.95)
+        assert hypot(pos()[0]+134,pos()[2]+78)<1,('Shangde entrance',pos())
+        go(-134,-101.74);go(-121,-101.74);go(-114.85,-103.95)
         assert state()['action']=='speak',state()
         action()
         assert state()['screen'] and state()['show']>=0 and state()['loan'] is None

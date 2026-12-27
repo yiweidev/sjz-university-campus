@@ -206,3 +206,12 @@
 !/qa/v10-*.jpg
 !/docs/campus-v10.md
 !/scripts/web_bundle.py
+!/scripts/survey11.py
+!/scripts/atlas11.py
+!/scripts/atlas11.html
+!/scripts/roads11.py
+!/qa/geo11.py
+!/qa/atlas11.py
+!/qa/routes11.py
+!/qa/v11-*.jpg
+!/docs/accuracy-11.md

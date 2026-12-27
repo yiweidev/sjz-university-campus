@@ -42,11 +42,66 @@ def library(a):
   t(hand(1.26 if i%3==0 else 1.40),hand(1.61),.056 if i%3==0 else .043,'slate',8)
  b(269.454,344.6,19.6,.653,3.292,11.1,'tile')
  a.text('图\n书\n馆',269.812,344.6,25.3,2.3,'gold','E')
+def plaza_screen(a,sgn,y):
+ # Campus east-gate photograph (2022-03-22). The blue screen stands away
+ # from the classroom windows. Its openings are separate from the skylights.
+ b=a.box
+ blue,shade='#48699c','#2d4b76'
+ cx,cz=463.05,11.45
+ hw,hh=6.1,7.15
+ front,back=-2.56,-2.06
+ left,joint,right=cx-hw,cx+hw,480.3
+ low,high=cz-hh,cz+hh
+ # Connect two concentric contours with real returns at the aperture.
+ # Rectangle corners and diamond tips fall exactly on the sample directions.
+ count=48 if sgn<0 else 8
+ verts=[];panels=[];reveals=[]
+ for k in range(count):
+  angle=2*pi*k/count
+  u,v=cos(angle),sin(angle)
+  scale=1/max(abs(u),abs(v))
+  outer=(cx+hw*u*scale,cz+hh*v*scale)
+  radius=4.83 if sgn<0 else 5.12/(abs(u)+abs(v))
+  inner=(cx+radius*u,cz+radius*v)
+  for d in (front,back):
+   verts.extend(a.point(x,y(d),z) for x,z in (outer,inner))
+ for i in range(0,count*4,4):
+  j=(i+4)%(count*4)
+  panels.extend([(i,j,j+1,i+1),(i+2,i+3,j+3,j+2)])
+  reveals.extend([(i+1,j+1,j+3,i+3),(i,i+2,j+2,j)])
+ def orient(faces):
+  return [face[::-1] if sgn>0 else face for face in faces]
+ a.put(verts,orient(panels),blue)
+ a.put(verts,orient(reveals),shade)
+ b(cx,y(-2.09),low+.1,.46,1.02,high-low-.2,blue)
+ # Two pairs of rows, three openings per row, with deep shadowed sills.
+ def panel(x0,x1,z0,z1):
+  b((x0+x1)/2,y((front+back)/2),z0,x1-x0,back-front,z1-z0,blue)
+ below=low
+ for z in (6.1,8.52,12.49,14.91):
+  panel(joint,right,below,z)
+  edge=joint
+  for x in (471.83,473.94,476.05):
+   panel(edge,x-.66,z,z+1.53)
+   b(x,y(-2.23),z,1.32,.69,.07,'slate')
+   edge=x+.66
+  panel(edge,right,z,z+1.53)
+  below=z+1.53
+ panel(joint,right,below,high)
+ mid=(left+right)/2
+ b(mid,y(3.1),.13,right-left,11.32,low-.13,blue)
+ for x in (left+.24,right-.24):
+  b(x,y(3.37),low,.48,10.86,high-low,shade)
+ b(mid,y(3.16),high,right-left+.12,11.56,.23,blue)
+ for z in (low,high-.26):
+  b(mid,y(3.35),z,right-left-.96,10.8,.26,'slate')
+
 def teaching(a,sgn):
  y0=451 if sgn==1 else 304
  def y(d):return y0+sgn*d
  name='尚学楼' if sgn==1 else '尚知楼'
- a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。红砖端墙、弧形玻璃门厅和圆形格栅天窗面向中央广场。一层玻璃门厅通往多媒体教室，室内为推定布置。',[572,y(-85),32,488,y(12),12])
+ opening='菱形' if sgn==1 else '圆形'
+ a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。面向广场的蓝色挑墙开有'+opening+'透洞，东侧有三列四排小窗。一层玻璃门厅通往多媒体教室，室内为推定布置。',[572,y(-85),32,488,y(12),12])
  b=a.box;t=a.tube
  b(478,y(43),0,164,106,.13,'walk')
  from hall10 import teaching_court
@@ -72,16 +127,7 @@ def teaching(a,sgn):
  # East side blue window strip
  b(549.02,y(5.4),4.2,.38,2.6,15.4,'blueglass')
  a.text('\n'.join(name),540.2,y(-.12),13.6,1.62,'gold','N' if sgn==1 else 'S')
- # Distinctive slate-blue projecting mid-block with 3x2 square windows & semicircular arch motif (refs 01, 14)
- b(473,y(4.6),.13,14.5,14.2,17.6,'#6c84a6');b(473,y(4.6),17.73,14.8,14.5,.28,'tile')
- for row_z in (9.2,13.1):
-  for col_dx in (-4.0,0.0,4.0):
-   b(473+col_dx,y(-2.55),row_z,1.75,.36,1.85,'dark')
-   b(473+col_dx,y(-2.62),row_z-.12,1.95,.18,.12,'tile')
- # Semicircular arch wing adjacent to the slate-blue block
- b(461.5,y(5.2),.13,8.6,12.2,16.4,'#6c84a6')
- t((461.5,y(-.95),10.8),(461.5,y(-.55),10.8),2.45,'dark',24)
- b(461.5,y(-.75),7.2,4.9,.42,3.6,'dark')
+ plaza_screen(a,sgn,y)
  # Curved glazed rotunda atrium with red-brick side wrap & perforated clerestory cornice (refs 01, 14)
  x=512
  t((x,y(7),3.96),(x,y(7),13.2),10.25,'blueglass',48)

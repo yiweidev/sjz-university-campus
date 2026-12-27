@@ -309,9 +309,8 @@ def services(a):
 def mixue(a):
     # WGS84 node/9650894563 is inside the easternmost street block.
     # Project its longitude to the south-facing retail bays of south08.py.
-    lon, lat = 114.5959077, 38.0137443
-    x = 400+6378137*radians(lon-114.59355)*cos(radians(38.01815))
-    y = 600+6378137*radians(38.01815-lat)
+    from survey11 import plan
+    (x,y),=plan('s',9650894563)
     a.group('s_mixue10','蜜雪冰城 · 南校区店',x,y,5,'生活',
             '学苑路东侧商业带。按开放街图店址在该楼沿街面放置门头，商铺立面为示意。',
             [x+4.45,1111.25,2.42,x,1101,2.65])

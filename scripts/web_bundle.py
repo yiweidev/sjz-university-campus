@@ -24,18 +24,18 @@ def build():
             raise ValueError('Hash mismatch in ' + key)
         files[key] = data
     credit = (ROOT / 'README.md').read_text('utf8').split('## 资料和署名')[-1].strip()
-    notes = """石院漫游 1.0 · 静态站
+    notes = """石院漫游 1.0.1 · 静态站
 解压后在此目录运行 python -m http.server 8000，在浏览器访问 http://localhost:8000/ 。
 部署时保留 assets-v5 相对目录。index.html.gz 供开启 gzip_static 的服务器使用。
 请让入口页重新验证缓存，保留二进制资源的 HTTP Range 支持。直接双击网页版无法可靠读取分块。
 静态包用于单人浏览。联机部署请参照以下说明。
 https://github.com/yiweidev/sjz-university-campus/blob/main/multiplayer/README.md
 建模依据与开放范围
-https://github.com/yiweidev/sjz-university-campus/blob/main/docs/campus-v10.md
+https://github.com/yiweidev/sjz-university-campus/blob/main/docs/accuracy-11.md
 
 """
-    files['说明与署名.txt'] = (notes + credit.replace('](docs/campus-v10.md', '](https://github.com/yiweidev/sjz-university-campus/blob/main/docs/campus-v10.md') + '\n').encode('utf-8-sig')
-    out = ROOT / 'dist' / '石院漫游-1.0-Web静态站.zip'
+    files['说明与署名.txt'] = (notes + credit.replace('](docs/', '](https://github.com/yiweidev/sjz-university-campus/blob/main/docs/') + '\n').encode('utf-8-sig')
+    out = ROOT / 'dist' / '石院漫游-1.0.1-Web静态站.zip'
     out.parent.mkdir(exist_ok=True)
     tmp = out.with_suffix('.zip.part')
     with ZipFile(tmp, 'w') as archive:

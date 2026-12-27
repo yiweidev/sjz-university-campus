@@ -1,3 +1,4 @@
+import {insideShangde} from './places11.js';
 // No decoding or network requests. All transients are scheduled on the audio clock.
 export function sound09(){
  let ac,mix,noise,muted=false,steps=0,wheel=0,period='',last=0;
@@ -55,7 +56,7 @@ export function sound09(){
    steps+=s.speed*dt;
    if(steps<(s.speed>2?.96:.73))return;
    steps=0;
-   const tile=pos.y>1||pos.x< -106&&pos.x> -204&&pos.z< -141&&pos.z> -280;
+   const tile=pos.y>1||insideShangde(pos)||pos.x< -106&&pos.x> -204&&pos.z< -141&&pos.z> -280;
    const grass=!tile&&pos.y<.052;
    pulse(grass?295:tile?980:690,.19,grass?.21:.14,0,'noise',142);
    pulse(tile?178:114,.088,.096,.021,'sine',65);

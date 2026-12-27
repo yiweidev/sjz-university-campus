@@ -2,6 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {postcard} from './postcard.js';
 import {hasSelected} from './selected.js';
+import {shangde as sd} from './places11.js';
 
 // All locations use the rendered map's world coordinates (east, up, south).
 const V=T.Vector3;
@@ -241,7 +242,7 @@ export function photo09(ctx){
   const task=subjects[i],miss=hint=>({ok:false,hint}),win={ok:true,hint:'构图达标 · 拍下作品，挂入南图 1F 摄影展'};
   if(!task)return miss('晴昼自由拍摄 · 点击时光按钮切换摄影课时段');
   if(ctx.site()!==task.site||Math.hypot(pos.x-task.spot[0],pos.z-task.spot[1])>(i===1?60:45)){
-   if(i!==1||ctx.site()!=='s'||Math.hypot(pos.x-207,pos.z+302)>78)return miss(task.tip);
+   if(i!==1||ctx.site()!=='s'||Math.hypot(pos.x-(sd.x-28),pos.z-(sd.z+6))>78)return miss(task.tip);
   }
   if(task.period!==ctx.light().period)return miss('切换到'+task.period+' · '+task.tip);
   cam.updateMatrixWorld();
@@ -266,8 +267,8 @@ export function photo09(ctx){
    // or the upper white relief bands of Shangde's tower and the wall below.
    const street=(visible(-2.87,3.92,497.6)||visible(-2.99,3.92,500.99))
     &&visible(-2.72,8.41,500.47,.91);
-   const tower=(visible(214.99,22.8,-300)||visible(207,22.83,-291.21))
-    &&(visible(214.97,18.43,-300)||visible(207,18.33,-291.18));
+   const tower=(visible(sd.x-20.01,22.8,sd.z+8)||visible(sd.x-28,22.83,sd.z+16.79))
+    &&(visible(sd.x-20.03,18.43,sd.z+8)||visible(sd.x-28,18.33,sd.z+16.82));
    return street||tower?win:miss('把南门口红色转角招牌与楼身，或尚德楼的白色塔冠摄入画面');
   }
   if(!lit)return miss(nearPond()?'在水边按 E 放一盏许愿荷灯':'前往北区憩园，靠近双亭东侧的水池');

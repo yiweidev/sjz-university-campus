@@ -1,4 +1,5 @@
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from base import *
@@ -19,7 +20,7 @@ def yard(a):
  # Register the gate approach before planting the row along Xueyuan Road.
  a.road([(411,1102),(410,1134)],10,False)
  # lanes, plaza, pedestrian links
- for line,w in [([(68,75),(707,64)],17),([(346,71),(350,531),(378,594),(416,672),(419,918),(411,1102)],10),([(190,209),(579,206),(587,904),(593.5,940),(593.5,1102)],8),([(190,206),(190,517),(251,621),(252,1107)],7),([(190,327),(693,327)],6),([(190,439),(315,439),(339,428),(690,428)],6),([(207,544),(583,544)],6),([(246,917),(704,917)],10),([(248,997),(419,997)],5),([(498,923),(501,1104)],5),([(686,69),(709,1102)],6)]:
+ for line,w in [([(353,91),(678,83)],7),([(350,66),(350,531),(378,594),(416,672),(419,918),(411,1102)],10),([(190,209),(579,206),(587,904),(593.5,940),(593.5,1102)],8),([(190,206),(190,517),(251,621),(252,1107)],7),([(190,327),(693,327)],6),([(197,439),(315,439),(339,428),(690,428)],6),([(207,544),(583,544)],6),([(246,917),(704,917)],10),([(248,997),(419,997)],5),([(498,923),(501,1104)],5),([(686,69),(709,1102)],6)]:
   a.road(line,w,False,w>=10)
  for line in [[(72,287),(126,233),(187,205)],[(112,126),(194,143),(275,133),(351,201)],[(482,207),(479,217.68)],[(478,545),(478,640)],[(256,695),(421,695)],[(586,606),(464,607),(464,916)],[(461,859),(584,859)],[(399,899),(252,899)],[(245,593),(367,593)],[(365,1007),(365,1078.35)],[(188,285),(219,289),(253,289),(268,277),(320,277),(350,285)],[(570,353),(708,353)],[(569,400),(707,400)]]:a.road(line,3,True)
  a.group('s_plaza','中心广场',393,379,1,'景观','东门与图书馆之间的步行主轴贯穿教学区。两侧有林荫步道，广场深色石材铺成方格。',[625,484,125,399,379,3])
@@ -64,7 +65,7 @@ def yard(a):
  road_sign(a,363,435,'崇实路',False)
  road_sign(a,425,910,'知行路',True)
  # Walkway details, trees, flower borders
- for p,q in [((91,90),(673,81)),((96,197),(331,197)),((193,217),(568,215)),((199,300),(199,511)),((338,87),(339,319)),((361,89),(361,318)),((338,440),(338,533)),((360,445),(360,535)),((573,221),(573,317)),((575,441),(575,532)),((602,209),(602,252)),((673,98),(677,319)),((685,461),(690,910)),((268,906),(683,906)),((266,930),(667,930)),((406,703),(407,891)),((431,684),(436,893)),((599,698),(602,900)),((267,1116),(707,1116)),((431,553),(431,651)),((246,550.5),(405,551)),((255,698),(404,698))]:
+ for p,q in [((371,98),(674,93)),((96,197),(331,197)),((193,217),(568,215)),((199,300),(199,511)),((338,87),(339,319)),((361,89),(361,318)),((338,440),(338,533)),((360,445),(360,535)),((573,221),(573,317)),((575,441),(575,532)),((602,209),(602,252)),((673,98),(677,319)),((685,461),(690,910)),((268,906),(683,906)),((266,930),(667,930)),((406,703),(407,891)),((431,684),(436,893)),((599,698),(602,900)),((267,1116),(707,1116)),((431,553),(431,651)),((246,550.5),(405,551)),((255,698),(404,698))]:
   a.row(p,q,8,R.uniform(7.2,10.2),R.choice(['plane','plane','pine','poplar']))
  for x,y,w,d,n in [(85,99,99,88,48),(204,91,122,100,49),(365,87,28,100,15),(600,102,62,127,54),(607,712,72,157,50),(361,243,27,70,21),(364,444,26,85,17),(444,556,118,38,20),(268,937,49,42,9),(439,689,17,206,23),(677,942,10,141,14),(604,336,49,10,6),(604,407,49,12,6)]:
   a.grove(x,y,w,d,n)
@@ -74,84 +75,108 @@ def yard(a):
   for k in range(7):b(x+1.2*k,y,.084,.54,6,.015,'#f5ead7')
  for x,y in [(97,265),(238,148),(277,139),(134,188),(621,144),(632,837),(621,597),(396,193),(513,571),(204,319),(290,447)]:
   a.grove(x,y,18,12,4,('flower','willow'),5.4)
+@contextmanager
+def building_frame(a,dx,dy):
+ # Translate the complete legacy plan, including lettering, audience floors,
+ # cameras and doorways. Do not touch world transforms after GLB export.
+ origin=a.cx,a.cy
+ a.cx-=dx
+ a.cy-=dy
+ try:
+  yield
+ finally:
+  a.cx,a.cy=origin
+
 def other(a):
  b=a.box;t=a.tube;bl=a.block
  a.group('s_lab','实训楼',484,155,28,'教学','北侧 A、B 两座外廊环抱采光庭院。南面入口连接一层实训区，木雕与陶瓷展陈参考学校公开课程，具体布置为推定。',[578,245,27,492,188,11])
  training(a)
- a.group('s_admin','行政楼',274,486,24,'公共','广场西南侧的标志性行政办公楼群。东侧立面以巨型清水灰白三柱门架与红砖横窗带构成鲜明对比。',[382,438,36,288,484,11])
- # North wing: grey architectural frame wrapping 4 red-brick ribbon storeys + 5th-floor open pergola (ref 08)
- b(268,490,0,82,66,.12,'walk')
- b(282,461,.12,54,16.4,21.2,'tile')
- b(281,461,.75,48,16.7,15.4,'brick')
- for f in range(4):
-  zf=1.45+f*3.85
-  for side in (-1,1):
-   b(281,461+side*8.42,zf,46.5,.24,2.15,'glass')
-   b(281,461+side*8.52,zf-.18,47.2,.38,.22,'tile')
-   for k in range(-5,6):b(281+k*4.2,461+side*8.48,zf,.36,.36,2.2,'tile')
- # 5th-floor recessed colonnade & roof frame on north wing
- b(281,461,16.4,47,13.6,3.8,'dark')
- for k in range(-5,6):
-  for side in (-1,1):b(281+k*4.4,461+side*7.8,16.2,.55,.55,4.2,'tile')
- b(282,461,20.4,54.4,16.8,.85,'tile')
- # East end signature grey monolith face with blue glass slot and vertical gold 行 政 楼 signage
- b(305.5,465.5,.12,7.4,24.5,21.4,'tile')
- b(309.25,472.8,1.2,.28,5.2,19.2,'blueglass')
- for f in range(5):b(309.32,466.2,1.6+f*3.8,.28,2.1,2.5,'dark')
- a.text('行\n政\n楼',309.32,460.8,13.2,1.55,'gold','E')
- # Monumental 3-pier giant sky-portal colonnade spanning the East courtyard entrance (ref 08)
- for py in (483.5,499.5,515.5):
-  b(307.2,py,.12,4.2,4.4,20.4,'tile')
-  b(305.0,py,.12,1.2,4.0,20.4,'ivory')
- b(307.2,494.5,20.5,4.5,56.5,1.45,'tile')
- b(307.2,494.5,21.95,4.8,57.0,.28,'rim')
- # Courtyard inner & south/west wings visible through the giant portal frame
- bl(264,517,74,15,5,'brick',fh=3.85,z=.12)
- bl(238,488,15,48,5,'ivory',fh=3.85,z=.12)
- b(286,502,.12,16,14,11.5,'ivory')
+ with building_frame(a,363,-199):
+  a.group('s_admin','行政楼',274,486,24,'公共','东门北侧、尚知楼以东的行政办公楼群。东侧立面以巨型清水灰白三柱门架与红砖横窗带构成鲜明对比。',[342,538,25,288,484,11])
+  # North wing: grey architectural frame wrapping 4 red-brick ribbon storeys + 5th-floor open pergola (ref 08)
+  b(268,490,0,82,66,.12,'walk')
+  b(282,461,.12,54,16.4,21.2,'tile')
+  b(281,461,.75,48,16.7,15.4,'brick')
+  for f in range(4):
+   zf=1.45+f*3.85
+   for side in (-1,1):
+    b(281,461+side*8.42,zf,46.5,.24,2.15,'glass')
+    b(281,461+side*8.52,zf-.18,47.2,.38,.22,'tile')
+    for k in range(-5,6):b(281+k*4.2,461+side*8.48,zf,.36,.36,2.2,'tile')
+  # 5th-floor recessed colonnade & roof frame on north wing
+  b(281,461,16.4,47,13.6,3.8,'dark')
+  for k in range(-5,6):
+   for side in (-1,1):b(281+k*4.4,461+side*7.8,16.2,.55,.55,4.2,'tile')
+  b(282,461,20.4,54.4,16.8,.85,'tile')
+  # East end signature grey monolith face with blue glass slot and vertical gold 行 政 楼 signage
+  b(305.5,465.5,.12,7.4,24.5,21.4,'tile')
+  b(309.25,472.8,1.2,.28,5.2,19.2,'blueglass')
+  for f in range(5):b(309.32,466.2,1.6+f*3.8,.28,2.1,2.5,'dark')
+  a.text('行\n政\n楼',309.32,460.8,13.2,1.55,'gold','E')
+  # Monumental 3-pier giant sky-portal colonnade spanning the East courtyard entrance (ref 08)
+  for py in (483.5,499.5,515.5):
+   b(307.2,py,.12,4.2,4.4,20.4,'tile')
+   b(305.0,py,.12,1.2,4.0,20.4,'ivory')
+  b(307.2,494.5,20.5,4.5,56.5,1.45,'tile')
+  b(307.2,494.5,21.95,4.8,57.0,.28,'rim')
+  # Courtyard inner & south/west wings visible through the giant portal frame
+  bl(264,517,74,15,5,'brick',fh=3.85,z=.12)
+  bl(238,488,15,48,5,'ivory',fh=3.85,z=.12)
+  b(286,502,.12,16,14,11.5,'ivory')
  sail_lamp(a,322,452,11.2)
  west(a)
- a.group('s_east','尚德楼 · 东侧教学区',635,292,26,'教学','紧邻东门北侧的标志性红砖建筑群。高耸的红砖塔楼饰有四道白纹与镂空方框，经灰白连廊衔接弧形玻璃报告厅。',[618,358,26,633,298,11])
- # Rear north wing
- bl(634,268,68,16,5,'brick',fh=3.85)
- # Left (West) iconic 6-storey Shangde red-brick tower with 4 white top stripes & sky cutout (ref 06)
- b(607,298,0,15.5,21,23.6,'brick')
- b(599,296,0,8.2,17,19.8,'brick')
- b(602.5,296,.1,2.6,17.4,18.2,'tile')
- for f in range(4):
-  for dx in (-2.2,2.2):
-   b(594.86,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
-   b(614.83,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
-  for dx in (-2.35,2.35):
-   b(598.96+dx,304.58,2.2+f*3.9,1.218,.229,2.262,'glass')
-   b(598.96+dx,304.704,2.04+f*3.9,1.41,.261,.165,'tile')
-  if f<2:
-   for dx in (-1.9,-.961,.011,.973,1.921):
-    b(598.875+dx,304.578,17.6+.474*(f%2),.289,.204,.29,'dark')
- # Four signature white horizontal relief bands at the crown of the red-brick tower
- for k in range(4):
-  b(607,298,20.3+k*.78,15.75,21.25,.34,'tile')
- # Asymmetric rectangular sky-portal frame extending east from the tower top
- b(616.6,301,22.5,4.2,2.4,1.1,'brick')
- b(618.2,301,17.2,1.15,2.4,6.4,'brick')
- for k in range(4):b(616.6,301,20.3+k*.78,4.3,2.55,.28,'tile')
- # Lightning rod mast on tower peak & vertical gold 尚 德 楼 lettering
- t((605,305,23.6),(605,305,30.2),.065,'metal',6)
- a.text('尚\n德\n楼',607,308.62,13.8,1.48,'gold','S')
- b(613.5,304,.1,3.2,11.5,17.2,'dark')
- # Enter through the two-storey bridge into the round lecture hall.
- shangde(a)
- b(629,307.8,4.8,22,.3,3.1,'jadeglass')
- for k in range(-4,5):b(629+k*2.5,307.9,4.8,.38,.36,3.2,'tile')
- b(629,309.2,3.8,8.5,2.8,.28,'ivory')
- for k in range(-5,6):b(629+k*2.1,301,9.3,.24,11.5,.38,'metal')
- t((653,305,9.2),(653,305,12.2),13.9,'brick',32)
- t((653,305,12.2),(653,305,12.65),14.15,'tile',32)
- for i in range(11):
-  ang=pi*.15+i*pi*.085
-  cx,cy=653-13.65*cos(ang),305+13.65*sin(ang)
-  t((cx,cy,0),(cx,cy,9.3),.28,'tile',10)
-  b(cx,cy,12.3,.32,.65,1.15,'tile',ang)
+ with building_frame(a,-363,195):
+  # Historical key kept for old saves. The 2025 north-up exam plan
+  # places Shangde SOUTH of the library, across from Shangxue.
+  a.group('s_east','尚德楼 · 学术报告厅',635,292,26,'教学','图书馆南侧、尚学楼西侧的红砖建筑群。高耸的红砖塔楼饰有四道白纹与镂空方框，经灰白连廊衔接弧形玻璃报告厅。',[618,358,26,633,298,11])
+  # Rear north wing
+  bl(634,268,68,16,5,'brick',fh=3.85)
+  # Left (West) iconic 6-storey Shangde red-brick tower with 4 white top stripes & sky cutout (ref 06)
+  b(607,298,0,15.5,21,23.6,'brick')
+  b(599,296,0,8.2,17,19.8,'brick')
+  b(602.5,296,.1,2.6,17.4,18.2,'tile')
+  for f in range(4):
+   for dx in (-2.2,2.2):
+    b(594.86,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
+    b(614.83,296+dx,2.2+f*3.9,.25,1.8,2.2,'glass')
+   for dx in (-2.35,2.35):
+    b(598.96+dx,304.58,2.2+f*3.9,1.218,.229,2.262,'glass')
+    b(598.96+dx,304.704,2.04+f*3.9,1.41,.261,.165,'tile')
+   if f<2:
+    for dx in (-1.9,-.961,.011,.973,1.921):
+     b(598.875+dx,304.578,17.6+.474*(f%2),.289,.204,.29,'dark')
+  # Four signature white horizontal relief bands at the crown of the red-brick tower
+  for k in range(4):
+   b(607,298,20.3+k*.78,15.75,21.25,.34,'tile')
+  # Asymmetric rectangular sky-portal frame extending east from the tower top
+  b(616.6,301,22.5,4.2,2.4,1.1,'brick')
+  b(618.2,301,17.2,1.15,2.4,6.4,'brick')
+  for k in range(4):b(616.6,301,20.3+k*.78,4.3,2.55,.28,'tile')
+  # Lightning rod mast on tower peak & vertical gold 尚 德 楼 lettering
+  t((605,305,23.6),(605,305,30.2),.065,'metal',6)
+  a.text('尚\n德\n楼',607,308.62,13.8,1.48,'gold','S')
+  b(613.5,304,.1,3.2,11.5,17.2,'dark')
+  # Enter through the two-storey bridge into the round lecture hall.
+  shangde(a)
+  b(629,307.8,4.8,22,.3,3.1,'jadeglass')
+  for k in range(-4,5):b(629+k*2.5,307.9,4.8,.38,.36,3.2,'tile')
+  b(629,309.2,3.8,8.5,2.8,.28,'ivory')
+  for k in range(-5,6):b(629+k*2.1,301,9.3,.24,11.5,.38,'metal')
+  t((653,305,9.2),(653,305,12.2),13.9,'brick',32)
+  t((653,305,12.2),(653,305,12.65),14.15,'tile',32)
+  for i in range(11):
+   ang=pi*.15+i*pi*.085
+   cx,cy=653-13.65*cos(ang),305+13.65*sin(ang)
+   t((cx,cy,0),(cx,cy,9.3),.28,'tile',10)
+   b(cx,cy,12.3,.32,.65,1.15,'tile',ang)
+ # Paths link the north-up plan's two corrected plots to the campus loop.
+ a.group('s_paths11','尚德楼与行政楼入口铺装')
+ a.road([(266,518.5),(266,544)],4,True)
+ a.road([(665,294),(691.5,294)],5,True)
+ a.trees[:]=[p for p in a.trees if not (
+  (229<a.cx+p[0]<307 and 454<a.cy-p[1]<520) or
+  (263<a.cx+p[0]<269 and 519<a.cy-p[1]<544) or
+  (589<a.cx+p[0]<674 and 253<a.cy-p[1]<327))]
  hall(a)
  a.group('s_life','学生生活区',558,1000,24,'生活','校园南端的学生公寓沿东西向成排分布。楼间小路连接运动区与生活服务设施。六栋公寓开放门厅、楼梯和六层示范寝室，室内按公开资料推定。',[772,1269,216,513,1018,0])
  from residence09 import residence
@@ -168,7 +193,6 @@ def other(a):
  parking(a)
 def southern():
  a=Model(False);terrain(a);yard(a);library(a);gates(a);teaching(a,-1);teaching(a,1);other(a)
- a.group('s_sport','田径场',347,794,3,'运动','西场环形跑道包围足球内场，蓝白拱形看台在西侧。向北是成排的球类场地，向东可到训练场。',[564,976,167,348,782,2])
  build_sports(a)
  a.box(521,865,0,69,16,.12,'walk')
  for i in range(6):a.box(496+10*i,866,.12,9,11,.16,'#679ab4')
@@ -179,14 +203,9 @@ def southern():
 
 
 def northern():
- from north import build_north
+ from north import build_north, north_paths
  a=Model(True);terrain(a)
- for pts,w in [([(69,72),(68,548)],14), ([(66,548),(593,537)],10), ([(88,96),(151,96),(172,83),(237,83),(263,93),(432,90)],7), ([(88,95),(87,531)],7), ([(87,165),(313,162),(324,290),(331,341),(349,396),(575,389)],7), ([(90,401),(345,396)],6), ([(217,398),(216,532)],6), ([(350,396),(349,457),(346.4,477),(346.4,510)],5), ([(88,325),(129,319)],4), ([(322,237),(381,233)],4), ([(437,95),(511,251),(565,389)],5)]:
-  a.road(pts,w,False,w>9)
- for p,q in [((100,104),(175,104)),((252,105),(262,105)),((290,104),(348,103)),((376,102),(423,101)),((99,172),(99,313)),((98,304),(98,395)),((305,168),(312,301)),((183,373),(212,380)),((237,391),(307,389)),((101,407),(330,401)),((242,469),(376,467)),((110,444),(199,442)),((106,482),(197,485)),((444,456),(445,526)),((345,383),(529,382)),((360,130),(421,131)),((528,405),(572,483))]:a.row(p,q,7,8)
- for x,y in [(180,247),(188,235),(200,271),(230,269),(238,244),(248,260),(165,279),(174,279),(251,279),(260,279)]:a.tree(x,y,5.3,'flower')
- for x,y,w,d,n in [(136,258,21,33,7),(312,103,18,36,5),(455,465,49,49,24),(178,346,35,39,23),(410,113,28,27,7),(146,224,26,13,5),(359,481,19,17,6)]:a.grove(x,y,w,d,n)
- for y in range(110,520,25):a.pole(93,y)
+ north_paths(a)
  build_north(a)
  a.group('n_sport','北区田径场',452,280,4,'运动','北校区运动设施集中在东侧，跑道与教学楼的朝向有明显夹角。',[638,454,167,454,269,3])
  build_sports(a,True)
@@ -223,7 +242,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.0-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.0.1-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
   from normal10 import pack

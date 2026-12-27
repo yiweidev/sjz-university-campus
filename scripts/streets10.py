@@ -3,6 +3,8 @@ walls, visual-only horizon and ironwork. No external maps or raster facades."""
 from math import hypot, atan2, cos, sin, pi
 from random import Random
 from base import palette
+from survey11 import perimeter,reference_axes,along
+from roads11 import municipal,extra_entrances
 palette.update(rail10='304349', pier10='a44a39', cap10='d9cfbd', asphalt10='555e65',
                glass10='60939a', bus10='136160', vision10='6c8391', redwall10='a47669',
                city10='c8bfb0', sky10='a5b1b4', field10='829875', shadow10='555e59',
@@ -12,8 +14,8 @@ steel,stone='rail10','cap10'
 # The outlying pavement is still walkable. The separate horizon below it never
 # enters the raycaster. The UE edge ring follows this same walkable outline.
 def footprint(north):
-    return ([(32,18),(502,18),(640,562),(32,580)] if north else
-            [(33,25),(746,14),(772,1168),(200,1168),(200,650),(137,530),(135,357),(33,352)])
+    return ([(24,8),(638,2),(656,571),(25,582)] if north else
+            [(16,10),(750,2),(777,1169),(179,1169),(179,650),(132,530),(126,420),(15,418)])
 
 def letters(a,s,x,y,z,size,mat,face='S'):
     a.text(s,x,y,z,size,mat,face)
@@ -22,11 +24,7 @@ def letters(a,s,x,y,z,size,mat,face='S'):
     c.extrude=.009
 
 def wall(a):
-    # Open the street at the two genuine approaches. At Xueyuan the street
-    # blocks form the edge themselves. Do not fence off their shop doors.
-    edges=([[(83,78),(187,78)],[(232,78),(470,78),(601,528),(83,540),(83,78)]]
-           if a.n else [[(695,346),(688,80),(80,90),(80,316),(171,322),(174,518),(238,640),(238,1100),(336,1100)],
-            [(682,1100),(711,1100),(696,409)],[(498,1082),(513,1082)]])
+    edges=perimeter(a.code)
     a.group(a.code+'_edge10','红砖围墙 · 石材压顶')
     rows=[]
     for line in edges:
@@ -43,14 +41,15 @@ def wall(a):
             # local centre. Keep all planting away from the existing gates.
             cx,cy=(310,310) if a.n else (410,596)
             direction=1 if (cx-x)*(-v)+(cy-y)*u>0 else -1
-            strip(d/2,.89*direction,0,d,1.17,.185,'lawn')
+            narrow=a.n and max(x,X)>470 and min(y,Y)<220
+            if not narrow:strip(d/2,.89*direction,0,d,1.17,.185,'lawn')
             for i in range(count+1):
                 k=d*i/count
                 strip(k,0,0,.53,.53,1.95,'pier10')
                 strip(k,0,1.95,.63,.63,.109,stone)
                 if i<count:
                     L=d/count
-                    strip(k+L*.5,.89*direction,.14,L-.22,.96,.46+.073*cos(i*2),'hedge')
+                    if not narrow:strip(k+L*.5,.89*direction,.14,L-.22,.96,.46+.073*cos(i*2),'hedge')
                     rows.append((x+k*u,y+k*v,u,v,L))
     # Thin flat bars are double-sided faces, not closed solid cuboids.
     a.group(a.code+'_iron10','通透铁艺栏杆')
@@ -196,7 +195,7 @@ def skyline(a):
             a.box(x,y,-.02,w+.84,d+1.24,4.46,'road10')
     # Recessed shop plinths and shaded service pavements across the road.
     if a.n:
-        strips=[(50,11,450,11),(17,34,17,562),(71,586,511,586)]
+        strips=[(42,4,603,0),(14,34,14,562),(71,586,511,586)]
     else:
         strips=[(750,49,774,1163),(215,1175,762,1171),(80,8,722,0)]
     for x,y,X,Y in strips:
@@ -204,7 +203,7 @@ def skyline(a):
         a.stripe((x,y),(X,Y),22,-.081,.19,'concrete10')
         for k in range(6,int(L)-6,12):
             px=x+u*k;py=y+v*k
-            if not a.n and x==750 and abs(py-377)<24:continue
+            if not a.n and x==750 and abs(py-435)<24:continue
             a.box(px,py,.102,3.15,3.11,.26,'ivy10')
             a.box(px,py,.356,.39,.39,4.16,'stem')
             for sx,sy in ((-.82,.43),(.77,.21),(0,-.91)):
@@ -214,7 +213,7 @@ def skyline(a):
                 a.put(pts,[(0,2+t,2+(t+1)%8) for t in range(8)]+[(1,2+(t+1)%8,2+t) for t in range(8)],'ivy10' if sx else 'clump10')
     # Blocks east of Zhufeng and south of Xueyuan. Do not close the street
     # at the gate with a solid wall. Cross streets recede into the second row.
-    edges=([((10,-39),(516,-39)),((663,3),(683,560)),((616,622),(24,636)),((-41,595),(-49,2))]
+    edges=([((10,-39),(623,-39)),((663,3),(683,560)),((616,622),(24,636)),((-41,595),(-49,2))]
        if a.n else [((786,13),(811,1165)),((769,1210),(170,1210)),((118,1191),(99,660)),
                      ((92,632),(75,397)),((-32,357),(-35,-56)),((-15,-45),(775,-62))])
     for j,((x,y),(X,Y)) in enumerate(edges):
@@ -226,8 +225,8 @@ def skyline(a):
                 d=rng.uniform(15,28)
                 q=5+rng.uniform(4,12)+row*93
                 px=x+u*k+v*q;py=y+v*k-u*q
-                # Keep the east gate sight line towards Lijiang Road unobstructed.
-                if not (not a.n and j==0 and abs(py-377)<44) and not (not a.n and j==3 and py<369):
+                # Lijiang Dao meets Zhufeng south of the gate.
+                if not (not a.n and j==0 and abs(py-433)<44) and not (not a.n and j==3 and py<369):
                     floors=rng.choice((4,5,6,7,9) if row==0 else (10,13,16,18,22,25))
                     mass(px,py,*((w,d) if abs(u)>.5 else (d,w)),3.18*floors,j+int(k)+row)
                 k+=w+11+rng.uniform(0,26)
@@ -235,7 +234,7 @@ def skyline(a):
         # are registered as collision obstacles or as nearby instance batches.
         for i in range(0,int(L),10):
             px=x+u*i-v*14;py=y+v*i+u*14
-            if not a.n and j==0 and abs(py-377)<20:continue
+            if not a.n and j==0 and abs(py-435)<20:continue
             h=rng.uniform(5.6,10.25);r=rng.uniform(2.8,4.4)
             a.box(px,py,-.17,.32,.32,h*.54,'stem')
             pts=[a.point(px,py,h*.28),a.point(px+.29,py,h)]+[
@@ -244,15 +243,19 @@ def skyline(a):
     if not a.n:
         # Close the suburban perspective with a recessed, staggered skyline.
         for j in range(4):mass(1183+53*j,354+j*22,23,33,41+9*j,2*j)
-        # Lijiang Dao recedes from the east gate toward the next block.
-        a.box(987,377,-.046,453,18,.111,'asphalt10')
-        for y in (364,390):
-            a.box(987,y,-.06,453,7,.192,'walk')
-            for i in range(19):
-                a.box(783+18*i,y,0,.156,.156,7.18,'metal')
-                a.box(783+18*i,y,7.18,.4,1.2,.14,'lamp')
-        for x in range(770,1180,9):
-            a.box(x,377,.067,5,.21,.015,'#e6c262')
+        # Continue the GIS-derived axis behind the playable junction. No BVH.
+        (x,y),(X,Y)=reference_axes()['s_lijiang']
+        yaw=atan2(Y-y,X-x)
+        u,v=cos(yaw),sin(yaw)
+        def run(k,offset,z,L,width,h,mat):
+            a.box(x+k*u-offset*v,y+k*v+offset*u,z,L,width,h,mat,yaw)
+        run(260,0,-.046,424,18,.111,'asphalt10')
+        for s in (-1,1):
+            run(260,13*s,-.06,424,7,.192,'walk')
+            for k in range(68,419,18):
+                run(k,13*s,0,.156,.156,7.18,'metal')
+                run(k,13*s,7.18,.4,1.2,.14,'lamp')
+        for k in range(52,464,9):run(k,0,.067,5,.21,.015,'#e6c262')
 
 def public_space(a):
     b,t=a.box,a.tube
@@ -302,7 +305,7 @@ def public_space(a):
             b(xx,y+.086,1.472,.746,.022,.436,['#6c9b98','#ba9065','#c67659','pane'][i])
             for r in range(4):b(xx,y+.087,.968+r*.071,.68-.042*(r%2),.027,.023,'metal')
     # Table tennis and exercise zone outside the playing lines.
-    x,y=(366,128) if a.n else (520,871)
+    x,y=(413,142) if a.n else (520,871)
     b(x,y,.302 if not a.n else .048,22,7,.028,'#779887')
     z=.33 if not a.n else .076
     for k in range(3):
@@ -330,8 +333,9 @@ def streets(a):
     rnd=R.getstate()
     wall(a)
     a.group(a.code+'_roads10','校外街道 · 慢行道与分车带')
+    municipal(a,letters,boulevard)
     if a.n:
-        boulevard(a,(41,44),(494,39),24,[(150,187)],[167],2)
+
         a.box(209,68,.082,24,30,.041,'walk')
         letters(a,'裕华东路 258 号',184,90.68,.732,.492,'pearl','N')
         a.box(234,71,0,.11,.11,3.82,'metal')
@@ -340,8 +344,7 @@ def streets(a):
         for d in (3.2,5.3,7.4,9.5):
             for sign in (-1,1):a.box(208+sign*d,75,.12,.16,.16,.88,steel)
     else:
-        boulevard(a,(709,54),(732,1116),24,[(288,361)],[323],6)
-        boulevard(a,(213,1139),(755,1134),20,[(175,220),(489,540)],[197,519],9)
+
         a.box(410.4,1112,.087,19,29,.032,'road')
         a.box(410.4,1127,.124,13,1.79,.028,'walk')
         for s in (-1,1):
@@ -353,8 +356,9 @@ def streets(a):
             a.box(x,y,0,.134,.134,5.31,steel)
             a.box(x,y,4.28,.16,4.83,1.04,'signblue')
             letters(a,'珠 峰 大 街',x-.096,y,4.83,.604,'pearl','W')
-        a.box(748,377,.085,42,17,.093,'road')
+        a.box(739,377,.085,10,7,.093,'walk')
         east_gate(a)
+    extra_entrances(a,letters)
     transit(a)
     public_space(a)
     aprons(a)
@@ -380,7 +384,7 @@ def aprons(a):
                 a.box(x+sign*(length/2-j*1.55),y+.48*sg,z,.018,.92,.009,'shadow10')
     if a.n:return
     for x,y,sg,word in [(512.8,304,-1,'教学区 · 尚知楼'),(512.8,451,1,'教学区 · 尚学楼'),
-                         (653,318.98,-1,'学术报告厅'),(524,193,-1,'实训中心')]:
+                         (290,513.98,-1,'学术报告厅'),(524,193,-1,'实训中心')]:
         front=y-sg*2.34
         a.box(x,front,.126,1.98,.192,1.41,steel)
         a.box(x,front,1.536,2.01,.21,.09,stone)
@@ -394,13 +398,13 @@ def transit(a):
     from parking08 import car
     a.group(a.code+'_transit10','公交与路侧车辆')
     if a.n:
-        for i,(x,y,heading) in enumerate([(168,34.2,'W'),(232,50.6,'E'),(270,34.2,'W'),(305,50.6,'E')]):
+        for i,(x,y,heading) in enumerate([(168,32.1,'W'),(232,65,'E'),(270,29.46,'W'),(305,62.8,'E')]):
             car(a,x,y,.082,heading,'sedan' if i%2 else 'suv',i+3)
         return
     for i,(x,y,h) in enumerate([(706,414,'S'),(723.6,351,'N'),(724,395,'N'),
-                                (448,1131,'E'),(486,1130.5,'E'),(553,1142,'W'),(374,1143,'W')]):
+                                (448,1134.6,'E'),(486,1134.94,'E'),(553,1149.8,'W'),(374,1148.01,'W')]):
         car(a,x,y,.083,h,'hatch' if i%3==0 else 'sedan',(i*3+1)%8)
-    x,y=705.57,348.7
+    x,y=705.43,348.7
     def box(u,v,z,w,d,h,m):
         a.box(x+u,y+v,z,w,d,h,m)
     for z,w,d,h,m in [(.086,2.52,11.58,.013,'shadow10'),(.291,2.38,11.53,.323,steel),

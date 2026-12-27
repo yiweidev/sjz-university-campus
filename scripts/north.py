@@ -8,7 +8,7 @@ floor layouts and furniture are schematic. The housing strip beyond the sports
 ground belongs outside the OSM university boundary and is omitted.
 """
 from math import sin, cos, pi, radians, atan2, hypot
-from north10 import hall_inside, library_inside, shell, glazing, label
+from north10 import hall_inside, library_inside, shell, glazing, label, xingzhi
 from detail import bench, rock_monument, magnolia_lamp, banner_lamp, road_sign
 
 stone = '#e1d8c5'
@@ -20,6 +20,76 @@ slate = '#556173'
 bronze = '#ae6847'
 gold = '#daa553'
 silver = '#c6cbc7'
+
+# IMG-N is a north-up 620 m crop centred on (114.59935, 38.03450).
+# Roof edges are image measurements, not surveyed wall or parcel corners.
+# Tuples are (centre x, centre y, width, depth, angle in the east/south grid).
+# In particular the NE cell of the western housing group is an open yard.
+NORTH_HOUSING = (
+    (125.5, 424.0, 52.0, 15.0, -.024),
+    (125.5, 461.0, 51.0, 13.6, -.023), (182.8, 459.7, 54.4, 13.7, -.021),
+    (126.4, 495.0, 51.0, 14.0, -.020), (183.7, 493.9, 54.1, 13.8, -.024),
+    (127.2, 527.2, 51.8, 14.0, -.021), (184.2, 525.9, 54.4, 14.0, -.025),
+)
+
+
+def north_paths(a):
+    """Interior lanes traced on IMG-N. Municipal roads belong to streets10.
+
+    The perimeter bends west beneath the stadium. The smaller athletics
+    ground SE of that turn is on the adjoining parcel (OSM way 158980214).
+    Keep its alleys and tree rows separate from the campus circulation.
+    """
+    # The entrance forecourt divides around the original triangle. Leave
+    # gaps beside the gatehouses and avoid the covered reading entrance.
+    for pts,w in [
+        ([(85,96),(147,96),(174,85),(193,85)],6.1),
+        ([(223,85),(237,84),(263,92),(436,89)],6.1),
+        ([(85,96),(87,165),(90,324),(91.8,401),(94.8,540)],5.1),
+        ([(87,165),(313,162),(320,234),(324,290),(332,341),(349,396)],7),
+        ([(91.8,401),(217,398.6),(349,396),(439,392)],6),
+        # The southern entrance on Xiangjiang Road is marked on the
+        # university's 2024 north-campus guide. Axis inferred from IMG-N.
+        ([(217,398.6),(217.4,461),(217.5,545)],6.4),
+        ([(349,396),(348.6,457),(346.4,477),(346.4,508)],5),
+        ([(90,324),(129,319)],4),
+        ([(320,234),(379.5,233)],4),
+    ]:
+        a.road(pts,w)
+
+    # Footpaths between the housing rows and the stadium perimeter.
+    # The upper east edge narrows to a path at the tangent of the track.
+    for pts,w in [
+        ([(436,89),(446,99),(468,154),(481.5,180),(486.3,197),
+          (501.5,225),(541,380),(439,386),(439,392)],1.42),
+        ([(439,392),(440.5,465),(441.5,533)],3.3),
+        ([(94.8,540),(217.5,537.7),(345,534.6),(441.5,533)],2.7),
+        ([(92.7,441),(217.2,438.5),(349,436)],3.2),
+        ([(93.6,477),(217.4,474.6),(346.4,471),(440.5,469)],3.2),
+        ([(94.2,511),(217.5,508.6),(233,509.6),(279,509.6),(288,507.4),(346.4,506)],2.7),
+        ([(313,162),(318,135),(316,92)],3.2),
+    ]:
+        a.road(pts,w,True)
+
+    # Plant only within the compound. The old continuous rows crossed the
+    # SE boundary and ran through Qiyuan's covered walkway and pond.
+    for p,q in [
+        ((100,104),(175,104)),((252,105),(262,105)),((291,104),(307,104)),
+        ((327,103),(348,103)),((376,102),(423,101)),((99,172),(99,313)),
+        ((99,333),(99,390)),((305,168),(312,301)),((183,373),(212,380)),
+        ((250,389),(304,388)),((101,407),(207,405)),((246,403),(320,401)),
+        ((242,467),(334,465)),((110,446),(199,444)),((106,482),(197,484)),
+        ((444,456),(445,526)),((352,382),(412,382)),((461,381),(529,378)),
+    ]:
+        a.row(p,q,7,8)
+    for x,y in [(180,247),(188,235),(200,271),(230,269),(238,244),
+                (248,260),(165,279),(174,279),(251,279),(260,279)]:
+        a.tree(x,y,5.3,'flower')
+    for x,y,w,d,n in [(111,285,19,23,7),(325,103,9,27,4),(178,346,35,39,23),
+                       (407,107,24,20,7),(146,224,26,13,5),(354,467,12,10,4)]:
+        a.grove(x,y,w,d,n)
+    for y in range(110,520,25):
+        a.pole(89.5+(y-96)*.022,y)
 
 
 def path(a, p, q, width, z, height, mat):
@@ -50,7 +120,7 @@ def orb(a,x,y,z,r,mat):
 
 def _hall(a):
     a.group('n_hall','北区综合教学楼',214,324,34,'教学',
-            '抬头看弧形屋架与悬球。由北侧台阶进入中央门厅，沿正中的八级楼梯可到行知讲堂。讲堂位置为示意。',
+            '抬头看弧形屋架与悬球。由北侧台阶进入中央门厅，沿正中的八级楼梯可到示范阶梯教室。行知讲堂在东院教师职业技能实训中心。',
             [192,231,35,214,316,14])
     b=a.box
     # Five angled wings. The front and back chords meet radially.
@@ -463,19 +533,30 @@ def _garden(a):
 
 
 def _side_blocks(a):
-    a.group('n_side','东西院楼群',289,259,23,'教学',
-            '两座带小天井的方形楼体立在中央广场东西两侧。向上俯看，可以比较它们的院落尺度与屋顶轮廓。',
-            [341,311,64,282,255,8])
+    # The 2024 official north-campus diagram identifies the two courtyards.
+    # The hall belongs to the teacher training centre. Its exact room, door
+    # and seating arrangement are an interpretation within the visible shell.
     # Recesses face the court. Roof penthouses face away from the teaching axis.
     for i,x,y,w in [(-1,138,262,44),(1,287,258,39)]:
+        if i<0:
+            a.group('n_chem11','化工制药实验中心',138,262,20,'教学',
+                    '北区中心庭院西侧，功能据校方示意图判读。楼体轮廓来自影像估计，暂未开放内部。',
+                    [101,222,28,138,262,10])
+        else:
+            a.group('n_side','教师职业技能实训中心 · 行知讲堂',289,259,23,'教学',
+                    '中心庭院东侧的教师职业技能实训中心。游戏从北侧进入行知讲堂，入口、座席和室内尺寸为示意。',
+                    [258,199,37,287,239,7])
         for j in (-1,1):
-            shell(a,x,y+14.1*j,w,12,5,'#e6ddcc',0 if j==1 else pi,3.93)
+            shell(a,x,y+14.1*j,w,12,5,'#e6ddcc',0 if j==1 else pi,3.93,
+                  kind='lecture' if i==1 and j==-1 else 'class')
             shell(a,x+(w/4+2.4)*j,y,16.25,w/2-4.9,5,'ivory',-j*pi/2,3.88,
                   sides=(0,2))
         a.box(x,y,0,9.7,16.2,.104,paving)
         a.box(x,y,.104,6.4,11.1,.22,stone)
         a.box(x,y,.324,5.66,10.35,.16,'hedge')
-        label(a,'西区教学楼' if i<0 else '东区教学楼',x,y+22.6,3.01,.455,'tile','S')
+        label(a,'化工制药实验中心' if i<0 else '教师职业技能实训中心',
+              x,y+22.6,3.01,.455,'tile','S')
+    xingzhi(a)
     a.group('n_wings','南侧折线楼群',286,363,24,'教学',
             '三段楼体在转角处相接，屋脊线随道路转折。西侧的几栋低楼与教学区隔路相望。',
             [211,438,63,261,361,8])
@@ -543,16 +624,16 @@ def _residences(a):
             '阳台、采光梯间和门斗沿公寓外墙排列。沿生活区道路向东可到北校区学生餐厅，楼栋用途与高度按影像推定。',
             [276,612,119,209,466,8])
     b=a.box
-    for j,y in enumerate((424,460,495,528)):
-        for i,x in enumerate((126,183)):
-            if j==0 and i==1:
-                continue
-            shell(a,x,y,53,14.8,5,'#cda994' if i else '#d1b49b',fh=3.26,kind='res')
-            if not i and j in (0,2):
-                label(a,'学生公寓',x,y+9.91,3.014,.426,'tile','S')
-    for k in (-1,1):
-        shell(a,285+k*29,425,55,17,6,'#d7b99d',fh=3.27,kind='res')
-    shell(a,314,457,54,13,5,'ivory',fh=3.31,kind='res')
+    for i,(x,y,w,d,angle) in enumerate(NORTH_HOUSING):
+        shell(a,x,y,w,d,5,'#cda994' if x>155 else '#d1b49b',angle,3.26,'res')
+        if i in (0,3):
+            offset=d/2+2.54
+            label(a,'学生公寓',x-offset*sin(angle),y+offset*cos(angle),3.014,.426,'tile','S')
+            a.col.objects[-1].rotation_euler.z=-angle
+    # The two long parallel rooflines slope slightly north toward the east.
+    for x,y in [(255.7,424.0),(313.1,422.5)]:
+        shell(a,x,y,54.8,17,6,'#d7b99d',-.024,3.27,'res')
+    shell(a,314,456,54,13,5,'ivory',-.021,3.31,'res')
     # The dining hall and its forecourt face the main sports-ground route.
     shell(a,386,443,49,25,3,'#ddd1bf',pi,3.68,'food')
     b(386,427.74,2.71,11.74,.41,1.23,bronze)

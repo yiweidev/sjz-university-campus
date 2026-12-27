@@ -298,5 +298,5 @@ def south_gate(a):
     for i,x in enumerate((346.3,363.45,380.64,383.52,394.95,426.45,429.27,432.15,
                           443.65,446.47,475.05,477.94,522.16,553.62,609.33,626.46)):
         car(a,x,1116.06,.089,'S' if i%4 else 'N',('sedan','hatch','suv')[i%3],(1,0,3,2,4,0,6,1)[i%8])
-    for j in range(13):b(410.4,1127.38+j*1.243,.094,5.18,.54,.013,'pearl')
+    # The crossing follows the mapped Xueyuan Road centreline in streets10.
     snack_shop(a)

@@ -135,7 +135,7 @@ def race(p,b):
     check(p,'walk.activity().access===2')
     pose(p,-159.7,-200.63,0,9.8);k.press('e');advance(p)
     check(p,'walk.play().splits.length===1')
-    pose(p,248.15,-298.95);k.press('e');advance(p)
+    pose(p,-114.85,-103.95);k.press('e');advance(p)
     check(p,'walk.play().splits.length===2&&walk.activity().screen')
     pose(p,10.4,491.3,3.14);advance(p)
     pose(p,-11.3,490.55);k.press('e');advance(p)

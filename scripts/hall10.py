@@ -172,13 +172,15 @@ def _bridge(a,x,y,length,along_y=False):
 
 
 def west(a):
-    a.group('s_west','西侧教学组团',262,273,20,'教学',
+    a.group('s_west','尚美楼 · 西侧教学组团',262,273,20,'教学',
             '南北两翼与两座折面采光厅围合西侧庭院，二层连廊下可步行穿过。外墙分格与连廊细部为推定。',
             [337,310,42,265,271,8])
     for y in (246,303):
         _legacy(98,17,4)
         _wing(a,262,y,98,17)
     a.box(262,274.5,.005,98,40,.079,'walk')
+    a.box(304.12,311.87,10.2,8.42,.23,2.46,'courtmetal')
+    a.text('尚 美 楼',304.12,312.007,11.43,1.38,'ivory','S')
     _octagon(a,239,275,10.7,pi/8)
     _octagon(a,298,294,11.5,.109)
     _bridge(a,239,260.09,11.67,True)
@@ -431,7 +433,12 @@ def hall(a):
     _wing(a,656,528,17,136,4,.09,3.86,'stone')
     _wing(a,620,472,53,19,4,.09,3.86,'courttile')
     _bridge(a,620,569.05,60.118,True)
-    # Small northern training volume with a low roof and an adjoining wing.
+    # The north-up exam map labels this parcel as the student activity centre.
+    a.group('s_activity11','大学生活动中心',620,514,13,'公共',
+            '位于东门南侧、尚学楼东侧，朝向与场馆连接按影像推定。外部开放参观。',
+            [552,504,15,617,512,5])
+    a.box(592.71,514,7.72,.245,20.83,2.33,'courtmetal')
+    a.text('大学生活动中心',592.56,514,8.91,1.45,'ivory','W')
     b(620,514,.019,53,58,10.31,'courttile')
     b(620,514,.119,53.4,58.4,.566,'slate')
     b(620,514,6.685,53.43,58.416,3.86,'glass')
@@ -445,6 +452,7 @@ def hall(a):
             b(593.012,514+j*2.29,3.781,.311,2.768,.14,'metal')
     for z in (6.557,10.219):b(620,514,z,54.11,59.039,.287,'rim')
     _roof(a,620,514,56.86,62.36,10.92,3.8,False)
+    a.group('s_hall','文体中心 · 主馆外墙')
     _arena(a)
     # No tree trunks within the arena envelope or through the entrance steps.
     a.trees[:]=[p for p in a.trees if not

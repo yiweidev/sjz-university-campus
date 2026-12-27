@@ -5,9 +5,9 @@ import * as T from 'three';
 const interiors={
  s_lifeservice_inside:[61,364,37,21,5], s_dining2_inside:[56,428,37,16,5],
  s_hall_in:[220,31,30,34,16], n_libinside:[409.7,-1939,12,12,6],
- n_hallinside:[412.7,-1804,23,19,7]
+ n_xingzhi_in:[485.7,-1886,12,9,8], n_hallinside:[412.7,-1804,23,19,7]
 };
-const exteriorOnly=/^[ns]_(city10|iron10|apron10|orn10)/;
+const exteriorOnly=/^[ns]_(city10|iron10|apron10|orn10|adjacent11)/;
 const mass=/^SJ_(city10|vision10|redwall10|sky10|road10)$/;
 export function cityDetail(dark,warm){
  const groups=new Map(),materials=new Map();

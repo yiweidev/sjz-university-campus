@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {shangde as sd,insideShangde} from './places11.js';
 
 const $=id=>document.getElementById(id);
 const {PI,abs,hypot,max,min,sin,cos}=Math;
@@ -7,7 +8,7 @@ const height=[.18,5.3,9.8,14.3,18.8,23.3,27.8,32.3];
 const trips=[
  ['尚知楼','心理与物理',112,-273,0,117.335,-318.525],
  ['尚学楼','历史与文学',112,-172,PI,117.335,-126.475],
- ['尚德楼','地方文献与自然',229,-273,0,248.22,-301.753],
+ ['尚德楼','地方文献与自然',sd.x-6,sd.z+35,0,sd.x+13.22,sd.z+6.247],
  ['实训楼','陶艺烧制',121,-394,0,121,-417],
  ['南门','街角漫步',10.4,515,0,10.4,491.3],
  ['好想来','校园补给',-11.3,506.2,0,-11.3,500.1],
@@ -17,12 +18,17 @@ const trips=[
  ['第一食堂','南区 · 餐饮窗口',61,390,0],
  ['第二食堂','南区 · 特色餐饮',56,445,0],
  ['文体中心','篮球与羽毛球馆',184,31,PI/2],
- ['北区综合楼','门厅与行知讲堂',412.7,-1828,PI],
+ ['北区综合楼','门厅与阶梯教室',412.7,-1828,PI],
  ['北区图书馆','共享阅读空间',409.7,-1973,PI],
  ['蜜雪冰城','学苑路沿街店',206.77,512,0],
  ['珠峰大街','石家庄学院站',293,-249,1.05],
  ['北区校门','裕华东路',406.7,-2050,0],
- ['生活服务楼','超市与快递驿站',-65,441,-PI/2]
+ ['生活服务楼','超市与快递驿站',-65,441,-PI/2],
+ ['行知讲堂','教师职业技能实训中心',485.7,-1903,PI],
+ ['南区北门','槐安东路',-50,-502,0],
+ ['南区东南门','珠峰大街南段',295,317,PI/2],
+ ['北区南门','湘江道',416.2,-1603,PI],
+ ['漓江道口','东门以南',298,-163.5,PI/2]
 ];
 // Teaching activity examples, not entries from the university circulation database.
 // 3F–8F south wing, oak end caps of shelves 08–13 in scripts/reading.py.
@@ -45,8 +51,7 @@ const icons=[
  'M3 5q4-2 9 1 5-3 9-1v14q-5-2-9 1-5-3-9-1zm9 1v14M6 10l3 1m6 0 3-1'
 ];
 const shop=p=>p.x>-19.5&&p.x<-3.1&&p.z>=488.8&&p.z<500.85;
-export const studySpace=p=>shop(p)||(hypot(p.x-253,p.z+295)<13.4)||
- (p.x>216&&p.x<241&&p.z>=-305.5&&p.z< -292.1)||
+export const studySpace=p=>shop(p)||insideShangde(p)||
  (abs(p.x-121)<18.6&&p.z>=-421.5&&p.z< -406.5)||
  (abs(p.x-112)<13&&((p.z>=-321&&p.z< -292.6)||(p.z>=-152.4&&p.z< -124)));
 const distance=(p,x,z)=>hypot(p.x-x,p.z-z);
@@ -122,7 +127,7 @@ function slide(c,i){
 function projection(group){
  let panel=null;
  return index=>{
-  if(!panel)panel=label(group,253,4.314,-303.273,9.51,4.92,1024,512,c=>slide(c,index));
+  if(!panel)panel=label(group,0,4.314,-8.273,9.51,4.92,1024,512,c=>slide(c,index));
   else {
    const tex=panel.material.map;
    slide(tex.image.getContext('2d'),index);tex.needsUpdate=true;
@@ -376,7 +381,7 @@ export function recess(ctx){
  let goal=-1,current=-1,spot=-1,action='',nearCat=null,peer=null,preview=null,previewOpen=false;
  let show=-1,tipKey='',inventoryKey='',lastLabel='',lastNotice='',lastPeerCheck=-1;
  const folio=()=>complete.size===0?0:complete.has(5)||complete.size>=2?2:1;
- const company=animals(ctx),gallery=exhibitions(sites.s),stage=zone(sites.s),speak=projection(stage);
+ const company=animals(ctx),gallery=exhibitions(sites.s),stage=zone(sites.s,sd.x+18,0,sd.z+13),speak=projection(stage);
  const marker=zone(sites.s),shelves=works.map((_,i)=>bookMarker(marker,i));
  const pin=zone(ctx.scene),hoop=mesh(pin,new T.TorusGeometry(.145,.023,7,25),new T.MeshBasicMaterial({color:0xffcc75}));
  const ember=mesh(pin,new T.OctahedronGeometry(.084),new T.MeshBasicMaterial({color:0xff793f}));
@@ -607,7 +612,7 @@ export function recess(ctx){
   const running=ctx.active();
   buff=max(0,buff-dt);
   gallery.update(pos);
-  stage.visible=show>=0&&running&&pos.y<9.1&&distance(pos,253,-295)<41;
+  stage.visible=south&&show>=0&&running&&pos.y<9.1&&distance(pos,stage.position.x,stage.position.z)<41;
   marker.visible=running&&distance(pos,-161,-194)<42;
   if(marker.visible)shelves.forEach(({pin,book},i)=>{
    pin.visible=abs(pos.y-height[i+2])<3.9;
@@ -658,7 +663,7 @@ export function recess(ctx){
     if(pos.x<114.01){tx=112;tz=crossing;note='沿中央走廊到底，进东侧教室'}
     else note=loan?hint():'走近讲台按 E 领取索书单';
    }else if(index===2){
-    if(pos.x<239.8){tx=pos.z> -293.32?229:240;tz=-296.72;note='进门向右 · 穿过侧门到学术报告厅'}
+    if(pos.x<sd.x+4.8){tx=sd.x+(pos.z>sd.z+14.68?-6:5);tz=sd.z+11.28;note='进门向右 · 穿过侧门到学术报告厅'}
     else note=loan?.collected?'把馆藏书带到舞台左侧讲台':loan?hint():show>=0?'讲坛开演中 · 还可以再领一本书':'舞台左侧讲台 · 领取索书单';
    }else if(index===3)note='正前方拉坯 · 进门右转可到作品展廊';
    else if(index===5)note='红色招牌下方是入口';

@@ -60,6 +60,12 @@ def test(p):
     save('morning');snap(0,'晨光同行')
     if ev('walk.state().wide'):keys.press('g')
     ev("atlas.setLight('sunset')")
+    # Only the relocated south-west tower may earn this alternative frame.
+    pose(265,-268,-1.52,-.24)
+    assert not state()['ok'],state()
+    pose(-98,-73,-1.52,-.24)
+    assert state()['ok'],state()
+    save('shangde-sunset')
     p.click('[data-shot="1"]')
     p.click('#lensJump09');ev('atlas.freeze()')
     assert abs(ev('walk.state().pos[0]')-17)<1

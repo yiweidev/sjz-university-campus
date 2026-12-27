@@ -14,13 +14,14 @@ import {refineSurface} from './surface08.js';
 import {loadModel,loadFailed} from './resources.js';
 import {cityDetail,roomShadows} from './urban10.js';
 import {grove} from './grove.js';
+import {pois,shangde} from './places11.js';
 let treesNearby,indoorSoft;
 
 const $=s=>document.getElementById(s), canvas=$('scene'), V=T.Vector3, xyz=([x,y,z])=>new V(x,z,-y);
 const paths={find:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0', moon:'M21 14a9 9 0 1 1-11-11A9 9 0 0 0 21 14Z',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4',full:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',home:'M3 11l9-8 9 8v9h-6v-6H9v6H3Z',plan:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16M15 5v16',play:'M7 4v16l13-8Z',stop:'M6 5h12v14H6z',layers:'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',eye:'M1 12Q12 -3 23 12Q12 27 1 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',plus:'M12 5v14M5 12h14',minus:'M5 12h14',close:'M6 6l12 12M6 18L18 6',next:'M4 12h16m-6-6 6 6-6 6'};
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[id]+'"/></svg>';
 document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
-const pois=JSON.parse($('poi').textContent), byId=Object.fromEntries(pois.map(p=>[p.id,p]));
+const byId=Object.fromEntries(pois.map(p=>[p.id,p]));
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,1,5000),clock={value:0},dark={value:0};
 let renderer,ctrl,site='s',night=false,anim=true,tags=true,plants=true,flight=null,tour=null,selected=null,manual=false,dirty=true,last=0,elapsed=0;
 let dorms,drawLibrary,lastLibraryTime=0;
@@ -36,7 +37,7 @@ function campusFinish(m,id){
   {
     vec3 v=wall07;
     ${shop&&name==='SJ_shopbox'?'totalEmissiveRadiance+=vec3(.71,.008,.018)*shopNight*smoothstep(2.91,3.05,v.y);':''}
-    float indoor=${shop?'step(488.7,v.z)*(1.-step(500.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?'step(-325.,v.z)*(1.-step(-292.,v.z))':'step(-420.,v.z)*(1.-step(-406.,v.z))'};
+    float indoor=${shop?'step(488.7,v.z)*(1.-step(500.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?`step(${(shangde.z-17).toFixed(3)},v.z)*(1.-step(${(shangde.z+16).toFixed(3)},v.z))`:'step(-420.,v.z)*(1.-step(-406.,v.z))'};
     indoor*=1.-smoothstep(3.89,4.33,v.y);
     vec2 q=mod(v.xz,4.)-2.;
     float pool=.19*exp(-dot(q,q)*.65);
@@ -221,7 +222,7 @@ function stop(){
 }
 function begin(){
  if(tour){stop();return}
- hide();dismiss();tour={list:site==='s'?['s_gate','s_east','s_plaza','s_learn','s_study','s_lib','s_admin','s_sport','s_life','s_southgate']:['n_gate','n_qiyuan','n_lib','n_court','n_hall','n_sport','n_life'],i:-1,at:0};
+ hide();dismiss();tour={list:site==='s'?['s_gate','s_admin','s_plaza','s_learn','s_study','s_lib','s_east','s_sport','s_life','s_southgate']:['n_gate','n_qiyuan','n_lib','n_court','n_hall','n_sport','n_life'],i:-1,at:0};
  $('play').innerHTML=icon('stop')+'结束漫游';$('tourbar').hidden=false;
 }
 function advance(now){
