@@ -6,7 +6,7 @@
 #walkUI #timer09{font-variant-numeric:tabular-nums;left:var(--gutter);right:auto;bottom:auto;top:calc(var(--gutter) + 154px);color:#ffdc96;font-weight:650}
 #walkUI #fleet09[hidden],#walkUI #fleet09 button[hidden],#walkUI #timer09[hidden],#walkUI.photo #timer09{display:none}
 #walkUI #playPanel{width:min(542px,94vw);padding:22px 24px}
-#playPanel .libHead small{color:#957038;font-size:11px;letter-spacing:1px;margin-left:10px}
+#playPanel .libHead small{display:inline;color:#957038;font-size:11px;letter-spacing:1px;margin-left:10px}
 #playPanel .pages09{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
 #walkUI #playPanel .pages09 button{padding:11px 12px;display:grid;text-align:left;justify-content:stretch;gap:4px;color:#194940;background:#f0eddf;border-radius:11px}
 #playPanel .pages09 span,#playPanel p,#scanPanel p{font-size:12px;line-height:1.65;color:#506058}

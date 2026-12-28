@@ -53,6 +53,7 @@ py -3.11 scripts/atlas11.py
 py -3.11 qa/atlas11.py
 py -3.11 qa/real13.py http://127.0.0.1:8787/ --before
 py -3.11 qa/real13.py http://127.0.0.1:8787/
+py -3.11 qa/real13.py http://127.0.0.1:8787/ --touch
 py -3.11 scripts/compare13.py
 py -3.11 qa/compare13.py
 py -3.11 scripts/web_bundle.py

@@ -7,10 +7,36 @@ ROOT=Path(__file__).resolve().parents[1]
 VIEWS=json.loads((ROOT/'data/views13.json').read_text('utf8'))
 SHOTS={v['id']:v['view'] for v in VIEWS}
 
+def touch(b,url,dest):
+    p=b.new_page(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('console',lambda m:errors.append(m.text[:400]) if m.type=='error' else None)
+    p.goto(url+'?capture=1&student=boy&view=first',timeout=105000)
+    p.wait_for_function("window.sjReady===true",timeout=120000)
+    ev=p.evaluate
+    ev('atlas.freeze()')
+    p.tap('#play09')
+    assert '1.3' in p.locator('#playPanel').inner_text()
+    p.tap('#playBack')
+    for key in ['sky','ring','night','n-lib','sx352','n-wing']:
+        p.tap('#passport');p.tap('#views13')
+        if key=='sky':p.screenshot(path=dest/'phone-menu.jpg',quality=91)
+        assert ev('document.documentElement.scrollWidth<=innerWidth')
+        p.tap('[data-view13="'+key+'"]')
+        ev('walk.tick(.25);atlas.render()')
+        s=ev('walk.state()')
+        assert s['framing'] and s['first'] and s['grounded']
+        assert s['site']==('n' if key.startswith('n-') else 's')
+        print('PASS touch',key,s['pos'],flush=True)
+    assert not errors,errors[:3]
+    p.close()
+
 def capture(url,dest,selected):
     dest.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw:
         b=launch(pw)
+        if '--touch' in sys.argv:
+            touch(b,url,dest.parent);b.close();return
         if '--before' in sys.argv:
             # Reconstruct the previous release from Git. The only injected
             # call exposes camera FOV in its existing capture-only probe.
