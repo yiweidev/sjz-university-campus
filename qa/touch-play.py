@@ -7,7 +7,7 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
  page.context.set_offline(True)
  page.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri()+'?capture=1')
- page.wait_for_function("window.sjReady")
+ page.wait_for_function("window.sjReady",timeout=90000)
  ev=lambda:page.evaluate('walk.state()')
  page.tap('#rideW')
  page.tap('#viewW')

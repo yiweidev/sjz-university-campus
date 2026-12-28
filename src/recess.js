@@ -1,6 +1,6 @@
 import * as T from 'three';
 import views13 from '../data/views13.json';
-import {entrances12,wayfinding12} from './levels12.js';
+import {entrances12,wayfinding12,entryCount} from './levels12.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shangde as sd,insideShangde} from './places11.js';
 
@@ -22,7 +22,7 @@ const trips=[
  ['文体中心','篮球与羽毛球馆',184,31,PI/2],
  ['北区综合楼','门厅与阶梯教室',412.7,-1828,PI],
  ['北区图书馆','共享阅读空间',409.7,-1973,PI],
- ['蜜雪冰城','学苑路沿街店',206.77,512,0],
+ ['蜜雪冰城','进店左侧点单，右侧取茶',206.77,512,0],
  ['珠峰大街','石家庄学院站',293,-249,1.05],
  ['北区校门','裕华东路',406.7,-2050,0],
  ['生活服务楼','超市与快递驿站',-65,441,-PI/2],
@@ -386,6 +386,7 @@ export function recess(ctx){
  const peers=[];
  let kitty=!!stored.kitty,buff=0,loan=null,access=-1,halfFloor=-1,pending=null,selected=2;
  let goal=-1,current=-1,spot=-1,action='',nearCat=null,peer=null,preview=null,previewOpen=false;
+ let teaOrder=false;
  let show=-1,tipKey='',inventoryKey='',lastLabel='',lastNotice='',lastPeerCheck=-1;
  const folio=()=>complete.size===0?0:complete.has(5)||complete.size>=2?2:1;
  const company=animals(ctx),gallery=exhibitions(sites.s),stage=zone(sites.s,sd.x+13,0,sd.z-18),speak=projection(stage);
@@ -510,7 +511,7 @@ export function recess(ctx){
    views13.forEach((v,i)=>{
      const b=document.createElement('button');
      b.dataset.view13=v.id;
-     const source=['hall','n-wing'].includes(v.id)?'俯视影像 · 立面推定':i<2?'校方照片 · 层位推定':i===2?'校方照片 · 内装推定':i<6?'现场照片 · 南门外':'校园实景 · 近似视角';
+     const source=v.source??(['hall','n-wing'].includes(v.id)?'俯视影像 · 立面推定':i<2?'校方照片 · 层位推定':i===2?'校方照片 · 内装推定':i<6?'现场照片 · 南门外':'校园实景 · 近似视角');
      b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+v.title+'<small>'+source+'</small></span><i>'+(v.light==='night'?'星夜':'晴昼')+' ›</i>';
      b.onclick=()=>{modal.close();goal=-1;floorGoal=null;ctx.viewpoint(v)};
      $('wings12').appendChild(b);
@@ -525,7 +526,7 @@ export function recess(ctx){
    $('back12').onclick=book;
  }
  function book(){
-  dialog('下课铃响了',`<p>${hint()}</p><button id="levels12" type="button">楼层导览　·　10 处入口与上楼路线　›</button><button id="views13" type="button">实景取景　·　14 处固定视角　›</button><section id="tripList"></section>
+  dialog('下课铃响了',`<p>${hint()}</p><button id="levels12" type="button">楼层导览　·　${entryCount} 处入口与上楼路线　›</button><button id="views13" type="button">实景取景　·　${views13.length} 处固定视角　›</button><section id="tripList"></section>
    <div class="index09"><span>开讲　${complete.size} / 6</span><span>${paperNames[folio()]}</span><span>${kitty?'已盖猫友印章':'带零食去找猫'}</span></div>
    ${scores.size===7?'<div class="medal07">✦ 石院漫游家 ✦</div>':''}`);
   $('levels12').onclick=guide12;
@@ -617,6 +618,13 @@ export function recess(ctx){
   else if(action==='borrow')collect();
   else if(action==='clay')craft();
   else if(action==='gate'){stamp(4);notify('南门印章 · 出校向右看好想来的转角红招牌')}
+  else if(action==='order14'){
+   if(food[2]>=9){notify('冰饮格已满，先享用或分享一杯');return true}
+   teaOrder=true;notify('已点一杯鲜柠檬水 · 沿柜台到右侧取茶');
+  }else if(action==='take14'){
+   if(!teaOrder||food[2]>=9){notify('冰饮格已满，请先享用或分享');return true}
+   teaOrder=false;food[2]++;save();notify('鲜柠檬水已装入冰饮格 · 可享用或赠送同伴');
+  }
   else if(action==='basket'){basket.add(spot);notify('篮里有'+basket.size+'件 · 还可以继续逛或去收银台')}
   else if(action==='pay'){
    if(!basket.size){notify('先到货架取一件零食');return true}
@@ -677,7 +685,13 @@ export function recess(ctx){
      else{action='gate';label='南门盖章'}
     }
    }
-   if(shop(pos)){
+   if(pos.x>200&&pos.x<214&&pos.z>490.96&&pos.z<500.79){
+    tx=teaOrder?209.58:204.42;tz=495.91;
+    note=teaOrder?'鲜柠檬水 · 到右侧取茶':'蜜雪冰城 · 到左侧屏幕点单';
+    if(distance(pos,tx,tz)<1.85&&pos.z>495.28){
+      action=teaOrder?'take14':'order14';label=teaOrder?'取茶 · 装入冰饮格':'点单 · 鲜柠檬水';
+    }
+   }else if(shop(pos)){
     const remaining=snacks.findIndex((_,i)=>!basket.has(i));
     [,tx,tz]=snacks[remaining];
     note=snacks.slice(0,3).map(([s],i)=>(basket.has(i)?'✓ ':'○ ')+s).join('　');
@@ -737,7 +751,7 @@ export function recess(ctx){
   }
   if(!action){
    const way=wayfinding12(pos,floorGoal);
-   if(way){note=way;tx=tz=null}
+   if(way&&!(south&&pos.x>200&&pos.x<214&&pos.z>490.96&&pos.z<500.79)){note=way;tx=tz=null}
   }
   if(loan&&!note)note=hint();
   if(tx!=null){
@@ -753,6 +767,6 @@ export function recess(ctx){
  }
  return {book,update,act,event,ride,resetFloor,raceStart,buff:()=>buff,paper:folio,catStamp:()=>kitty,
   get open(){return modal.open},
-  state:()=>({current,spot,action,basket:[...basket],scores:[...scores],food:[...food],buff,kitty,paper:folio(),loan,access,
+  state:()=>({current,spot,action,teaOrder,basket:[...basket],scores:[...scores],food:[...food],buff,kitty,paper:folio(),loan,access,
    show,screen:stage.visible,master,exhibits:gallery.state(),cat:company.state(),pending:!!pending})};
 }

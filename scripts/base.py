@@ -67,7 +67,11 @@ class Model:
   a,b,c,d=self.buf.setdefault(role,([],[],[],{}));i=len(a);a.extend(v)
   b.extend(tuple(j+i for j in u) for u in f);c.extend([d.setdefault(m,len(d))]*len(f))
  def box(self,x,y,z,w,d,h,mat,angle=0):
-  if self.cuts and not angle and subtract(self,x,y,z,w,d,h,mat,self.cuts):return
+  if self.cuts:
+   if angle and self.id in ('n_life','n_chem11','n_side'):
+    from open14 import cut_rotated
+    if cut_rotated(self,x,y,z,w,d,h,mat,angle):return
+   elif not angle and subtract(self,x,y,z,w,d,h,mat,self.cuts):return
   self.rawbox(x,y,z,w,d,h,mat,angle)
  def rawbox(self,x,y,z,w,d,h,mat,angle=0):
   if self.pivot is not None:angle-=pi/2

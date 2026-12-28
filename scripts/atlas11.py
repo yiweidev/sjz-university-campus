@@ -50,7 +50,7 @@ def ledger(payload,destination):
                       '推算经度 WGS84','推算纬度 WGS84','依据及待复核内容'])
         for s in ('s','n'):
             for i,name,x,y,basis,lng,lat in payload[s]['points']:
-                out.writerow(['南校区' if s=='s' else '北校区',i,name,SOURCES[i][0],x,y,lng,lat,basis])
+                out.writerow(['南校区' if s=='s' else '北校区',i,name,SOURCES.get(i,("模拟入口",))[0],x,y,lng,lat,basis])
 
 
 def outlines(pts,group,shape):
@@ -85,6 +85,13 @@ def build():
             i=a['id']
             basis=SOURCES[i][1]
             poi.append([i,a['name'],round(x,2),round(y,2),basis,*[round(q,6) for q in geographic(k,x,y)]])
+        for v in json.loads((ROOT/'data/levels12.json').read_text('utf8')):
+            if v['site']!=k or not v.get('portal'):continue
+            u=v['portal'][0];o=v['origin'];axis=v['u']
+            x,y=[o[j]+u*axis[j]-OFFSETS[k][j] for j in (0,1)]
+            poi.append([k+'_door14_'+v['key'],v['name']+' · 入口',round(x,2),round(y,2),
+                        '游戏通行口 · '+v['entry']+'。未经实测，位置与朝向为推定。',
+                        *[round(q,6) for q in geographic(k,x,y)]])
         img=ROOT/'logs'/(name+'.jpg')
         photo=None
         if img.exists():
@@ -96,9 +103,9 @@ def build():
     out=ROOT/'dist'/'石院漫游-双校区实景校准图.html'
     out.parent.mkdir(exist_ok=True)
     assert set(SOURCES)=={m['id'] for m in markers}, 'Review the provenance of new or obsolete markers'
-    ledger(payload,out.parent/'石院漫游-1.1-双校区逐点核对表.csv')
+    ledger(payload,out.parent/'石院漫游-1.4-双校区逐点核对表.csv')
     out.write_text(template.replace('/*MODEL*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')),'utf8')
-    print(out,len(markers),'points',sum(len(x['buildings']) for x in payload.values()),'building groups')
+    print(out,sum(len(p['points']) for p in payload.values()),'points',sum(len(x['buildings']) for x in payload.values()),'building groups')
 
 if __name__=='__main__':
     build()

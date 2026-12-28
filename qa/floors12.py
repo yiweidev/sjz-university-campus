@@ -37,7 +37,7 @@ def visit(p,w):
         assert f and f['parts']>3 and f['key']==key and f['floor']==n and f['signs'],(key,n,f)
         if '--fast' not in sys.argv:
             p.screenshot(path=OUT/f'{key}-{n}.jpg',quality=90)
-    u,v,aisle=APPROACH[key];levels=w['levels'][:-1]
+    u,v,aisle=(*w["portal"][:2],1.45) if "portal" in w else APPROACH[key];levels=w['levels'][:-1]
     k.press('q');p.click('#levels12')
     assert p.locator('#wings12 button').count()==len(DATA)
     p.click('[data-wing="'+key+'"]')
@@ -45,6 +45,9 @@ def visit(p,w):
     a,h,b=ev('walk.state().pos');x,z=point(w,u,v)
     assert hypot(a-x,b-z)<.73 and h<1.2, ('approach',key,(a,h,b),(x,z))
     go(u,aisle);go(-1.117,aisle,levels[0]);check(1)
+    for door,center,title,kind in w['details'][0]['rooms'] if 'portal' in w else []:
+        go(door,1.45,levels[0]);go(door,3.93,levels[0]);go(door,1.45,levels[0])
+    go(-1.117,aisle,levels[0])
     for i in range(1,len(levels)):
         mid=(levels[i-1]+levels[i])*.5
         go(-1.117,8.14,mid);go(1.117,8.14,mid);go(1.117,1.45,levels[i]);check(i+1)

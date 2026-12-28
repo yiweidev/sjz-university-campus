@@ -45,7 +45,7 @@ class Wing:
 wings=(
     Wing('sz','尚知楼','s_learn',496,294.56,-1,-1,54.9,15.14,
          (.18,3.98,7.83,11.68,15.53,19.26),
-         ('教学门厅','265 · 教学事务','地理研讨','地图阅览','519 · 五彩社团坊'),'进圆厅后向西，穿过教室前的横廊'),
+         ('教学门厅','265 · 教学事务','天象厅与地质矿物标本室','地图阅览','519 · 五彩社团坊'),'进圆厅后向西，穿过教室前的横廊'),
     Wing('sx','尚学楼','s_study',496,460.44,-1,1,54.9,15.14,
          (.18,3.98,7.83,11.68,15.53,19.26),
          ('教学门厅','多媒体教室','电子信息实践基地','计算机教室','研讨教室'),'进圆厅后向西，穿过教室前的横廊'),
@@ -60,7 +60,7 @@ wings=(
          ('陶瓷与作品展廊','造型实训','B303 · 工程制图','设计研讨','作品展示'),'穿过陶瓷工坊前的横廊'),
     Wing('art','尚美楼','s_west',267,311.03,-1,-1,48.4,15.85,
          (.17,3.84,7.56,11.28,14.91),
-         ('132 · 陶瓷实验室','227 · 三维图形','328 · 摄影实验室','作品研讨'),'进南翼正门后右转'),
+         ('陶瓷与美术作品','227 · 三维图形','摄影实验室与师生作品展厅','作品研讨'),'进南翼正门后右转'),
     Wing('one','第一食堂','s_lifeservice',488,979.52,-1,-1,58.42,31.02,
          (.511,5.38,9.23,13.0),
          ('学生餐厅','风味餐厅','共享用餐区'),'进门向右，沿前排走到东侧'),
@@ -138,6 +138,8 @@ def cutlist():
             hole(start,y-(.17 if y else 1.61),end,y+(2.9 if y else .17),z+.91,z+2.89)
         for tag in [w.shell]+({'main':['n_hallinside'],'lib':['n_libinside']}.get(key,[])):
             result.setdefault(tag,[]).extend(cuts)
+    from open14 import cuts
+    cuts(result)
     return result
 
 def subtract(a,x,y,z,w,d,h,mat,cuts):
@@ -225,10 +227,22 @@ class Floor:
         for s,u in [(-1,-2.30),(1,end-.076)]:
             gate=not self.i and ((s<0 and w.key in ('sx','sz','sd','lib')) or
                                  (s>0 and w.key in ('ta','tb','main')))
+            if w.key=='eastgym' and s>0:
+                b(u,3.25,0,.146,6.50,h-.13,cream)
+                b(u,8.11,3.02,.146,3.22,h-3.15,cream)
+                b(u,(9.72+dep)/2,0,.146,dep-9.72,h-.13,cream)
+                for side in (-1,1):
+                    b(u-.56,8.11+side*1.49,.013,1.21,.071,2.97,pane)
+                    b(u,8.11+side*1.57,0,.176,.109,3.151,steel)
+                self.board(u-.102,8.11,3.37,3.1,'南广场  /  EXIT','strip','-u')
+                continue
             begin=3.06 if gate else 0
             b(u,(begin+dep)/2,0,.146,dep-begin,h-.13,cream)
             if gate:b(u,1.53,2.76,.146,3.06,h-2.87,cream)
         for v in (.067,dep-.067):
+            if hasattr(w,'door') and not self.i and v<.1:
+                self.opening()
+                continue
             window=(v>.1)==lightside(w,self.i) and (self.i or w.key in ('sz','sx','sd','lib','art'))
             start=7.39 if w.key=='art' else 3.57
             l=2.23 if w.key=='main' and self.i==1 and v>.1 else -2.36
@@ -586,7 +600,7 @@ class Floor:
         # stepped hall's double-height space undisturbed.
         if w.key=='main' and i==1:
             self.report();return
-        n=1 if end<16 else 2 if end<38 else 3
+        n=5 if w.key in ("dormE","dormW") else 1 if end<16 else 2 if end<38 else 3
         width=(end-2.54)/n
         for j in range(n):
             left=2.381+width*j
@@ -607,7 +621,7 @@ class Floor:
             b(door+.562,front-.105,2.616,2.799,.115,.468,self.color)
             self.board(door+.562,front-.168,2.85,2.747,text,'plate')
             # Corridor noticeboard, alternating frames and a continuous dado.
-            if width>8:
+            if width>8 and not (not i and hasattr(w,'door') and abs(w.door-center-1.31)<3.68):
                 b(center+1.31,.151,.967,3.902,.099,1.132,walnut)
                 b(center+1.31,.212,1.015,3.79,.051,1.033,green)
                 self.board(center+1.31,.249,1.529,3.76,text,'notice','+v')
@@ -683,7 +697,7 @@ ROOMS={
  ('sx',3):[('352 · 会议室','meeting'),('AI 创客中心','lab'),('电子信息实践','lab')],
  ('sx',4):[('计算机教室','computer'),('课程实践','computer'),('作品交流','class')],
  ('sd',4):[('小组研讨','meeting')],
- ('art',1):[('132 · 陶瓷','pottery'),('134 · 三维打印','expo'),('128 · 木材加工','draft')],
+ ('art',1):[('132 · 陶瓷','pottery'),('134 · 三维打印与美术展','painting'),('128 · 木材加工','draft')],
  ('art',2):[('227 · 三维图形','computer'),('229 · 二维图形','computer'),('231 · 动作检测','studio')],
  ('art',3):[('328 · 摄影','studio'),('330 · 数字媒体','lab'),('332 · 媒体影音','studio')],
  ('ta',2):[('影像实践','studio'),('数字工作台','computer'),('作品交流','expo')],
@@ -705,9 +719,11 @@ ROOMS={
 }
 
 def build_wings(a):
+    from open14 import EXTRA, Suite, prepare
+    prepare()
     materials()
     manifest=[]
-    for w in wings:
+    for w in wings+EXTRA:
         if a.code!=w.site:continue
         old=a.pivot
         if w.key=='sd':a.pivot=(629,307.8,300,480.5)
@@ -722,7 +738,9 @@ def build_wings(a):
         for i,title in enumerate(w.rooms):
             pid=f'{a.code}_up12_{w.key}_F{i+1}'
             a.group(pid,f'{w.name} · {i+1} 层 · {title}')
-            f=Floor(a,w,i)
+            f=(Suite if w in EXTRA or w.key in ('art','sz') else Floor)(a,w,i)
+            if w in EXTRA:
+                meta['portal']=[w.door,-w.approach,w.entry,' / '.join(dict.fromkeys(w.rooms))]
             f.outfit()
             f.connecting()
             meta['details'].append(dict(pid=pid,boards=f.info,rooms=f.boxes,shades=f.shades))

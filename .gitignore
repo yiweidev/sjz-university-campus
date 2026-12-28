@@ -242,3 +242,13 @@
 !/docs/real-13.md
 !/data/controls13.json
 !/data/views13.json
+
+!/scripts/open14.py
+!/scripts/grounds14.py
+!/src/grounds14.js
+!/qa/v14-*.jpg
+!/qa/real14.py
+!/qa/check14.py
+!/docs/real-14.md
+!/scripts/compare14.py
+!/data/sources14.json

@@ -209,11 +209,26 @@ def _tribune(f):
             f.tube((-11,y,arch(y)+5*(1-(y/72)**2)),(9-7*(y/72)**2,y,arch(y)),.064,'ivory',4)
 
 
-def _courts(api,x,y,n,width=19,d=34,blue=False):
+def _courts(api,x,y,n,width=19,d=34,blue=False,game="basket"):
     f=Frame(api,x+width*n/2,y+d/2)
     f.box(0,0,0,width*n,d,.15,'#cc9476' if not blue else '#7599b6')
     for i in range(n):
         cx=(i-(n-1)/2)*width
+        if game!="basket":
+            tennis=game=="tennis"
+            W,H=(10.97,23.77) if tennis else (9.,18.)
+            f.box(cx,0,.15,W+1.1,H+2.27,.018,"#447999" if tennis else "#bb7252")
+            for s in (-1,1):
+                f.box(cx+s*W/2,0,.17,.069,H,.01,WHITE)
+                f.box(cx,s*H/2,.17,W,.079,.01,WHITE)
+                f.box(cx,s*(6.4 if tennis else 3),.17,W,.073,.011,WHITE)
+                if tennis:f.box(cx+s*4.117,0,.17,.058,H,.011,WHITE)
+                f.box(cx+s*(W/2+.57),0,.17,.1,.1,1.071 if tennis else 2.52,FENCE)
+            if tennis:f.box(cx,0,.17,.054,12.8,.011,WHITE)
+            h=1.12 if tennis else 2.61
+            f.box(cx,0,h,W+1.14,.047,.065,WHITE)
+            f.box(cx,0,h-.86,W+1.14,.032,.86,"net14")
+            continue
         w=width*.79
         length=d*.83
         f.box(cx,0,.15,w,length,.021,'#57968a' if not blue else '#497da6')
@@ -233,6 +248,11 @@ def _courts(api,x,y,n,width=19,d=34,blue=False):
             f.box(cx,side*(length/2-1.55),3.04,.47,.51,.078,'#d86135')
     for s in (-1,1):
         _fence(f,s*(width*n/2-.12),-d/2+.5,s*(width*n/2-.12),d/2-.5,2.95)
+        if not api.n:
+            f.box(s*(width*n/2-.12),0,.32,.024,d-1,2.71,"net14")
+            for t in (-1,1):
+                _fence(f,t*1.64,s*(d/2-.43),t*(width*n/2-.12),s*(d/2-.43),2.95)
+                f.box(t*(width*n/4+.76),s*(d/2-.43),.32,width*n/2-1.76,.029,2.71,"net14")
     for i in range(0,n+1,2):
         f.box((i-n/2)*width,-d/2+.4,.15,.15,.15,8.3,'metal')
         f.box((i-n/2)*width,-d/2+.4,8.3,1.03,.38,.53,'lamp')
@@ -271,7 +291,7 @@ def build_sports(api,north=False):
         _fence(field,-49.7,89*side,49.7,89*side,2.55)
         for t in (-1,1):
             _flood(field,51*side,t*64,16)
-    _courts(api,264,556,4,17,33)
-    _courts(api,270,590,5,17,31)
+    _courts(api,264,556,4,17,33,True,"tennis")
+    _courts(api,270,590,5,17,31,False,"volley")
     _courts(api,270,622,6,17,33)
     _courts(api,270,656,7,17.65,36)

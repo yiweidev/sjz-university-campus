@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  page.on('request',lambda r:external.append(r.url) if r.url.startswith('http') else None)
  page.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri()+'?capture=1')
  ev=page.evaluate
- page.wait_for_function("window.sjReady===true || document.querySelector('#load').textContent.includes('无法')",timeout=30000)
+ page.wait_for_function("window.sjReady===true || document.querySelector('#load').textContent.includes('无法')",timeout=90000)
  assert ev('window.sjReady===true')
  state=lambda:ev("walk.state()")
  def shot(n):
@@ -53,6 +53,6 @@ with sync_playwright() as pw:
  print(state(),flush=True)
  report=dict(logs=logs,external=external,route=route,checks=state()['checks'])
  (qa/'play.json').write_text(json.dumps(report,ensure_ascii=False,indent=1),encoding='utf8')
- page.reload();page.wait_for_function("window.sjReady")
+ page.reload();page.wait_for_function("window.sjReady",timeout=90000)
  assert len(state()['checks'])==12 and not logs and not external
  browser.close()

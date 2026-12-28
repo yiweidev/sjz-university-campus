@@ -16,9 +16,9 @@ def touch(b,url,dest):
     ev=p.evaluate
     ev('atlas.freeze()')
     p.tap('#play09')
-    assert '1.3' in p.locator('#playPanel').inner_text()
+    assert '1.4' in p.locator('#playPanel').inner_text()
     p.tap('#playBack')
-    for key in ['sky','ring','night','n-lib','sx352','n-wing']:
+    for key in ['sky','ring','night','n-lib','sx352','n-wing']+[v['id'] for v in VIEWS if v.get('wing')]:
         p.tap('#passport');p.tap('#views13')
         if key=='sky':p.screenshot(path=dest/'phone-menu.jpg',quality=91)
         assert ev('document.documentElement.scrollWidth<=innerWidth')
@@ -62,6 +62,7 @@ def capture(url,dest,selected):
         ev('atlas.setLabels(false)')
         positions={}
         for key,(x,y,X,Y,z,tilt,fov) in SHOTS.items():
+            if '--before' in sys.argv and key not in list(SHOTS)[:14]:continue
             if selected and key not in selected:continue
             north=key.startswith('n-')
             ox,oy=(198.7,-2130) if north else (-400,-600)
@@ -90,6 +91,10 @@ def capture(url,dest,selected):
                 room=ev('atlas.room13()')
                 expected={'ring':(1,2),'sky':(2,1)}.get(key,(0,0))
                 assert (room['room'],room['panels'])==expected and room['visual'],(key,room)
+                record=next(v for v in VIEWS if v['id']==key)
+                if record.get('wing'):
+                    actual=ev('atlas.floor12()')
+                    assert actual and actual['key']==record['wing'] and actual['floor']==record['storey'] and actual['signs'],(key,actual)
                 if expected[0]:
                     actual=ev('atlas.floor12()')
                     assert actual['key']=='one' and actual['floor']==expected[0] and actual['signs'],actual
@@ -104,5 +109,5 @@ def capture(url,dest,selected):
         b.close()
 if __name__=='__main__':
     capture(next((x for x in sys.argv if x.startswith('http')),'http://127.0.0.1:5197/'),
-            ROOT/'WalkV2/qa/real13'/('before' if '--before' in sys.argv else 'after'),
+            ROOT/('WalkV2/qa/real13/before' if '--before' in sys.argv else 'WalkV2/qa/real14/after'),
             set(sys.argv[1:]).intersection(SHOTS))

@@ -81,7 +81,7 @@ export function panels(list,paint){
 export function releasePanels(mesh){
  mesh.removeFromParent();mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.dispose();
 }
-const sizes={counter:.361,directory:1.63,strip:.335,plate:.408,food:.61,meeting:1.574,entry:.6,arrow:.36,spines:1.811,art:1.5,notice:1.014,monitor:.286,name:.336};
+const sizes={print14:1.66,motto14:1.08,menu14:.94,entry14:.71,counter:.361,directory:1.63,strip:.335,plate:.408,food:.61,meeting:1.574,entry:.6,arrow:.36,spines:1.811,art:1.5,notice:1.014,monitor:.286,name:.336};
 function hang(w,i){
  const list=w.details[i].boards.map(([u,v,h,size,title,kind,d],j)=>{
    const axis=w[d[1]],sgn=d[0]==='-'?-1:1;
@@ -93,7 +93,40 @@ function hang(w,i){
    const k=p.kind;let t=p.title;
    const fill=(color,x=0,y=0,w=a,h=b)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
    const label=(t,y,s,col='#fff6db')=>print(c,t,a/2,y,s,col,'center',a*.9);
-   if(k==='name'){
+   if(k==='motto14'||k==='entry14'){
+     fill(k==='motto14'?'#823726':'#17496a');label(t,b*.52,b*.64,'#fee1a4');
+   }else if(k==='menu14'){
+     fill('#fff5de');fill('#be2336',0,0,a*.043,b);
+     print(c,t,a*.36,b*.5,b*.34,'#9d2130','center',a*.56);
+     fill('#d32a36',a*.74,b*.22,a*.119,b*.56);fill('#ffa937',a*.742,b*.14,a*.114,b*.13);
+     fill('#fff5de',a*.766,b*.41,a*.067,b*.12);
+   }else if(k==='print14'){
+     // Original print series, painted in the room's disposable sign atlas.
+     if(t==='树影'){
+       fill('#fffcf2');fill('#946b39',a*.47,b*.41,a*.073,b*.41);
+       for(let j=0;j<9;j++){
+         c.fillStyle=['#76ae42','#a9cd39','#48a655'][j%3];c.beginPath();
+         c.arc(a*(.29+.05*j),b*(.46-.24*Math.sin(j*.39)),b*.131,0,Math.PI*2);c.fill()
+       }
+       return;
+     }
+     const noon=t==='石院',sea=t==='风帆';
+     fill(noon?'#d7e4de':sea?'#9dbdcc':'#ece1c8');
+     c.fillStyle=sea?'#ffde92':'#ce6140';c.beginPath();c.arc(a*.71,b*.31,b*.126,0,Math.PI*2);c.fill();
+     for(let r=0;r<5;r++){
+       c.fillStyle=['#a0b7ac','#638a87','#3e7177','#254a56','#142e3e'][r];
+       c.beginPath();c.moveTo(0,b);
+       for(let j=0;j<=90;j++)c.lineTo(a*j/90,b*((sea?.57:.36)+r*.115+(sea?.023:.097)*Math.sin(j*.103+r*3)+.04*Math.cos(j*.17+r)));
+       c.lineTo(a,b);c.fill();
+     }
+     if(noon){
+       fill('#e7c083',a*.1,b*.34,a*.21,b*.43);fill('#ab523c',a*.29,b*.24,a*.19,b*.51);
+       for(let j=0;j<4;j++)fill('#25414a',a*(.307+j*.041),b*.3,a*.019,b*.41);
+     }else if(sea){
+       c.fillStyle='#fff4cd';c.beginPath();c.moveTo(a*.52,b*.14);c.lineTo(a*.24,b*.66);c.lineTo(a*.52,b*.59);c.fill();
+     }
+     fill('#aa442a',a*.86,b*.8,a*.075,b*.103);print(c,t,a*.897,b*.855,b*.043);
+   }else if(k==='name'){
      fill('#bf915f');label(t,b*.52,b*.78,'#562319');
    }else if(k==='notice'){
      fill('#583529');fill('#f2e8cd',3,3,a-6,b-6);fill('#203d46',6,6,a*.25,b-12);
@@ -181,7 +214,7 @@ export function levels12(sites,dark){
      const dist=Math.max(-2.38-u,u-w.span,-v,v-w.depth);
      floors[j].forEach((f,i)=>{
        const h=p?p.y-w.levels[i]:0,top=w.levels[i+1]-w.levels[i];
-       const visible=dist<52&&h> -5.1&&h<top+4.5;
+       const visible=dist<(w.portal?36:52)&&h> -4.4&&h<top+4.35;
        for(const o of f.parts)o.visible=visible;
        if(visible&&dist<13&&h> -2.8&&h<top+1.45&&!f.signs){
          f.signs=hang(w,i);f.ao=contact12(w.details[i].shades,w,i);
@@ -189,7 +222,7 @@ export function levels12(sites,dark){
        }
        if(f.signs){
          f.signs.visible=f.ao.visible=visible;
-         if(dist>27||Math.abs(h)>10){releasePanels(f.ao);releasePanels(f.signs);f.signs=f.ao=null}
+         if(dist>16||h< -3.4||h>top+2.2){releasePanels(f.ao);releasePanels(f.signs);f.signs=f.ao=null}
        }
        if(dist<0&&h>=-.09&&h<top-.09)current={key:w.key,floor:i+1,parts:f.parts.length,signs:!!f.signs};
      });
@@ -197,6 +230,10 @@ export function levels12(sites,dark){
    drawGlass();
  }
  update.state=()=>current;
+ update.budget=()=>floors.flat().reduce((a,f)=>{
+   if(f.signs){a.textures++;const image=f.signs.material.map.image;a.bytes+=image.width*image.height*4}
+   a.visible+=Number(f.parts.some(m=>m.visible));return a;
+ },{visible:0,textures:0,bytes:0});
  return update;
 }
 
@@ -237,13 +274,14 @@ export function contact12(rects,w,i){
 
 // Passport links always drop players in front of a real entrance. Use the
 // ordinary travel path for dismount, relay, timed route and floor checks.
+export const entryCount=wings.length;
 const approach={
- sz:[-16,-13.7,'进圆厅后向西，沿横廊到楼梯','5F 五彩社团坊'],
+ sz:[-16,-13.7,'进圆厅后向西，沿横廊到楼梯','3F 天象厅、矿物标本室与 5F 五彩社团坊'],
  sx:[-16,-13.7,'进圆厅后向西，沿横廊到楼梯','3F 352 会议室与创客中心'],
  sd:[-17,-10,'从东侧进门，穿过前厅向左转','2F 209 教室与 3F 304 教室'],
  ta:[22.5,-6,'进西座门厅，沿工坊前横廊向左','2F 影像实践与 5F 成果展览'],
  tb:[22.5,-6,'进东座门厅，沿陶瓷工坊前横廊向左','3F 工程制图与人机工学'],
- art:[5,-7,'从南面进入，沿横廊向右','1F 陶瓷实验室与 3F 摄影室'],
+ art:[5,-7,'从南面进入，沿横廊向右','1F 陶瓷实验室与 3F 摄影、师生作品展厅'],
  one:[27,-6,'进门右转，沿前排走到东侧','1F 绿植环灯、2F 蓝天灯箱和 3F 共享用餐区'],
  two:[27.5,-6,'进门右转，沿前排走到东侧','2F 面点小吃与 3F 共享用餐区'],
  main:[13.68,-7,'进入门厅后右转，楼梯在西侧','2F 报告厅与 4F 421 教室'],
@@ -251,7 +289,7 @@ const approach={
 };
 export function entrances12(el,go){
  for(const w of wings){
-   const [u,v,,target]=approach[w.key],b=document.createElement('button');
+   const [u,v,,target]=w.portal||approach[w.key],b=document.createElement('button');
    b.dataset.wing=w.key;
    b.innerHTML='<b>'+w.title.length+'F</b><span>'+w.name+'<small>'+target+'</small></span><i>前往门口</i>';
    b.onclick=()=>go(w.key,w.origin[0]+w.u[0]*u+w.v[0]*v,w.origin[1]+w.u[1]*u+w.v[1]*v,Math.atan2(w.v[0],-w.v[1]));
@@ -264,8 +302,9 @@ export function wayfinding12(p,goal){
    if(u< -24||u>w.span+8||v< -20||v>w.depth+4)continue;
    const i=w.levels.findLastIndex(h=>h<=p.y+.09);
    if(i>=0&&i<w.title.length&&u> -2.39&&u<w.span&&v>0&&v<w.depth){
+     if(w.title.length===1)return w.name+' · '+w.title[0];
      if(u<2.32&&v>2.75)return w.name+' · '+(i+1)+'F　'+(i===w.title.length-1?'已到顶层':'到半层平台转身，继续上楼');
-     if(i>0){
+     if(i>0||v>3.1){
        const rooms=w.details[i].rooms;
        let title=w.title[i];
        if(rooms.length&&u>2.31){
@@ -276,7 +315,7 @@ export function wayfinding12(p,goal){
      }
      if(u<2.32)return w.name+' · 1F　沿楼层索引旁的台阶上楼';
    }
-   if(w.key===goal&&p.y<2.2)return w.name+' · '+approach[goal][2];
+   if(w.key===goal&&p.y<2.2)return w.name+' · '+(w.portal||approach[goal])[2];
  }
  return '';
 }

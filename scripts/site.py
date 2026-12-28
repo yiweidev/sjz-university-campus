@@ -13,6 +13,7 @@ from streets10 import footprint, streets
 from life10 import life
 from hall10 import west,hall
 from levels12 import build_wings
+from grounds14 import landscape
 def terrain(a):
  # Both the game and UE edge guards stop beyond the *far* sidewalk.
  a.poly(footprint(a.n),-.74,.74,'lawn')
@@ -175,6 +176,7 @@ def southern():
  streets(a)
  from real13 import track_wings
  track_wings(a,a.n)
+ landscape(a)
  a.wings=build_wings(a)
  a.finish()
  return a
@@ -190,6 +192,7 @@ def northern():
  streets(a)
  from real13 import track_wings
  track_wings(a,a.n)
+ landscape(a)
  a.wings=build_wings(a)
  a.finish()
  return a
@@ -224,7 +227,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.3-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.4-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
   from normal10 import pack

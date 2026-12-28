@@ -401,6 +401,7 @@ def glazing(a):
                     box(0,.045,z-.18,span-.09,.198,.159,white)
                 for i in range(bays):
                     u=(i-(bays-1)/2)*pitch
+                    if pid=='n_chem11' and face==0 and not row and abs(u-10)<3.31:continue
                     if kind=='lecture' and face==0 and row<2 and abs(u)<10:
                         continue
                     if not row and not face and abs(u)<(4.15 if kind=='food' else 3.0):

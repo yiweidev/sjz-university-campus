@@ -23,6 +23,7 @@ h2{font:700 24px/1.44 var(--serif);margin-bottom:5px}#note{color:#6f513b}#desc{c
 .rail span{font-size:12px;margin:0 8px;white-space:nowrap}.credit,details{margin-top:16px}summary{cursor:pointer;font-weight:600}details{border-top:1px solid var(--line);padding-top:14px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;border-bottom:1px solid var(--line);padding:6px}#table{overflow:auto}
 [hidden]{display:none!important}body[data-mode=swipe] .grid{display:block;max-width:min(1120px,94vw);margin:auto}#missing{color:white;padding:28px}#src{font-size:12px}#frame{font-variant-numeric:tabular-nums}
 @media(max-width:870px){.tool,header{align-items:flex-start;flex-direction:column}.tool{gap:9px}.chooser{flex-wrap:wrap}header{gap:10px;padding-top:15px}main{width:94%}.grid,.paper{grid-template-columns:1fr}.paper{gap:16px;padding:18px}.mini{letter-spacing:0}.count{font-size:18px}.credit{align-items:flex-start;flex-direction:column}.rail button{flex-basis:126px}.rail img{height:68px}h2{font-size:21px}button{padding:6px 11px}select{font-size:14px}}
+button:disabled{opacity:.45;cursor:default}
 </style></head>
 <body><main>
 <header><div class="up"><div class="seal" aria-hidden="true">石院<br>漫游</div><div><h1>石院漫游 · 实景对照册</h1><div class="mini">石家庄学院　南北双校区　 /　取景研究　 1.3</div></div></div>
@@ -30,7 +31,7 @@ h2{font:700 24px/1.44 var(--serif);margin-bottom:5px}#note{color:#6f513b}#desc{c
 <section class="tool"><div class="chooser"><span id="count" class="count"></span><select id="pick" aria-label="选择地点"></select><button id="prev" aria-label="上一处">←</button><button id="next" aria-label="下一处">→</button></div>
 <small id="frame"></small></section>
 <div class="grid">
-<figure id="left"><div class="stage" id="reference"><img id="ref" alt="参考原图"><div id="missing" hidden>本机未找到该参考照片。可切换“两版并排”查看游戏改动。</div><span class="badge" id="refTag"></span></div><figcaption class="row"><span id="caption"></span><a href="#" target="_blank" rel="noreferrer" id="src">查看来源 ↗</a></figcaption></figure>
+<figure id="left"><div class="stage" id="reference"><img id="ref" alt="参考原图"><div id="missing" hidden>本机未保留该参考照片。可查看图下注释。</div><span class="badge" id="refTag"></span></div><figcaption class="row"><span id="caption"></span><a href="#" target="_blank" rel="noreferrer" id="src">查看来源 ↗</a></figcaption></figure>
 <figure><div class="stage" id="game" style="--cut:48%"><img id="new" alt="1.3 实机"><img id="old" alt="1.2 实机" hidden><div id="split" hidden></div><span id="oldTag" class="badge" hidden>1.2</span><span class="badge right">1.3　实机</span><input id="slider" aria-label="左侧旧版的画面比例" type="range" min="0" max="100" value="48" hidden></div>
 <figcaption id="gameNote"></figcaption></figure></div>
 <section class="paper"><div><h2 id="title"></h2><p id="desc"></p></div><div><div class="mark">复建依据与待核点</div><p id="note"></p><div id="details"></div></div></section>
@@ -61,10 +62,12 @@ for(const [j,s] of shots.entries()){
 }
 function show(j){
  i=(j+shots.length)%shots.length;
+ if(!shots[i].old)mode='pair';
  const s=shots[i],swipe=mode==='swipe',v=mode==='versions',ref=$('ref');
  $('pick').selectedIndex=i;
  document.body.dataset.mode=mode;
  document.querySelectorAll('button[data-mode]').forEach(b=>{
+  b.disabled=b.dataset.mode!=='pair'&&!s.old;
   b.classList.toggle('on',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
  });
  Array.from($('rail').children).forEach((b,j)=>b.classList.toggle('on',j===i));
@@ -74,10 +77,13 @@ function show(j){
  txt('details','图幅坐标　东 '+s.plan[0].toFixed(1)+' m　南 '+s.plan[1].toFixed(1)+' m　 /　Q → 实景取景');
  $('left').hidden=swipe;
  for(const key of ['old','oldTag','split','slider'])$(key).hidden=!swipe;
- $('new').src=s.new;$('old').src=s.old;
+ $('new').src=s.new;
+ if(s.old)$('old').src=s.old;else $('old').removeAttribute('src');
+ ref.alt=s.sketch?'模型局部图和相机朝向':'参考原图';
+ document.querySelector('button[data-mode=pair]').textContent=s.sketch?'方位与游戏':'实景与游戏';
  txt('gameNote',swipe?'拖动分界线，左侧为 1.2，右侧为 1.3。聚焦后可用方向键微调。':'游戏内按 Q，打开「实景取景」选择第 '+number(i)+' 处。');
  txt('refTag',v?'1.2　实机':s.source);
- txt('caption',v?'上一版游戏录制相同位置。':s.crop?'Esri World Imagery · 橙线为新增屋面投影':'实景原图　/　未裁切');
+ txt('caption',s.sketch?'游戏楼层示意 · 红色为镜头方向':v?'上一版游戏录制相同位置。':s.crop?'Esri World Imagery · 橙线为新增屋面投影':'实景原图　/　未裁切');
  $('src').hidden=v||!s.url;if(s.url)$('src').href=s.url;
  $('reference').querySelector('svg')?.remove();
  ref.hidden=true;ref.removeAttribute('src');$('missing').hidden=true;

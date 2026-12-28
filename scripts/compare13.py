@@ -7,7 +7,8 @@ import argparse, base64, json, math, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'qa'))
-from real13 import SHOTS
+from real13 import SHOTS as ALL_SHOTS
+SHOTS=dict(list(ALL_SHOTS.items())[:14])
 from controls13 import run
 from atlas11 import outlines, read_model
 QA=ROOT/'WalkV2/qa/real13'

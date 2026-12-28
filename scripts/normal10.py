@@ -23,6 +23,9 @@ def pack(path):
     by_view = {attrs[i]['bufferView']: attrs[i] for i in normals}
     assert len(by_view) == len(normals)
     out = bytearray()
+    # Identical vertex streams share their exact binary range. Keep the
+    # accessors and views distinct for GLTFLoader and the Web encoder.
+    streams = {}
     for j, view in enumerate(doc['bufferViews']):
         start = view.get('byteOffset', 0)
         chunk = binary[start:start+view['byteLength']]
@@ -40,6 +43,11 @@ def pack(path):
                 if name in acc:
                     acc[name] = getattr(buf[:, :3], name)(axis=0).tolist()
             view['byteStride'] = 4
+        key = (view.get('target'), view.get('byteStride'), chunk)
+        if key in streams:
+            view.update(byteOffset=streams[key], byteLength=len(chunk))
+            continue
+        streams[key] = len(out)
         view.update(byteOffset=len(out), byteLength=len(chunk))
         out.extend(chunk)
         out.extend(bytes(-len(out) % 4))

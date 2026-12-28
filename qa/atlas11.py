@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     with page.expect_download() as file:
         page.click('#downloadFixes')
     doc=json.loads(Path(file.value.path()).read_text('utf8'))
-    assert doc['version']=='1.1'
+    assert doc['version']=='1.4'
     assert [row['site'] for row in doc['notes']]==['s','n']
     for m in doc['notes']:
         assert abs(math.dist(m['reference'],m['anchor'])-m['offset'])<.009
@@ -59,10 +59,10 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width':393,'height':852})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert page.locator('#view').bounding_box()['y']<10
-    with (ROOT/'dist/石院漫游-1.1-双校区逐点核对表.csv').open('r',encoding='utf-8-sig') as f:
+    with (ROOT/'dist/石院漫游-1.4-双校区逐点核对表.csv').open('r',encoding='utf-8-sig') as f:
         rows=list(csv.reader(f))
-    assert len(rows)==39 and len(set(row[1] for row in rows[1:]))==38
+    assert len(rows)==54 and len(set(row[1] for row in rows[1:]))==53
     print('PASS CSV, interactive offset marks for both sites, JSON, undo, and phone layout')
     browser.close()
-    assert count == 38 and not errors and not external, (count, errors, external)
+    assert count == 53 and not errors and not external, (count, errors, external)
     print('PASS offline atlas')

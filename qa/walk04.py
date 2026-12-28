@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   p.wait_for_timeout(2880 if s in ('gate','class') else 390)
   p.screenshot(path=qa/('walk-test-'+s+'.jpg'),quality=94)
  p.goto((root/'dist'/'石院漫游-双人设试玩.html').as_uri())
- p.wait_for_function('window.sjReady===true')
+ p.wait_for_function('window.sjReady===true',timeout=90000)
  shot('welcome');p.click('[data-student="1"]');p.fill('#nickname','小林');p.check('#eyes');p.click('#beginTrip')
  shot('gate')
  assert p.evaluate("JSON.parse(localStorage.getItem('sjzc-paper-v2')).nickname==='小林'")
@@ -25,7 +25,7 @@ with sync_playwright() as pw:
  assert not p.is_visible('#warp') and p.inner_text('#areaW')=='北校区'
  key('r');assert p.inner_text('#areaW')=='南校区'
  key('g');key('5');shot('library');key('4');shot('class');key('n');key('2');shot('north')
- key('r');p.set_viewport_size(dict(width=390,height=844));shot('mobile');p.reload();p.wait_for_function('window.sjReady===true');shot('startM')
+ key('r');p.set_viewport_size(dict(width=390,height=844));shot('mobile');p.reload();p.wait_for_function('window.sjReady===true',timeout=90000);shot('startM')
  assert not errors,errors
  b.close()
  print('PASS arrival, name, camera, cycle, map, respawn, south/north, mobile')

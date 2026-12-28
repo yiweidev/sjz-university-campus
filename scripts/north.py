@@ -553,14 +553,14 @@ def _side_blocks(a):
     for i,x,y,w in [(-1,138,262,44),(1,287,258,39)]:
         if i<0:
             a.group('n_chem11','化工制药实验中心',138,262,20,'教学',
-                    '北区中心庭院西侧，功能据校方示意图判读。楼体轮廓来自影像估计，暂未开放内部。',
+                    '北区中心庭院西侧，功能据校方示意图判读。楼体轮廓来自影像估计，从南面进入，楼梯通往二至四层。实验室内装为推定。',
                     [101,222,28,138,262,10])
         else:
             a.group('n_side','教师职业技能实训中心 · 行知讲堂',289,259,23,'教学',
-                    '中心庭院东侧的教师职业技能实训中心。游戏从北侧进入行知讲堂，入口、座席和室内尺寸为示意。',
+                    '中心庭院东侧的教师职业技能实训中心。游戏从北侧进入行知讲堂，南翼另有六层实训空间，入口和室内尺寸为示意。',
                     [258,199,37,287,239,7])
         for j in (-1,1):
-            shell(a,x,y+14.1*j,w,12,5,'#e6ddcc',0 if j==1 else pi,3.93,
+            shell(a,x,y+14.1*j,w,12,6 if i==1 and j==1 else 5,'#e6ddcc',0 if j==1 else pi,3.93,
                   kind='lecture' if i==1 and j==-1 else 'class')
             shell(a,x+(w/4+2.4)*j,y,16.25,w/2-4.9,5,'ivory',-j*pi/2,3.88,
                   sides=(0,2))
@@ -569,6 +569,12 @@ def _side_blocks(a):
         a.box(x,y,.324,5.66,10.35,.16,'hedge')
         label(a,'化工制药实验中心' if i<0 else '教师职业技能实训中心',
               x,y+22.6,3.01,.455,'tile','S')
+    # The south-central doorstep abuts the arc of the main hall. Shift the
+    # usable entrance towards the open court without moving the surveyed roof.
+    a.group('n_chem11','化学实验楼 · 东门廊')
+    a.box(148,283.24,2.91,6.11,3.23,.28,bronze)
+    for sign in (-1,1):a.box(148+sign*2.62,284.13,.11,.247,.252,2.8,cream)
+    label(a,'化学实验楼',148,284.873,3.06,.38,'tile','S')
     xingzhi(a)
     a.group('n_wings','南侧折线楼群',286,363,24,'教学',
             '三段楼体在转角处相接，屋脊线随道路转折。西侧的几栋低楼与教学区隔路相望。',

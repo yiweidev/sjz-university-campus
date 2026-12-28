@@ -172,6 +172,7 @@ export function landscape11(renderer,sites){
    if(/^SJ_(ac11|acFan11|acCase11|louvre11|respipe11|rope11|line11|acDrain11|sticker11|libSlit11|libTread11|libJoint11|cupric11|paint11|letterbox11|rose11)$/.test(name))radius=84;
    else if(id.startsWith('s_res')&&/^SJ_(rescloth|resoak|resjade|resdoor|reslight)$/.test(name))radius=70;
    else if(/_[a-z]*orn11/.test(id))radius=121;
+   else if(id.includes('_yard14_')&&!letters)radius=id.includes('gate')?170:118;
    else if(id==='s_lab'&&name==='SJ_slate')radius=214;
    if(!radius)continue;
    lazy.push({ob,campus,b:bounds.clone(),radius});

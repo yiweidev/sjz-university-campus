@@ -8,7 +8,7 @@ button:disabled{opacity:.48;cursor:default}#result{font-size:13px;margin:8px 0;c
 @media(max-width:760px){.map{order:1}main{flex-direction:column}aside{order:2;overflow:visible}.credit{max-width:95%;line-height:1.25}}
 </style>
 <body><main><aside>
-<small>石家庄学院　/　空间复核</small><h1>双校区实景校准图</h1>
+<small>石家庄学院　/　空间复核　1.4</small><h1>双校区实景校准图</h1>
 <header><button id="s" aria-pressed="true">南校区</button><button id="n" aria-pressed="false">北校区</button></header>
 <h2>图层对照</h2>
 <label><input id="image" type="checkbox" checked>影像底图</label><input id="opacity" type="range" min="0" max="100" value="84" aria-label="影像透明度">
@@ -79,7 +79,7 @@ $('adjust').onclick=()=>{
 $('undoFix').onclick=()=>{if(selected>=0)fixes.delete(data[side].points[selected][0]);placing=false;changes();$('tip').textContent='已撤销当前点的标记'};
 $('downloadFixes').onclick=()=>{
  if(!fixes.size)return;
- const file=new Blob([JSON.stringify({version:'1.1',grid:'site plan, x east, y south, metres',
+ const file=new Blob([JSON.stringify({version:'1.4',grid:'site plan, x east, y south, metres',
    purpose:'Visual review only. These are proposed offsets, not surveyed fixes.',notes:[...fixes.values()]},null,2)],{type:'application/json'});
  const a=document.createElement('a'),url=URL.createObjectURL(file);
  a.href=url;a.download='石院双校区-位置复核.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);

@@ -63,6 +63,11 @@ def _wing(a,x,y,w,d,n=4,base=.12,fh=3.72,wall='brick',face_doors=True):
         def foil(u,t,z,l,height):
             # Upper-level mullion faces share the window backing. No hidden
             # sides or tiny backs are needed on these sealed teaching wings.
+            # This surface is a single face, so box subtraction cannot
+            # remove it. Omit suspended mullions inside carved-up rooms.
+            if a.cuts:
+                mid=(x+u*abs(sy)+sx*(D/2+t),y+u*abs(sx)+sy*(D/2+t),base+z+height*.5)
+                if any(all(q[2*k] <= mid[k] <= q[2*k+1] for k in range(3)) for q in a.cuts):return
             v=[a.point(x+i*abs(sy)+sx*(D/2+t),y+i*abs(sx)+sy*(D/2+t),base+j)
                for i,j in ((u-l/2,z),(u+l/2,z),(u+l/2,z+height),(u-l/2,z+height))]
             a.put(v,[(0,1,2,3) if sy>sx else (3,2,1,0)],'courttile')
@@ -435,7 +440,7 @@ def hall(a):
     _bridge(a,620,569.05,60.118,True)
     # The north-up exam map labels this parcel as the student activity centre.
     a.group('s_activity11','大学生活动中心',620,514,13,'公共',
-            '位于东门南侧、尚学楼东侧，朝向与场馆连接按影像推定。外部开放参观。',
+            '位于东门南侧、尚学楼东侧，朝向与场馆连接按影像推定。从西侧进入招聘展览厅，楼梯通往二、三层排练厅。',
             [552,504,15,617,512,5])
     a.box(592.71,514,7.72,.245,20.83,2.33,'courtmetal')
     a.text('大学生活动中心',592.56,514,8.91,1.45,'ivory','W')

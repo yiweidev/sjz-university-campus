@@ -27,6 +27,7 @@ const byId=Object.fromEntries(pois.map(p=>[p.id,p]));
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,1,5000),clock={value:0},dark={value:0};
 let renderer,ctrl,site='s',night=false,anim=true,tags=true,plants=true,flight=null,tour=null,selected=null,manual=false,dirty=true,last=0,elapsed=0;
 import {finish13,details13} from './real13.js';
+import {finish14} from './grounds14.js';
 import {finishLevel,levels12} from './levels12.js';
 import {market12} from './market12.js';
 let market,upper,diningLight,dorms,drawLibrary,lastLibraryTime=0;
@@ -144,7 +145,7 @@ function loadMap(gltf){
   }else{surface(ob.material);decorate(ob.material,dark)}
   refineSurface(ob.material,id);city.finish(ob.material,tune);
   finish11(ob.material,dark,warm,clock);
-  finish13(ob.material,dark,warm);
+  finish13(ob.material,dark,warm);finish14(ob);
   const campus=id?.charAt(0)||'s';sites[campus].add(ob);
   if(byId[id])pick.push(ob);
   if(o.material.name==='SJ_lamp'&&!id?.startsWith('s_lib'))lamps.push(ob);
@@ -436,7 +437,7 @@ async function start(){
    });
    return Object.entries(out).sort((a,b)=>b[1][0]-a[1][0]);
   },
-  room13:diningLight.state,market12:market.state,floor12:upper.state,gate:game.shutters.state,fountain:fountain.state,towerClock:towerClock.state,landscape:landscape.state,facades:facades.state,freeze(v=true){manual=v;dirty=true;draw()},
+  room13:diningLight.state,market12:market.state,floor12:upper.state,levelBudget:upper.budget,gate:game.shutters.state,fountain:fountain.state,towerClock:towerClock.state,landscape:landscape.state,facades:facades.state,freeze(v=true){manual=v;dirty=true;draw()},
   setNight(n){light.select(n?'night':'day');draw()},setLight(id){light.select(id);draw()},light:light.state,setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
   home(n='s',top=false){campus(n,true,top);draw()},focus(id){go(id,true);draw()},
   state(){return {site,night,city:city.visible(),treeCount:trees.filter(t=>t.parent===sites[site]).reduce((n,t)=>n+t.count,0),selected:selected?.id,eye:cam.position.toArray(),target:ctrl.target.toArray(),tri:renderer.info.render.triangles,draws:renderer.info.render.calls,assets:renderer.info.memory.geometries,trees:trees.length}},
