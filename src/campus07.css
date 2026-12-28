@@ -39,3 +39,11 @@
  #walkUI #liftLevels button,#walkUI #tripList button{flex-direction:column;gap:3px}
  #walkUI #warpMap #birdMap{max-height:61dvh}
 }
+
+#walkUI #levels12{display:block;width:100%;height:auto;min-height:38px;margin:0 0 11px;border-radius:9px;padding:8px 12px;color:#71431f;background:#f2e3c4;border:1px solid #d5b479;font-weight:650;letter-spacing:.035em}
+#wings12{display:grid;gap:7px}
+#walkUI #wings12 button{width:100%;height:auto;min-height:54px;display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;text-align:left;background:#edeee5;color:#193f37;border-radius:9px;border:1px solid #deded1;padding:8px 11px;font-size:14px}
+#walkUI #wings12 button:hover,#walkUI #wings12 button:focus-visible{background:#deeadb}
+#wings12 b{border-radius:50%;aspect-ratio:1;display:grid;place-items:center;background:#204a41;color:#fff6dc;font:600 16px Georgia,serif}
+#wings12 small{display:block;color:#48675f;font-size:12px;margin-top:2px}
+#wings12 i{font:500 12px sans-serif;color:#794d24}

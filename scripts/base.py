@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 from flora import create_trees
 from detail import portal
+from levels12 import cutlist, subtract
 R=random.Random(2612)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
@@ -59,13 +60,16 @@ class Model:
    self.col.objects.link(o)
   self.buf={}
  def group(self,id,name,x=None,y=None,z=None,category='',desc='',view=None):
-  self.flush();self.col=collection(name,self.base);self.id=id
+  self.flush();self.col=collection(name,self.base);self.id=id;self.cuts=cutlist().get(id,())
   if x!=None:info.append(dict(id=id,name=name,site=self.code,category=category,desc=desc,p=self.point(x,y,z),eye=self.point(*view[:3]),target=self.point(*view[3:])))
  def put(self,v,f,m):
   role=('玻璃' if m in ['glass','pane','dark','blueglass','jadeglass'] else '灯光' if m=='lamp' else '构件' if m in ['metal','gold','ivory','pearl','rim','tile'] else '主体')
   a,b,c,d=self.buf.setdefault(role,([],[],[],{}));i=len(a);a.extend(v)
   b.extend(tuple(j+i for j in u) for u in f);c.extend([d.setdefault(m,len(d))]*len(f))
  def box(self,x,y,z,w,d,h,mat,angle=0):
+  if self.cuts and not angle and subtract(self,x,y,z,w,d,h,mat,self.cuts):return
+  self.rawbox(x,y,z,w,d,h,mat,angle)
+ def rawbox(self,x,y,z,w,d,h,mat,angle=0):
   if self.pivot is not None:angle-=pi/2
   ca,sa=cos(angle),sin(angle);X,Y,Z=self.point(x,y,z)
   u,v=ca*w/2,-sa*w/2;q,r=sa*d/2,ca*d/2

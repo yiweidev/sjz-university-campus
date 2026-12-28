@@ -1,6 +1,6 @@
 """Export the dual-campus Blender scene to UE5's CampusWalk SCV3 stream.
 
-blender -b dist/石院漫游-1.1-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
+blender -b dist/石院漫游-1.2-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
 No add-ons or external mesh files required. Only the map binary and its audit
 report are written. The source scene is never saved. Units in the stream are cm.
@@ -62,7 +62,7 @@ def points_in_world(ob, coords):
 def architecture(ob):
     mesh = ob.data
     # Walkable interiors keep upper walls, landings, floors and furniture.
-    interior = str(ob.get('pid', '')).startswith(('s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate','s_res','s_hall','s_lifeservice','s_dining2','n_hall','n_lib','n_xingzhi_in'))
+    interior = str(ob.get('pid', '')).startswith(('s_up12_','n_up12_','s_lib','s_shop','s_study','s_learn','s_east','s_lab','s_southgate','s_res','s_hall','s_lifeservice','s_dining2','n_hall','n_lib','n_xingzhi_in'))
     ids = triangles(mesh)
     pos = points_in_world(ob, collect(mesh.vertices, 'co', 3))
     tri = pos[ids]

@@ -205,7 +205,7 @@ def dining(a, x, y, w, d, second):
     front = y+d/2
     accent = RUST if second else JADE
     a.group(pid,'南区'+name,x,y,15,'生活',
-            '从南侧台阶进入首层。窗口沿北墙排布，两侧是连体桌椅，西边有回收口和洗手区。名称分配、价格和布局为场景设计。',
+            '从南侧台阶进入首层。窗口沿北墙排布，两侧是连体桌椅，西边有回收口和洗手区，东侧楼梯可达二楼和三楼。名称分配、价格和布局为场景设计。',
             [x+10,front+26,6.7,x,front,4.61])
     shell(a,x,y,w,d,name,accent)
     b = a.box

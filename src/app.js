@@ -26,7 +26,9 @@ document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbe
 const byId=Object.fromEntries(pois.map(p=>[p.id,p]));
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,1,5000),clock={value:0},dark={value:0};
 let renderer,ctrl,site='s',night=false,anim=true,tags=true,plants=true,flight=null,tour=null,selected=null,manual=false,dirty=true,last=0,elapsed=0;
-let dorms,drawLibrary,lastLibraryTime=0;
+import {finishLevel,levels12} from './levels12.js';
+import {market12} from './market12.js';
+let market,upper,dorms,drawLibrary,lastLibraryTime=0;
 function campusFinish(m,id){
  const name=m.name,shop=id==='s_shop',prev=m.onBeforeCompile,key=m.customProgramCacheKey();
  const ceiling=/ceiling/i.test(name),tile=/shoptile|SJ_walk/.test(name),wood=/rgb(d8aa73|985f39)/i.test(name);
@@ -115,7 +117,8 @@ function loadMap(gltf){
   const tune=city.prepare(ob,id,o);
   if(id?.startsWith('s_res'))residenceFinish(ob.material,dark);
   if(id==='s_southgate'||id==='s_frontage'||id==='s_parking')gateFinish(ob.material,dark);
-  if(id?.startsWith('s_lib')){
+  if(id?.includes('_up12_')){finishLevel(ob.material);ob.castShadow=false}
+  else if(id?.startsWith('s_lib')){
    ob.material=ob.material.clone();
    libraryFinish(ob.material,dark,warm);
    if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
@@ -296,6 +299,8 @@ function draw(){
  landscape?.update(cam,site,quality,!!game?.active);
  fountain?.update(cam,site,quality,elapsed,canvas.height);
  if(site==='s')towerClock?.update();
+ upper?.(game?.active?game.pos:null,site);
+ market?.(game?.active&&site==='s'?game.pos:null);
  dorms?.(game?.active&&site==='s'?game.pos:null);
  drawLibrary?.(game?.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,quality,game?.active&&site==='s'&&game.doorVisitor());
  game?.shutters?.(game.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,game.gateVisitor());
@@ -404,7 +409,7 @@ async function start(){
   nearby:()=>selected?.id
  });
  if(capture)window.walk=game.probe;
- game.shutters=shutters(sites.s);dorms=residenceDetails(sites.s);
+ game.shutters=shutters(sites.s);dorms=residenceDetails(sites.s);upper=levels12(sites,dark);market=market12(sites.s);
  if(!new URLSearchParams(location.search).has('map'))game.enter();
  draw();
  const loader=$('load');
@@ -428,7 +433,7 @@ async function start(){
    });
    return Object.entries(out).sort((a,b)=>b[1][0]-a[1][0]);
   },
-  gate:game.shutters.state,fountain:fountain.state,towerClock:towerClock.state,landscape:landscape.state,facades:facades.state,freeze(v=true){manual=v;dirty=true;draw()},
+  market12:market.state,floor12:upper.state,gate:game.shutters.state,fountain:fountain.state,towerClock:towerClock.state,landscape:landscape.state,facades:facades.state,freeze(v=true){manual=v;dirty=true;draw()},
   setNight(n){light.select(n?'night':'day');draw()},setLight(id){light.select(id);draw()},light:light.state,setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
   home(n='s',top=false){campus(n,true,top);draw()},focus(id){go(id,true);draw()},
   state(){return {site,night,city:city.visible(),treeCount:trees.filter(t=>t.parent===sites[site]).reduce((n,t)=>n+t.count,0),selected:selected?.id,eye:cam.position.toArray(),target:ctrl.target.toArray(),tri:renderer.info.render.triangles,draws:renderer.info.render.calls,assets:renderer.info.memory.geometries,trees:trees.length}},

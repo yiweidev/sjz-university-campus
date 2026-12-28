@@ -12,6 +12,7 @@ from sport import build_sports
 from streets10 import footprint, streets
 from life10 import life
 from hall10 import west,hall
+from levels12 import build_wings
 def terrain(a):
  # Both the game and UE edge guards stop beyond the *far* sidewalk.
  a.poly(footprint(a.n),-.74,.74,'lawn')
@@ -76,7 +77,7 @@ def orient_shangde(a):
 
 def other(a):
  b=a.box;t=a.tube;bl=a.block
- a.group('s_lab','实训楼',484,155,28,'教学','北侧 A、B 两座外廊环抱采光庭院。南面入口连接一层实训区，木雕与陶瓷展陈参考学校公开课程，具体布置为推定。',[578,245,27,492,188,11])
+ a.group('s_lab','实训楼',484,155,28,'教学','北侧 A、B 两座外廊环抱采光庭院。南面入口向西可上二至五层。B 座三楼有工程制图、人机工学和材料手工实训空间。室内布局根据课程资料推定。',[578,245,27,492,188,11])
  training(a)
  from facades11 import admin, shangde_yard
  state=R.getstate()
@@ -89,7 +90,7 @@ def other(a):
  with orient_shangde(a):
   # Historical key kept for old saves. The 2025 north-up exam plan
   # places Shangde SOUTH of the library, across from Shangxue.
-  a.group('s_east','尚德楼 · 学术报告厅',635,292,26,'教学','图书馆南侧、尚学楼西侧的红砖建筑群。从东侧庭院进入，南段是带四道白纹的红砖塔楼，北段为弧形报告厅。入口朝向与尺度按影像估计。',[618,358,26,633,298,11])
+  a.group('s_east','尚德楼 · 学术报告厅',635,292,26,'教学','图书馆南侧、尚学楼西侧的红砖建筑群。从东侧庭院进入，南段是带四道白纹的红砖塔楼，北段为弧形报告厅。从门厅向南可上楼至五层。入口与尺度按影像估计。',[618,358,26,633,298,11])
   # Rear north wing
   bl(634,268,68,16,5,'brick',fh=3.85)
   # Left (West) iconic 6-storey Shangde red-brick tower with 4 white top stripes & sky cutout (ref 06)
@@ -170,6 +171,7 @@ def southern():
  for i in range(6):a.box(496+10*i,866,.12,9,11,.16,'#679ab4')
  south_gate(a);avenues(a)
  streets(a)
+ a.wings=build_wings(a)
  a.finish()
  return a
 
@@ -182,10 +184,12 @@ def northern():
  a.group('n_sport','北区田径场',452,280,4,'运动','北校区运动设施集中在东侧，跑道与教学楼的朝向有明显夹角。',[638,454,167,454,269,3])
  build_sports(a,True)
  streets(a)
+ a.wings=build_wings(a)
  a.finish()
  return a
 def build():
  s=southern();n=northern()
+ (ROOT/"data/levels12.json").write_text(json.dumps(s.wings+n.wings,ensure_ascii=False,separators=(",",":")),encoding="utf8")
  world=sc.world=bpy.data.worlds.new('日景 · 天光')
  world.use_nodes=True
  bg=world.node_tree.nodes.get('Background');bg.inputs[0].default_value=(.60,.76,1,1);bg.inputs[1].default_value=.48
@@ -214,7 +218,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.1-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.2-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
   from normal10 import pack

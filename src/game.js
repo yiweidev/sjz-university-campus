@@ -5,6 +5,7 @@ import {pedestrians} from './pedestrians.js';
 import {postcard} from './postcard.js';
 import {atLibrarySteps,floorGuide,insideLibrary,nearDoor} from './library.js';
 import {elevator} from './elevator.js';
+import {atWing} from './levels12.js';
 import {recess,studySpace} from './recess.js';
 import * as T from 'three';
 import {createAvatar} from './avatar.js';
@@ -224,7 +225,7 @@ export function createGame(api){
  function toggleBike(power=false){
   if(room.seated){room.detach();return}
   if(!grounded&&!riding)return;
-  if(!riding&&(atDorm(pos)||insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos))){message('馆内请步行，出门后可召唤单车');return}
+  if(!riding&&(atDorm(pos)||insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos)||atWing(pos))){message('馆内请步行，出门后可召唤单车');return}
   if(riding)room.detach();
   riding=!riding;electric=riding&&power===true;bikeVel=0;velocity.setScalar(0);speed=0;
   $('rideW').querySelector('span').textContent=riding?'收车':'召唤单车';
@@ -515,7 +516,7 @@ export function createGame(api){
     if(pos.y<=floor){pos.y=floor;grounded=true;vy=0}else grounded=false;
    }
   }
-  if(riding&&grounded&&(atDorm(pos)||insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos))){
+  if(riding&&grounded&&(atDorm(pos)||insideLibrary(pos)||atLibrarySteps(pos)||studySpace(pos)||atWing(pos))){
     toggleBike();message('已收车，请步行进入');
   }
   if(entranceView&&!photo&&!riding&&pos.x< -105){

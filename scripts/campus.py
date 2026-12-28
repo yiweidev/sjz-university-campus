@@ -81,7 +81,7 @@ def teaching(a,sgn):
  def y(d):return y0+sgn*d
  name='尚学楼' if sgn==1 else '尚知楼'
  opening='菱形' if sgn==1 else '圆形'
- a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。面向广场的蓝色挑墙开有'+opening+'透洞，东侧有三列四排小窗。一层玻璃门厅通往多媒体教室，室内为推定布置。',[572,y(-85),32,488,y(12),12])
+ a.group('s_study' if sgn==1 else 's_learn',name,485,y(7),29,'教学',name+'与广场另一侧的教学楼相望。面向广场的蓝色挑墙开有'+opening+'透洞，东侧有三列四排小窗。穿过一层玻璃门厅，在西侧教室前向西转，可沿楼梯到二至五层。上层房间参考校方公开资料，布置为推定。',[572,y(-85),32,488,y(12),12])
  b=a.box;t=a.tube
  b(478,y(43),0,164,106,.13,'walk')
  from hall10 import teaching_court

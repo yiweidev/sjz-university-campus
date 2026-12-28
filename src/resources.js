@@ -64,7 +64,7 @@ function waitForRetry(){
 }
 async function download({url,size,hash}){
  const data=new Uint8Array(size);
- let got=0,attempt=0,reload=false;
+ let got=0,attempt=0,reload=false,stalls=0;
  function reset(){bytes-=got;got=0}
  function notice(text){if(text)notices.set(url,text);else notices.delete(url);show()}
  for(;;){
@@ -80,7 +80,10 @@ async function download({url,size,hash}){
      heartbeat();
      // Resume immutable, hashed files where byte ranges are supported.
      const partial=got>0&&got<size;
-     const res=await fetch(url,{cache:reload?'reload':'default',credentials:'omit',
+     // Keep normal and successful Range requests cacheable. After a
+     // timeout avoid reusing a stalled intermediary response for this offset.
+     const src=stalls?url+(url.includes('?')?'&':'?')+'resume='+got+'-'+stalls:url;
+     const res=await fetch(src,{cache:reload?'reload':'default',credentials:'omit',
        headers:partial?{Range:'bytes='+got+'-'}:{},signal:controller.signal});
      if(!res.ok||!res.body){
        if(res.status===416)reset();
@@ -110,6 +113,7 @@ async function download({url,size,hash}){
      ready+=size;notice();
      return data;
    }catch(e){
+     if(controller.signal.aborted)stalls++;
      clear();controller.abort();
      if(failed||!loadBox||!percent)throw e;
      reload=true;

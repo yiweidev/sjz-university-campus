@@ -216,6 +216,13 @@
 !/src/fountain11.js
 !/src/patina11.js
 !/qa/detail11.py
+!/qa/floors12.py
+!/data/levels12.json
+!/scripts/levels12.py
+!/src/levels12.js
+!/src/market12.js
+!/docs/floors-12.md
+!/qa/v12-*.jpg
 !/docs/places-11.md
 !/qa/v11detail-*.jpg
 !/scripts/roads11.py

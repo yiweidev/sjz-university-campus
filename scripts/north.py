@@ -120,7 +120,7 @@ def orb(a,x,y,z,r,mat):
 
 def _hall(a):
     a.group('n_hall','北区综合教学楼',214,324,34,'教学',
-            '抬头看弧形屋架与悬球。由北侧台阶进入中央门厅，沿正中的八级楼梯可到示范阶梯教室。行知讲堂在东院教师职业技能实训中心。',
+            '抬头看弧形屋架与悬球。由北侧台阶进入中央门厅，沿正中台阶可到阶梯教室。西侧楼梯通往二楼报告厅和三至六楼教学区。行知讲堂在东院教师职业技能实训中心。',
             [192,231,35,214,316,14])
     b=a.box
     # Five angled wings. The front and back chords meet radially.
@@ -137,7 +137,16 @@ def _hall(a):
         ro=147 if mid else 139
         def wing(rad0,rad1,z,height,mat):
             a.poly([p(l,rad0),p(r,rad0),p(r,rad1),p(l,rad1)],z,height,mat)
-        wing(ri,ro,6.7 if mid else 0,h-6.7 if mid else h,'tile' if mid else '#eae7de')
+        if mid:
+            # Keep the concave exterior chords. Leave the central bay open
+            # over the existing double-height auditorium and the west stair.
+            wing(ri,ri+.31,6.7,h-6.7,'tile')
+            wing(ro-.37,ro,6.7,h-6.7,'tile')
+            for s in (-1,1):
+                a.poly([(214+s*18.05,311.57),(214+s*18.19,311.57),
+                        (214+s*23.06,342.19),(214+s*18.05,342.19)],6.7,h-6.7,'tile')
+            b(214,334.46,6.7,36.1,15.31,h-6.7,'tile')
+        else:wing(ri,ro,0,h,'#eae7de')
         wing(ri-.24,ro+.22,h,.47,'tile')
         wing(ri+.7,ro-.85,h+.47,.08,'roof')
         wing(ri+.05,ri+.62,h+.47,.48,stone)
@@ -218,7 +227,7 @@ def _hall(a):
 
 def _library(a):
     a.group('n_lib','北校区图书馆',211,191,28,'阅读',
-            '穿过赭红拱券和翠绿玻璃幕墙，从正门进入首层。自助借还与服务台后方设置了共享阅读空间。',
+            '穿过赭红拱券和翠绿玻璃幕墙，从正门进入首层。东侧楼梯通往二至六层，二楼东南侧为社会科学书库，五楼东北侧为自然科学书库。',
             [241,111,28,211,185,11])
     b,t=a.box,a.tube
     # Long rear reading wing, bridges and side galleries.

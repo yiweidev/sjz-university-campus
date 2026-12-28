@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {entrances12,wayfinding12} from './levels12.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shangde as sd,insideShangde} from './places11.js';
 
@@ -494,7 +495,7 @@ export function recess(ctx){
   if(!modal.open)modal.showModal();
  }
  function go(n){
-  modal.close();goal=n;const [,,x,z,a]=trips[n];travel(x,z,a,n);
+  modal.close();floorGoal=null;goal=n;const [,,x,z,a]=trips[n];travel(x,z,a,n);
  }
  function hint(){
   if(!loan)return '到教学楼讲台领取索书单，乘梯或走楼梯取书，再到尚德楼报告厅开讲。';
@@ -502,10 +503,19 @@ export function recess(ctx){
   const i=loan.index;
   return '图书馆 '+(i+3)+'F · '+works[i][2]+' · '+(i+8)+' 号架　'+works[i][0];
  }
+ let floorGoal=null;
+ function guide12(){
+   dialog('按楼找教室','<p>选一栋楼到门口，跟随指引步行上楼。楼层为游戏开放范围，室内布局含推定。</p><section id="wings12"></section><button class="sub09" id="back12">返回课间护照</button>');
+   entrances12($('wings12'),(key,x,z,a)=>{
+     modal.close();goal=-1;floorGoal=key;travel(x,z,a,12);
+   });
+   $('back12').onclick=book;
+ }
  function book(){
-  dialog('下课铃响了',`<p>${hint()}</p><section id="tripList"></section>
+  dialog('下课铃响了',`<p>${hint()}</p><button id="levels12" type="button">楼层导览　·　10 处入口与上楼路线　›</button><section id="tripList"></section>
    <div class="index09"><span>开讲　${complete.size} / 6</span><span>${paperNames[folio()]}</span><span>${kitty?'已盖猫友印章':'带零食去找猫'}</span></div>
    ${scores.size===7?'<div class="medal07">✦ 石院漫游家 ✦</div>':''}`);
+  $('levels12').onclick=guide12;
   trips.forEach(([name,task],n)=>{
    const el=document.createElement('button');el.dataset.trip=n;
    const next=loan?(loan.collected?2:6):-1;
@@ -710,6 +720,10 @@ export function recess(ctx){
     const room=Math.abs(dx)>2.4&&Math.abs(dx)<6.72&&Math.abs(pos.z-center)>1.42;
     note='公寓 '+floor+'F · '+(room?(dx<0?'六人间':'七人间')+'　示范寝室':'进门向左六人间，向右七人间 · 中央楼梯');
    }else if(goal===8)note='向北进入学生公寓，沿中央楼梯上楼';
+  }
+  if(!action){
+   const way=wayfinding12(pos,floorGoal);
+   if(way){note=way;tx=tz=null}
   }
   if(loan&&!note)note=hint();
   if(tx!=null){

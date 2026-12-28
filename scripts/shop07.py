@@ -22,7 +22,7 @@ PACKS = (AMBER, RED, LIME, ORANGE, TEAL, PINK, INDIGO, BROWN, WHITE)
 def snack_shop(a):
     b,t=a.box,a.tube
     a.group('s_shop','好想来 · 学苑路',388.7,1100.8,5.01,'生活',
-            '从校内出南门向右转。好想来位于西侧红砖宿舍楼一层，转角有两面红色店招。',
+            '从校内出南门向右转。好想来位于西侧红砖宿舍楼一层，转角有两面红色店招。门脸参考现场照片，货架、收银区和冷柜为品牌实景参照下的推定布置。',
             [403,1117,4.7,388.7,1100.3,3.56])
     fontfile=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts/msyhbd.ttc'
     facefont=bpy.data.fonts.load(str(fontfile)) if fontfile.is_file() else None
@@ -59,14 +59,38 @@ def snack_shop(a):
     b(430,1113.8,4.23,16.72,12.3,.13,'roof')
     for s in (-1,1):
         b(430+s*8.21,1113.8,4.36,.21,12.23,.19,'slate')
-    # Light troughs, overhead service rails and flush diffusers.
-    for k in range(-3,4):
-        x=430+k*2.23
-        b(x,1113.82,3.907,.344,10.78,.084,'metal')
-        for j in range(4):
-            b(x,1109.97+2.57*j,3.884,.303,2.45,.026,LIGHT)
-    for j in range(4):
-        b(430,1109.18+j*2.96,3.865,15.97,.055,.039,DARK)
+    # Reference: chain store photographs, red track lights under a warm
+    # white ceiling, inset downlights, suspended campaign flags and cassettes.
+    for i in (-1,0,1):
+        u=430+i*5.29
+        b(u,1113.18,3.902,1.34,1.34,.094,'ivory')
+        b(u,1113.18,3.891,1.15,1.15,.021,'metal')
+        b(u,1113.18,3.875,.918,.918,.038,WHITE)
+        for j in range(8):b(u,1112.833+.101*j,3.865,.825,.026,.023,'slate')
+    for k in range(-2,3):
+        x=430+k*3.044
+        b(x,1113.822,3.915,.119,11.18,.08,DEEP)
+        for j in range(7):
+            y=1109.242+j*1.524;d=.109*(-1 if (k+j)%2 else 1)
+            t((x,y,3.965),(x+d,y,3.733),.067,WHITE,8)
+            t((x+d,y,3.729),(x+d*1.055,y,3.705),.059,LIGHT,8)
+    for i in range(6):
+        for j in range(5):
+            x=422.71+i*2.905;y=1109.35+j*2.213
+            t((x,y,3.97),(x,y,4.009),.115,LIGHT,10)
+    for j,y in enumerate((1110.31,1113.51,1116.988)):
+        b(430,y,3.881,15.878,.047,.054,RED)
+        for i in range(7):
+            x=430+(i-3)*2.20;level=3.142-.055*((i+j)%2)
+            for s in (-.293,.293):b(x+s,y,level+.422,.012,.012,3.888-level-.411,'metal')
+            b(x,y,level,.894,.028,.43,DEEP if (i+j)%2 else RED)
+            for s in (-1,1):
+                b(x,y+.018*s,level+.047,.812,.014,.022,AMBER)
+                b(x,y+.018*s,level+.359,.812,.014,.018,WHITE)
+    # Two white square columns interrupt the end of the outer gondolas.
+    for x in (425.12,434.88):
+        b(x,1111.59,.18,.581,.668,3.811,WHITE)
+        b(x,1111.59,3.27,.601,.694,.551,RED)
 
     # The shop fascia wraps around the side visible from the campus. The
     # white name and smaller category descriptor use independent, scaled type.
@@ -75,18 +99,21 @@ def snack_shop(a):
     b(430,1119.86,4.84,16.744,.635,.095,DEEP)
     b(430,1119.97,2.958,16.54,.23,.044,LIGHT)
     def badge(x,y,side=False):
-        # A small raised, circular animal badge, built from relief discs.
-        def disc(u,v,d,r,mat,segments=16):
-            def point(h):return (x+h,y-u,3.94+v) if side else (x+u,y+h,3.94+v)
-            t(point(d),point(d+.021),r,mat,segments)
-        for s in (-1,1):disc(s*.411,.389,.002,.21,LIGHT)
-        disc(0,0,.015,.581,LIGHT,32)
+        # White long-eared fascia mark as seen on the supplied corner view.
+        def point(u,v,h):return (x+h,y-u,3.91+v) if side else (x+u,y+h,3.91+v)
+        def disc(u,v,d,r,mat,n=16):
+            t(point(u,v,d),point(u,v,d+.025),r,mat,n)
         for s in (-1,1):
-            disc(s*.227,.02,.044,.122,DARK)
-            disc(s*.208,.044,.071,.046,LIGHT,10)
-            disc(s*.344,-.155,.046,.067,RED)
-        disc(0,-.141,.044,.064,DARK)
-        disc(0,-.277,.044,.077,RED)
+            t(point(s*.187,.011,.032),point(s*.293,.593,.032),.152,LIGHT,12)
+            disc(s*.293,.583,.002,.154,LIGHT)
+            t(point(s*.211,.209,.144),point(s*.273,.546,.144),.046,DEEP,8)
+        disc(0,-.127,.077,.512,LIGHT,32)
+        for s in (-1,1):
+            disc(s*.212,-.091,.133,.084,DARK)
+            disc(s*.199,-.063,.16,.025,LIGHT,10)
+            disc(s*.312,-.239,.136,.061,RED)
+        disc(0,-.173,.136,.052,DARK)
+        disc(0,-.29,.136,.073,RED)
     badge(425.78,1120.075)
     sign('好想来',429.79,1120.088,3.934,1.729,LIGHT)
     sign('品牌',433.66,1120.09,4.377,.813,LIGHT)
@@ -140,19 +167,30 @@ def snack_shop(a):
         step=length/count
         b(x,y,.18,.86,length,.14,DARK)
         b(x,y,.32,.058,length,1.432,'rim')
+        # Low open 4-tier end displays. The centre aisle remains clear.
         for s in (-1,1):
-            b(x,y+s*2.724,.32,.867,.055,1.482,PAPER)
-            b(x,y+s*2.755,1.29,.88,.047,.49,RED)
-        sign('%02d'%(idx+1),x,y+2.795,1.545,.382)
-        for j in range(3):
-            b(x,y+(j-1)*1.73,1.792,.029,.029,.763,DARK)
-        b(x,y,2.515,.061,3.52,.522,RED)
-        for s,face in ((1,'E'),(-1,'W')):
-            sign(title,x+s*.048,y,2.786,.362,WHITE,face)
-        # Suspended signs can be read straight down the entry aisle.
-        b(x,1115.91,2.33,1.59,.064,.53,RED)
-        for s in (-1,1):b(x+.645*s,1115.91,2.86,.018,.018,1.112,DARK)
-        sign(title,x,1115.954,2.6,.31)
+            ey=y+s*2.709
+            b(x,ey,.32,.867,.055,1.394,PAPER)
+            for row in range(4):
+                zz=.323+row*.349
+                b(x,ey+s*.195,zz,1.037,.367,.052,WHITE)
+                b(x,ey+s*.374,zz,.997,.025,.071,DEEP)
+                for j in range(5):
+                    u=x+(j-2)*.186
+                    c=PACKS[(row+idx*2+j//3)%len(PACKS)]
+                    b(u,ey+s*.183,zz+.055,.17,.182,.257,c)
+                    b(u,ey+s*.281,zz+.125,.136,.019,.073,PAPER)
+            b(x,ey+s*.093,1.696,.986,.225,.069,WHITE)
+        b(x,y+2.71,1.761,.924,.056,.306,RED)
+        sign(title,x,y+2.756,1.914,.151)
+        b(x,y,1.779,.928,length,.071,WHITE)
+        # Top wire trays are divided by flavour with loose snack bags.
+        for j in range(19):
+            yy=y+(j-9)*.279
+            for s in (-1,1):
+                c=PACKS[(idx*3+j//4+(s>0))%len(PACKS)]
+                b(x+s*.192,yy,1.851,.316,.244,.166+.037*(j%3),c)
+        for s in (-1,1):b(x+s*.436,y,1.903,.022,length,.051,'metal')
         for j in range(5):
             z=.32+j*.36
             b(x,y,z,.898,length,.044,WHITE)
@@ -205,7 +243,10 @@ def snack_shop(a):
             b(x,1108.878,z,1.413,.04,.034,RED)
         b(x,1108.486,2.362,1.492,.845,.198,DARK)
     for i in range(5):cooler(430+(i-2)*1.485)
-    b(430,1108.465,2.56,7.425,.862,.667,RED)
+    b(430,1108.465,2.56,15.748,.862,.717,RED)
+    for j in (-1,1):
+        sign('好想来  品牌零食',430+j*5.51,1108.92,2.916,.341,WHITE)
+        for k in (0,1):cooler(430+j*(4.454+k*1.485))
     sign('冰 镇 饮 料',430,1108.931,2.915,.50)
     # End-wall merchandising. These bays have solid backing for collision
     # and face labels only to minimise draw and navigation mesh cost.
@@ -231,20 +272,27 @@ def snack_shop(a):
         b(x,1118.269,1.077,.355,.306,.048,DARK)
         b(x,1118.269,1.124,.09,.108,.231,'slate')
         b(x,1118.233,1.35,.568,.079,.364,DARK)
+        b(x,1118.42,1.29,.431,.066,.19,DARK)
+        b(x+.485,1118.149,1.34,.146,.154,.278,'slate')
         stamp(x,1118.191,1.38,.518,.303,TEAL,'N')
         for j in range(3):stamp(x,1118.19,1.461+j*.073,.334,.028,WHITE,'N')
         b(x+.45,1118.27,1.077,.249,.235,.182,DARK)
         b(x+.45,1118.27,1.259,.183,.064,.024,WHITE)
         b(x-.461,1118.066,1.077,.23,.228,.022,'slate')
     for i in (-1,1):b(434.9+i*1.112,1118.159,3.015,.028,.028,.947,DARK)
-    b(434.9,1118.159,2.45,2.78,.088,.565,RED)
-    sign('收 银 台',434.9,1118.096,2.726,.404,WHITE,'N')
+    b(434.9,1118.159,2.43,3.382,.992,.643,RED)
+    b(434.9,1118.159,2.388,3.426,1.022,.073,LIGHT)
+    sign('收 银 台',434.9,1117.638,2.726,.404,WHITE,'N')
+    sign('收银台',434.9,1118.677,2.737,.39,WHITE,'S')
 
     # Reusable red baskets and a small promo island just west of the entrance.
     for i in range(6):
-        b(427.584,1118.799,.183+i*.105,.617,.445,.117,RED)
-        b(427.584,1118.799,.29+i*.105,.654,.473,.036,DEEP)
+        b(427.584,1118.799,.183+i*.105,.617,.445,.117,WHITE)
+        b(427.584,1118.799,.29+i*.105,.654,.473,.036,'stone')
     b(427.584,1118.799,.85,.52,.37,.013,DARK)
+    for side in (-1,1):
+        b(427.584+side*.241,1118.799,.86,.041,.421,.124,RED)
+        for k in range(7):b(427.584+(k-3)*.077,1118.796+side*.229,.27,.026,.016,.562,'metal')
     b(425.151,1118.342,.18,2.19,.994,.50,DEEP)
     for s in (-1,1):b(425.151,1118.342+s*.459,.68,2.215,.078,.18,RED)
     for k in range(7):
