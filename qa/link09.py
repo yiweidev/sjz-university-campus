@@ -108,12 +108,19 @@ def social(p,b):
     pose(p,-6.4,498.27);k.press('e');advance(p)
     check(p,'walk.activity().food[2]===1')
     pose(b,-11,506.47);pose(p,-12.4,506.47)
-    # Both render loops are frozen in capture mode. Tick beyond the 65 ms send interval.
-    p.wait_for_timeout(90)
-    advance(p);advance(b)
-    b.wait_for_function('walk.room().peers.length>0')
-    p.wait_for_function('walk.room().peers.length>0')
-    p.wait_for_timeout(190);advance(p)
+    # In a frozen capture the old peer can still be present at the garage.
+    # Drive both normal send loops until each sees the other at the shop,
+    # including interpolation and the 115 ms proximity scan.
+    deadline=time.monotonic()+9
+    nearby='''()=>{walk.tick(.15);const [x,y,z]=walk.state().pos;
+      return walk.room().peers.some(q=>q[3]&&!q[6]&&
+        Math.hypot(q[4][0]-x,q[4][1]-y,q[4][2]-z)<3.5)}'''
+    while time.monotonic()<deadline:
+        b_ready=b.evaluate(nearby)
+        p_ready=p.evaluate(nearby)
+        if b_ready and p_ready and p.evaluate("walk.activity().action==='gift'"):break
+        p.wait_for_timeout(75)
+    else:raise AssertionError('Both players must be on foot and in gift range at the shop')
     check(p,"walk.activity().action==='gift'")
     k.press('e')
     b.wait_for_function('walk.activity().buff>88')
