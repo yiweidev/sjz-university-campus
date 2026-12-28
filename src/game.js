@@ -234,7 +234,7 @@ export function createGame(api){
   message(electric?'小电驴已解锁 · Z 鸣笛 · B 归还':riding?'骑行中　W 前进，A / D 转向':'已下车')
  }
  function view(){
-  first=!first;pitch=first?(riding?.18:0):.098;
+  releaseFrame();first=!first;pitch=first?(riding?.18:0):.098;
   $('viewW').querySelector('span').textContent=first?'第三人称':'第一人称';
  }
  function jump(){
@@ -242,6 +242,7 @@ export function createGame(api){
  }
  function photoMode(){
   if(cabin.locked)return;
+  releaseFrame();
   inputReset();menu(false);velocity.setScalar(0);bikeVel=speed=0;
   photo=!photo;fill.intensity=photo?1.98:0;$('walkUI').classList.toggle('photo',photo);
   photoDistance=riding?2.91:2.72;photoPitch=.12;photoYaw=0;
@@ -312,7 +313,7 @@ export function createGame(api){
    jumpTo(stops[0]);message('已回到南校区东门');
  }
  function wideView(){
-   wide=!wide;cam.fov=wide?83:66;cam.updateProjectionMatrix();
+   releaseFrame();wide=!wide;cam.fov=wide?83:66;cam.updateProjectionMatrix();
    message(wide?'广角视野 · 83°':'标准视野 · 66°');return wide
  }
  function warp(site,x,z){
@@ -375,7 +376,12 @@ export function createGame(api){
  game.gateVisitor=()=>room.anyNearby(p=>Math.abs(p.x-10.4)<5.8&&Math.abs(p.z-491.3)<10);
  function pause07(){inputReset();speed=bikeVel=vy=0;grounded=true;velocity.setScalar(0)}
  function orient07(a,b){entranceView=false;yaw=a;pitch=b;student.root.rotation.y=-a}
- function travelled(){activities.resetFloor();play.cancelRace()}
+ let framing=false;
+ function releaseFrame(){
+   if(!framing)return;
+   framing=false;cam.fov=photo?52:wide?83:66;cam.updateProjectionMatrix()
+ }
+ function travelled(){releaseFrame();activities.resetFloor();play.cancelRace()}
  const ctx={sites,byId,scene,cam,canvas,pos,notify:message,pause:pause07,site:api.site,render:api.render,
   warp,changeLight,light:api.light.state,direction:api.direction,physics:()=>physics,active:()=>active,
   enabled:()=>active&&!arrival.open&&!open&&!room.open&&!activities.open&&!guide.open&&!cabin.locked&&!photo&&!play.open&&!planes.open,
@@ -391,6 +397,22 @@ export function createGame(api){
   plan:()=>planes.planner(),shoot:()=>lens.shoot(),lesson:()=>lens.toggle(),book:()=>activities.book(),
   passenger:()=>room.seated,
 
+  viewpoint({site,light,view:[x,y,X,Y,h,tilt,fov]}){
+   // Fixed, tested locations only. Map clicks retain the roof exclusion in warp().
+   const px=x+(site==='n'?198.7:-400),pz=y+(site==='n'?-2130:-600);
+   const ground=physics.ground(px,pz,h+.06);
+   if(cabin.locked||ground==null||abs(ground-h)>.27){message('此处暂时无法落脚');return}
+   travelled();cabin.cancel();room.detach();aboard=false;menu(false);entranceView=false;
+   if(riding)toggleBike();
+   if(site!==api.site())api.walk(site);
+   spawn=target=stops.filter(s=>s.site===site).sort((a,b)=>hypot(a.sx-px,a.sz-pz)-hypot(b.sx-px,b.sz-pz))[0];
+   inputReset();pos.set(px,ground,pz);grounded=true;velocity.setScalar(0);vy=speed=bikeVel=0;
+   if(!first)view();
+   orient07(atan2(X-x,y-Y),tilt);api.light.select(light);
+   cam.fov=fov;cam.updateProjectionMatrix();framing=true;
+   game.needsShadow=true;room.arrive();stampUI();tick(0,0);
+   message('已对齐取景点 · 移动恢复日常视野')
+  },
   travel(x,z,a,n){
    if(n===6){jumpTo(stops.find(p=>p.id==='s_lib'));return}
    if(!warp(z < -1000?'n':'s',x,z)){message('请在传送地图上另选附近的道路');return}
@@ -473,6 +495,7 @@ export function createGame(api){
   const boost=activities.buff()>0?1.23:1;
   const w=clamp(pressed('KeyW')+pressed('ArrowUp')-pressed('KeyS')-pressed('ArrowDown')+joyF,-1,1);
   const d=pressed('KeyD')-pressed('KeyA'), arrows=pressed('ArrowRight')-pressed('ArrowLeft');
+  if(framing&&(w||d||arrows||joyX||riding||!grounded||pilot))releaseFrame();
   const steer=clamp(arrows+(riding?d:0)+joyX,-1,1);
   const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')||abs(joyF)>.95;
   yaw+=steer*(riding?1.88:2.15)*dt;
@@ -579,7 +602,7 @@ export function createGame(api){
   nearest()
  }
  if(api.capture)game.probe={
-  state:()=>({active,site:api.site(),pos:pos.toArray(),yaw,pitch,first,photo,riding,electric,grounded,speed,player,wide,aboard,near:near?.id,target:target?.id,checks:[...checks]}),
+  state:()=>({active,site:api.site(),pos:pos.toArray(),yaw,pitch,first,photo,riding,electric,grounded,speed,player,wide,aboard,framing,fov:cam.fov,near:near?.id,target:target?.id,checks:[...checks]}),
   play:play.state,plane:()=>planes.state(),photo09:()=>lens.state(),people:()=>crowd?.state(),lift:cabin.state,activity:activities.state,room:room.probe,
   tick(seconds,start=0){for(let i=0;i<round(seconds*60);i++)tick(1/60,start+i/60)},
   gotoIndex(i){jumpTo(stops[i])},

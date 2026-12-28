@@ -345,7 +345,8 @@ def streets(a):
             for sign in (-1,1):a.box(208+sign*d,75,.12,.16,.16,.88,steel)
     else:
 
-        a.box(410.4,1112,.087,19,29,.032,'road')
+        # Concrete and thermoplastic markings are above the old subgrade.
+        a.box(410.4,1112,.028,19,29,.032,'road')
         a.box(410.4,1127,.124,13,1.79,.028,'walk')
         for s in (-1,1):
             a.box(693+s*1.9,1120,0,.104,.104,3.63,'metal')

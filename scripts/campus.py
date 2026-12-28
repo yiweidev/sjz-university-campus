@@ -106,7 +106,8 @@ def teaching(a,sgn):
  for zf in (7.95,11.75,15.55):b(545.5,y(-.25),zf,2.36,.16,.14,'tile')
  # East side blue window strip
  b(549.02,y(5.4),4.2,.38,2.6,15.4,'blueglass')
- a.text('\n'.join(name),540.2,y(-.12),13.6,1.62,'gold','N' if sgn==1 else 'S')
+ from real13 import red_tower
+ red_tower(a,sgn,y)
  plaza_screen(a,sgn,y)
  # Curved glazed rotunda atrium with red-brick side wrap & perforated clerestory cornice (refs 01, 14)
  x=512

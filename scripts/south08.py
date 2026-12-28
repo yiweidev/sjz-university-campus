@@ -223,8 +223,10 @@ def gate(a):
     # Wheel stops and cones on the sidewalk, raised black/yellow speed hump.
     for j in range(30):
         b(405.895+j*.311,1097.853,.101,.31,.343,.048,YELLOW if j%2 else RUBBER)
-    for i,x in enumerate((406.29,407.49,413.39,414.54)):
-        cone(a,x,1098.28,'red' if i!=2 else YELLOW)
+    from real13 import gate_detail
+    gate_detail(a)
+    for i,x in enumerate((406.29,407.81,409.129,412.812,414.54)):
+        cone(a,x,1098.28,('red','red',RUBBER,'#afe229','red')[i])
     for i in range(4):
         y=1102.36+i*2.71
         cone(a,405.44,y,'red' if i%2==0 else YELLOW)

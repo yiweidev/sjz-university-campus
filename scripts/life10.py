@@ -205,7 +205,7 @@ def dining(a, x, y, w, d, second):
     front = y+d/2
     accent = RUST if second else JADE
     a.group(pid,'南区'+name,x,y,15,'生活',
-            '从南侧台阶进入首层。窗口沿北墙排布，两侧是连体桌椅，西边有回收口和洗手区，东侧楼梯可达二楼和三楼。名称分配、价格和布局为场景设计。',
+            '从南侧台阶进入首层。窗口沿北墙排布，两侧设用餐区，西边有回收口和洗手区，东侧楼梯可达二楼和三楼。名称分配、价格和布局为场景设计。',
             [x+10,front+26,6.7,x,front,4.61])
     shell(a,x,y,w,d,name,accent)
     b = a.box
@@ -227,6 +227,8 @@ def dining(a, x, y, w, d, second):
         b(x+3.15*i,y,.511,.019,d-.27,.004,'#a59f94')
     for i in range(1,int(d/3)):
         b(x,y-d/2+i*3,.511,w-.47,.019,.004,'#a59f94')
+    from real13 import garden_room,table
+    if not second:garden_room(a)
     rows=3 if second else 5
     for i in range(-3,4):
         u=x+7.8*i
@@ -239,6 +241,7 @@ def dining(a, x, y, w, d, second):
     for i in (-2,-1,1,2):
         for k in ((-.115,) if second else (-.174,.263)):
             u,v=x+i*7.8,y+d*k
+            if not second and i==-1:u=458.98
             b(u,v,.51,.61,.61,4.24,'tile')
             b(u,v,.51,.704,.704,1.176,accent)
             b(u,v,1.686,.768,.768,.076,OAK)
@@ -248,7 +251,9 @@ def dining(a, x, y, w, d, second):
             if i<0 and k==5:continue
             for j in range(rows):
                 v=z+5.16+j*(3.15 if second else 3.91)
-                bench(a,u,v,('#99704b',accent,'#cf8a40')[(k+j)%3])
+                if second:bench(a,u,v,('#99704b',accent,'#cf8a40')[(k+j)%3])
+                elif i>0 or k==4 or j==0:
+                    table(a,u,v,.525,('mint13','office13','teal13')[(k+j)%3])
     for s in (-1,1):
         b(x+s*1.56,y,.515,.069,d-.16,.007,'#a5885b')
 

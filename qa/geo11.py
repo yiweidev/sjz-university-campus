@@ -79,7 +79,7 @@ def read_model(path):
 BUILDINGS = ('s_admin s_lab s_learn s_study s_east s_west s_lib s_hall s_lifeservice '
              's_dining2 s_service10 s_frontage n_hall n_lib n_side n_wings n_east n_life').split()
 BUILDINGS += [f's_res{x}_{y}' for x in (547, 639) for y in (956, 1002, 1048)]
-TARGETS = set(BUILDINGS + ['s_plaza','s_lib_F8','s_garden11','n_orn11_qiyuan','n_approach11','s_sdwing11','s_activity11','n_chem11','n_xingzhi_in','s_sport', 's_pitch', 's_mixue10', 's_gate', 'n_sport', 'n_adjacent11'])
+TARGETS = set(BUILDINGS + ['n_sportwing13','s_sportwing13','s_plaza','s_lib_F8','s_garden11','n_orn11_qiyuan','n_approach11','s_sdwing11','s_activity11','n_chem11','n_xingzhi_in','s_sport', 's_pitch', 's_mixue10', 's_gate', 'n_sport', 'n_adjacent11'])
 
 
 def interiors(xy, ring):
@@ -224,7 +224,7 @@ def run(path, baseline):
         check_detail(points)
     landmarks(points, baseline)
     borders = {s: plan(s, BORDERS[s]) for s in ('s', 'n')}
-    groups = BUILDINGS + ([] if baseline else ['n_chem11', 'n_xingzhi_in', 's_activity11', 's_sdwing11', 'n_approach11'])
+    groups = BUILDINGS + ([] if baseline else ['s_sportwing13', 'n_sportwing13', 'n_chem11', 'n_xingzhi_in', 's_activity11', 's_sdwing11', 'n_approach11'])
     for uid in groups:
         pts = points(uid)
         upper = pts[pts[:, 2] > 5, :2]

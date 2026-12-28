@@ -40,7 +40,8 @@
  #walkUI #warpMap #birdMap{max-height:61dvh}
 }
 
-#walkUI #levels12{display:block;width:100%;height:auto;min-height:38px;margin:0 0 11px;border-radius:9px;padding:8px 12px;color:#71431f;background:#f2e3c4;border:1px solid #d5b479;font-weight:650;letter-spacing:.035em}
+#walkUI #levels12,#walkUI #views13{display:block;width:100%;height:auto;min-height:38px;margin:0 0 11px;border-radius:9px;padding:8px 12px;color:#71431f;background:#f2e3c4;border:1px solid #d5b479;font-weight:650;letter-spacing:.035em}
+#walkUI #views13{background:#e2ede4;color:#204a41;border-color:#a7c3b2}
 #wings12{display:grid;gap:7px}
 #walkUI #wings12 button{width:100%;height:auto;min-height:54px;display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;text-align:left;background:#edeee5;color:#193f37;border-radius:9px;border:1px solid #deded1;padding:8px 11px;font-size:14px}
 #walkUI #wings12 button:hover,#walkUI #wings12 button:focus-visible{background:#deeadb}

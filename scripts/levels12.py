@@ -370,18 +370,18 @@ class Floor:
                 for j in range(32):
                     b(center+(j-15.5)*.113,v1-.277,.09,.025,.023,h-.38,'#b38351')
                 self.board(center,v1-.305,3.083,3.23,'石 家 庄 学 院','name')
-                b(center,mid-.11,.824,.87,length*.636,.011,'#a2b4b7')
+                b(center,mid-.11,.824,.87,length*.636,.011,'#bb8065')
             for s in (-1,1):
                 b(center+s*width*.355,v1-.18,0,width*.283,.18,h-.17,'#5c282a')
                 for z in (.64,1.55,2.5):b(center+s*width*.355,v1-.281,z,width*.28,.027,.025,white)
                 b(center+s*width*.298,mid,h-.26,.109,length-.59,.048,light)
                 b(center,mid+s*(length/2-.39),h-.26,width*.604,.113,.048,light)
             b(center,v1-.18,0,width*.438,.179,h-.16,oak)
-            b(center,v1-.326,1.07,3.84,.157,1.77,screen)
-            b(center,v1-.42,1.154,3.656,.045,1.579,red)
-            self.board(center,v1-.449,1.958,3.626,'未来信息技术学院','meeting')
+            b(center,v1-.326,1.17 if real352 else 1.07,2.87 if real352 else 3.84,.157,1.51 if real352 else 1.77,screen)
+            b(center,v1-.42,1.25 if real352 else 1.154,2.71 if real352 else 3.656,.045,1.346 if real352 else 1.579,red)
+            self.board(center,v1-.449,1.925,2.68 if real352 else 3.626,'未来信息技术学院','meeting')
             b(center,mid-.11,.731,2.673,length*.653,.091,walnut)
-            b(center,mid-.11,.823,.589,length*.618,.013,band)
+            b(center,mid-.11,.823,.589,length*.618,.013,'#d2a899' if real352 else band)
             for j in range(6):
                 v=mid-.11+length*.109*(j-2.5)
                 for s in (-1,1):
@@ -517,6 +517,10 @@ class Floor:
         # Inset kiosks along the rear, smaller islands and back-to-back seats.
         b=self.b;h=self.height;depth=self.dep
         b(self.end*.5,depth-1.92,0,self.end,3.6,h-.13,band)
+        sky=self.w.key=='one' and self.i==1
+        if sky:
+            from real13 import sky_room,table,counters
+            sky_room(self)
         kitchen=('特色面食','蒸点','家常菜','烤盘饭','牛肉面','轻食','现磨豆浆','馄饨')
         for k in range(8):
             u=5.8+k*6.58;v=depth-3.868
@@ -529,12 +533,17 @@ class Floor:
             for s in (-1,1):
                 b(u+s*1.347,v-.692,1.052,.35,.221,.247,steel)
                 b(u+s*1.347,v-.818,1.099,.286,.04,.154,light)
+            if sky:counters(self,v,u,k)
             self.board(u,v-.352,2.743,4.617,kitchen[(k+self.i)%8],'food')
         for j in range(3 if depth<22 else 5):
             v=4.93+4.092*j
             for k in range(9):
                 u=6.156+k*5.84
+                if sky:u+=.854 if k==4 else -.854 if k==5 else 0
                 self.shade(u,v,2.66,2.029)
+                if sky:
+                    table(self.a,*self.w.pos(u,v),self.z,('citrus13','pewter13')[(k+j//2)%2],True)
+                    continue
                 b(u,v,.756,2.623,.878,.076,oak)
                 b(u,v,.083,2.23,.182,.673,steel)
                 for s in (-1,1):
@@ -547,6 +556,16 @@ class Floor:
         for k in range(5):
             for j in range(2):
                 u=9.1+k*11.678;v=6.27+j*(depth-13.62)
+                if sky and k==2:
+                    for sign in (-1,1):
+                        c=u+sign*6.02
+                        b(c,v,0,.704,.704,h-.132,white)
+                        b(c,v,.01,.858,.858,.18,steel)
+                        b(c,v,2.79,.816,.816,.21,steel)
+                        for t in (-1,1):b(c+t*.277,v-.358,.18,.028,.053,2.64,steel)
+                        b(c,v-.384,.997,.521,.036,1.152,green)
+                        self.board(c,v-.418,1.57,.48,'惜粮','food')
+                    continue
                 b(u,v,0,.574,.574,h-.132,white)
                 b(u,v,.139,.62,.62,1.073,self.color)
 

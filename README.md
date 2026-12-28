@@ -1,8 +1,16 @@
-# 石院漫游 1.2 · 走上楼，逛南门
+# 石院漫游 1.3 · 双校区实景取景
 
 [进入公共校园](https://qihangvip.cn/) · [女生第一视角](https://qihangvip.cn/?view=first&student=girl) · [男生第一视角](https://qihangvip.cn/?view=first&student=boy) · [双校区沙盘](https://qihangvip.cn/?map=1) · [GitHub Pages 单人版](https://yiweidev.github.io/sjz-university-campus/)
 
-![黄昏时从中心喷泉望向南图](qa/v11detail-plaza.jpg)
+![第一食堂的环形吊灯与绿色卡座](qa/v13-ring.jpg)
+
+按 **Q → 实景取景**，可以按实景照片的观察方向游览 14 个取景点。第 1、2 处能看到南区食堂的两套装修，第 3 处在尚学楼 352 会议室，第 4、5 处可以比较白天和夜间的南门。选点会切到第一人称和相应的天光，移动后恢复平时的视野。传送会结束正在进行的定向计时。
+
+| 蓝天灯箱与黄灰餐椅 | 学苑路向北看南门 |
+| --- | --- |
+| ![天幕餐厅](qa/v13-sky.jpg) | ![南门](qa/v13-gate.jpg) |
+
+[查看取景点、影像来源和校准范围](docs/real-13.md)。两套食堂装修在现实中的楼层归属、好想来南门店的内部布局、两处场馆侧翼的高度都还待核实。
 
 输入昵称，选一位同学，从石家庄学院南校区东门集合。往西穿过教学楼之间的广场，可以登上图书馆前的宽台阶，走进二楼大厅。骑车向南经过运动区和宿舍，可以从南门走到学苑路。两座校区共有 38 个沙盘导览点、28 个护照目的地和 12 个纸飞机打卡点。
 
@@ -149,6 +157,8 @@ npm run atelier
 ```powershell
 py -3.11 -m pip install -r requirements.txt
 py -3.11 qa/geo11.py
+py -3.11 qa/controls13.py
+py -3.11 qa/real13.py http://127.0.0.1:8787/
 py -3.11 scripts/atlas11.py
 py -3.11 qa/atlas11.py
 py -3.11 qa/floors12.py http://127.0.0.1:8787/ --fast
@@ -189,7 +199,7 @@ py -3.11 scripts/duo_film.py
 
 ## 资料和署名
 
-本项目为非官方课程展示。1.2 详见[多层室内和商铺照片对照](docs/floors-12.md)。1.1 详见[双校区实景对照与精度边界](docs/places-11.md)。1.0.1 的校准范围见[方位与误差说明](docs/accuracy-11.md)。1.0 的校门和商业点位依据见[街区与室内说明](docs/campus-v10.md#建模依据与边界)。校园为近似重建，部分建筑仅开放代表性空间，周边城市尚未完整建模，不适合测绘或精确导航。
+本项目为非官方课程展示。1.3 详见[实景取景与屋面校准说明](docs/real-13.md)。1.2 详见[多层室内和商铺照片对照](docs/floors-12.md)。1.1 详见[双校区实景对照与精度边界](docs/places-11.md)。1.0.1 的校准范围见[方位与误差说明](docs/accuracy-11.md)。1.0 的校门和商业点位依据见[街区与室内说明](docs/campus-v10.md#建模依据与边界)。校园为近似重建，部分建筑仅开放代表性空间，周边城市尚未完整建模，不适合测绘或精确导航。
 
 - 立面和校门参考了[校园实景相册](https://eduip.cn/index/School/index/school_id/626)与[图书馆介绍](https://lib.sjzc.edu.cn/columns/a2a154c4-9ba0-4830-b65a-4e39c8caf11b/index.html)。红砖、石板、玻璃和天空通过程序材质绘制。
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。

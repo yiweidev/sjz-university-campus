@@ -143,11 +143,16 @@ export function roomShadows(sites){
     if(s<0&&dx>21)continue;
     for(let i=0;i<(second?3:5);i++){
      const y=z+5.16+i*(second?3.15:3.91);
-     list.push([x+s*dx,.511,y,3.36,3.76],[x+s*dx,.511,y,.74,2.62]);
+     if(!second&&s<0&&dx<17&&i>0)continue;
+     list.push([x+s*dx,second?.511:.524,y,3.36,3.76],[x+s*dx,.511,y,.74,2.62]);
     }
    }
   }
   for(let j=0;j<8;j++)list.push([x+5.8*(j-3.5),.511,z+.57,8.67,3.32]);
+  if(!second)for(const sign of [-1,1]){
+    for(const x of [1.62,3.783])for(let i=0;i<5;i++)list.push([50.5+x*sign,.524,363.63+3.052*i,2.67,3.18]);
+    list.push([50.5+sign*6.04,.524,367.83,2.63,13.67]);
+  }
   add(second?'s_dining2_inside':'s_lifeservice_inside',list);
  }
  const hall=[],library=[],arena=[];

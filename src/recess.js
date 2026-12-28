@@ -1,4 +1,5 @@
 import * as T from 'three';
+import views13 from '../data/views13.json';
 import {entrances12,wayfinding12} from './levels12.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shangde as sd,insideShangde} from './places11.js';
@@ -504,6 +505,18 @@ export function recess(ctx){
   return '图书馆 '+(i+3)+'F · '+works[i][2]+' · '+(i+8)+' 号架　'+works[i][0];
  }
  let floorGoal=null;
+ function guide13(){
+   dialog('跟着照片走石院','<p>选择取景点，自动切入第一人称和对应天光。移动即可恢复原视野。传送会结束本轮计时赛。</p><section id="wings12"></section><button class="sub09" id="back13">返回课间护照</button>');
+   views13.forEach((v,i)=>{
+     const b=document.createElement('button');
+     b.dataset.view13=v.id;
+     const source=['hall','n-wing'].includes(v.id)?'俯视影像 · 立面推定':i<2?'校方照片 · 层位推定':i===2?'校方照片 · 内装推定':i<6?'现场照片 · 南门外':'校园实景 · 近似视角';
+     b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+v.title+'<small>'+source+'</small></span><i>'+(v.light==='night'?'星夜':'晴昼')+' ›</i>';
+     b.onclick=()=>{modal.close();goal=-1;floorGoal=null;ctx.viewpoint(v)};
+     $('wings12').appendChild(b);
+   });
+   $('back13').onclick=book;
+ }
  function guide12(){
    dialog('按楼找教室','<p>选一栋楼到门口，跟随指引步行上楼。楼层为游戏开放范围，室内布局含推定。</p><section id="wings12"></section><button class="sub09" id="back12">返回课间护照</button>');
    entrances12($('wings12'),(key,x,z,a)=>{
@@ -512,10 +525,11 @@ export function recess(ctx){
    $('back12').onclick=book;
  }
  function book(){
-  dialog('下课铃响了',`<p>${hint()}</p><button id="levels12" type="button">楼层导览　·　10 处入口与上楼路线　›</button><section id="tripList"></section>
+  dialog('下课铃响了',`<p>${hint()}</p><button id="levels12" type="button">楼层导览　·　10 处入口与上楼路线　›</button><button id="views13" type="button">实景取景　·　14 处固定视角　›</button><section id="tripList"></section>
    <div class="index09"><span>开讲　${complete.size} / 6</span><span>${paperNames[folio()]}</span><span>${kitty?'已盖猫友印章':'带零食去找猫'}</span></div>
    ${scores.size===7?'<div class="medal07">✦ 石院漫游家 ✦</div>':''}`);
   $('levels12').onclick=guide12;
+  $('views13').onclick=guide13;
   trips.forEach(([name,task],n)=>{
    const el=document.createElement('button');el.dataset.trip=n;
    const next=loan?(loan.collected?2:6):-1;

@@ -3,7 +3,7 @@ import * as T from 'three';
 // Tiled, mip-filtered grain for clipped greenery and wet/dry promenade pavers.
 // The two channels are generated once and never leave the browser.
 let texture;
-function aggregate(){
+export function aggregate(){
  if(texture)return texture;
  const n=128,p=new Uint8Array(n*n*4);
  let s=493103;

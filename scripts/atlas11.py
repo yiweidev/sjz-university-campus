@@ -73,7 +73,7 @@ def build():
     payload={}
     for k,name,w,h in [('s','south',800,1200),('n','north',620,620)]:
         building={}
-        for group in BUILDINGS+['n_chem11','n_xingzhi_in','s_activity11','s_sdwing11','n_approach11']:
+        for group in BUILDINGS+['s_sportwing13','n_sportwing13','n_chem11','n_xingzhi_in','s_activity11','s_sdwing11','n_approach11']:
             if group[0]==k:building[group]=outlines(pts,group,(w,h))
         f=features(k)
         roads=[round_xy(plan(k,i)) for i,a in f.items() if a['properties'].get('highway')]

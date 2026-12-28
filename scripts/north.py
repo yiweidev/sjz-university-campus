@@ -361,6 +361,8 @@ def _north_gate(a):
     magnolia_lamp(a,283.5,113.5,4.1)
     bench(a,286.5,111.2,-1)
     for cx_f,cy_f in [(264,112),(288,114)]:a.tree(cx_f,cy_f,5.6,'flower')
+    from real13 import north_entry
+    north_entry(a)
     road_sign(a,232,160,'知新路',True)
     road_sign(a,328,231,'博雅路',False)
 
@@ -627,7 +629,7 @@ def _side_blocks(a):
                 a.box(x+w*(k-4.5)*.1,y+j*(d/2+.12),0,.54,.54,h,cream)
     shell(a,345,309,52,15,4,cream,-pi/2)
     a.box(371,309,.01,25,50,.13,paving)
-    a.box(371,309,.14,21,41,.07,'lawn')
+    # Inner roof and east gallery are generated in real13.track_wings.
 
 
 def _residences(a):

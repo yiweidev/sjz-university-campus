@@ -81,7 +81,7 @@ export function panels(list,paint){
 export function releasePanels(mesh){
  mesh.removeFromParent();mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.dispose();
 }
-const sizes={directory:1.63,strip:.335,plate:.408,food:.61,meeting:1.574,entry:.6,arrow:.36,spines:1.811,art:1.5,notice:1.014,monitor:.286,name:.336};
+const sizes={counter:.361,directory:1.63,strip:.335,plate:.408,food:.61,meeting:1.574,entry:.6,arrow:.36,spines:1.811,art:1.5,notice:1.014,monitor:.286,name:.336};
 function hang(w,i){
  const list=w.details[i].boards.map(([u,v,h,size,title,kind,d],j)=>{
    const axis=w[d[1]],sgn=d[0]==='-'?-1:1;
@@ -134,6 +134,9 @@ function hang(w,i){
        }
      }
      fill('#264245',a*.40,b*.40,a*.2,b*.19);label(t,b*.5,22);
+   }else if(k==='counter'){
+     fill('#fbf4d5');fill('#a43125',0,0,a*.039,b);fill('#b47032',0,b-5,a,5);
+     label(t,b*.45,b*.61,'#753c21');
    }else if(k==='food'){
      fill(['#953421','#344a42','#6d2f2e','#285064'][t.charCodeAt(0)%4]);
      label('·    '+t+'    ·',b*.51,b*.61);
@@ -241,7 +244,7 @@ const approach={
  ta:[22.5,-6,'进西座门厅，沿工坊前横廊向左','2F 影像实践与 5F 成果展览'],
  tb:[22.5,-6,'进东座门厅，沿陶瓷工坊前横廊向左','3F 工程制图与人机工学'],
  art:[5,-7,'从南面进入，沿横廊向右','1F 陶瓷实验室与 3F 摄影室'],
- one:[27,-6,'进门右转，沿前排走到东侧','2F 风味餐厅与 3F 共享用餐区'],
+ one:[27,-6,'进门右转，沿前排走到东侧','1F 绿植环灯、2F 蓝天灯箱和 3F 共享用餐区'],
  two:[27.5,-6,'进门右转，沿前排走到东侧','2F 面点小吃与 3F 共享用餐区'],
  main:[13.68,-7,'进入门厅后右转，楼梯在西侧','2F 报告厅与 4F 421 教室'],
  lib:[-13.05,-9.2,'北门进入，沿服务台前通道向左','2F 社科与 5F 自然科学书库']

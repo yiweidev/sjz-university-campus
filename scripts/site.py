@@ -170,7 +170,11 @@ def southern():
  a.box(521,865,0,69,16,.12,'walk')
  for i in range(6):a.box(496+10*i,866,.12,9,11,.16,'#679ab4')
  south_gate(a);avenues(a)
+ from real13 import thin_crowns
+ thin_crowns(a)
  streets(a)
+ from real13 import track_wings
+ track_wings(a,a.n)
  a.wings=build_wings(a)
  a.finish()
  return a
@@ -184,6 +188,8 @@ def northern():
  a.group('n_sport','北区田径场',452,280,4,'运动','北校区运动设施集中在东侧，跑道与教学楼的朝向有明显夹角。',[638,454,167,454,269,3])
  build_sports(a,True)
  streets(a)
+ from real13 import track_wings
+ track_wings(a,a.n)
  a.wings=build_wings(a)
  a.finish()
  return a
@@ -218,7 +224,7 @@ def build():
  stats=dict(points=len(info),trees=len(s.trees)+len(n.trees),objects=len(sc.objects),meshes=len(bpy.data.meshes),triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in sc.objects if o.type=='MESH'))
  print(stats,flush=True)
  (ROOT/'qa/model.json').write_text(json.dumps(stats),encoding='utf8')
- bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.2-双校区.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'dist/石院漫游-1.3-双校区.blend'),compress=True)
  if '--noexport' not in sys.argv:
   bpy.ops.export_scene.gltf(filepath=str(ROOT/'model/campus.glb'),export_format='GLB',export_extras=True,export_apply=True,export_gpu_instances=True,export_animations=False,export_cameras=False,export_lights=False,export_copyright='SJZC Campus study | OSM contributors')
   from normal10 import pack

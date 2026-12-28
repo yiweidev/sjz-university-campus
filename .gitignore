@@ -231,3 +231,14 @@
 !/qa/routes11.py
 !/qa/v11-*.jpg
 !/docs/accuracy-11.md
+!/scripts/real13.py
+!/src/real13.js
+!/scripts/compare13.py
+!/scripts/compare13.html
+!/qa/real13.py
+!/qa/controls13.py
+!/qa/compare13.py
+!/qa/v13-*.jpg
+!/docs/real-13.md
+!/data/controls13.json
+!/data/views13.json
