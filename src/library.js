@@ -18,7 +18,8 @@ export function libraryFinish(m,night,warm={value:0}){
  const book=bindSpines(m);
  const clear=n==='libclear',glass=n==='libpane',stone=n==='libstone',tile=n==='libceramic';
  const wood=/^(libwood|rgb(d8aa73|985f39|bd8c60|c49362|a47750|ac7b4b|b48b61|d5ac7c|c79b68))$/i.test(n);
- const ceiling=n==='libceiling',lamp=n==='libstrip';
+ const ceiling=n==='libceiling',lamp=n==='libstrip',clad=n==='tile'||n==='clockStone11';
+ const nosing=n==='libTread11';
  if(clear){
    m.transparent=true;m.opacity=.34;m.depthWrite=false;m.roughness=.13;m.metalness=.25;
    m.emissive.set(0x30596a);return;
@@ -27,7 +28,7 @@ export function libraryFinish(m,night,warm={value:0}){
  if(glass){m.metalness=.17;m.roughness=.15;m.side=T.DoubleSide}
  if(tile||stone)m.roughness=tile?.29:.65;
  const prev=m.onBeforeCompile,k=m.customProgramCacheKey();
- m.customProgramCacheKey=()=>k+'/lib6/'+[book,glass,stone,tile,wood,ceiling].join('-');
+ m.customProgramCacheKey=()=>k+'/lib11/'+[book,glass,stone,tile,wood,ceiling,clad,nosing].join('-');
  m.onBeforeCompile=function(sh,r){
   prev.call(this,sh,r);
   sh.uniforms.libAO={value:floorAO};sh.uniforms.libNight=night;sh.uniforms.libWarm=warm;
@@ -60,6 +61,9 @@ export function libraryFinish(m,night,warm={value:0}){
   float facet=fract(sin(dot(floor(g),vec2(32.724,21.37)))*2143.63);
   vec3 ray=reflect(-L,LN);
   float rim=clamp(.38+ray.y*.96+facet*.076,0.,1.);
+  // The neighbouring shade trees break up reflected sky near the lower galleries.
+  float sunken=(1.-smoothstep(-140.86,-140.59,lPos.x))*smoothstep(9.7,10.6,lPos.y);
+  float overhang=1.-smoothstep(.05,.75,mod(37.26-lPos.y,4.5));
   float spring=.06*sin(ray.z*23.+ray.x*11.)+.027*sin(ray.z*55.);
   vec3 reflection=mix(vec3(.033,.095,.12),mix(vec3(.43,.71,.82),vec3(.09,.38,.79),rim),smoothstep(-.19,.12,ray.y+spring));
   reflection=mix(reflection,mix(vec3(.72,.26,.082),vec3(.105,.135,.27),smoothstep(-.15,.5,ray.y)),libWarm*.74);
@@ -68,10 +72,34 @@ export function libraryFinish(m,night,warm={value:0}){
   float skyline=.5+.23*sin(ray.z*40.)+.18*cos(ray.x*71.)+.05*sin(ray.x*420.);
   float city=(1.-smoothstep(.04,.07,abs(ray.y+.10)))*.19+step(ray.y,skyline*.23-.14)*.32;
   skyReflect*=mix(vec3(.55,.82,1.01)*(1.-city),vec3(.89,1.,1.14),inner);
-  diffuseColor.rgb*=.17;
-  totalEmissiveRadiance+=skyReflect*(.38+.62*pane)*(.82+facet*.19);
+  float lineOfTrees=smoothstep(.025,.123,.178-ray.y+spring+sin(ray.z*127.)*.016);
+  float grove=smoothstep(-.16,.025,ray.y+.07)*lineOfTrees*(1.-inner);
+  skyReflect=mix(skyReflect,vec3(.039,.088,.081),grove*.63*(1.-libNight));
+  skyReflect*=mix(vec3(1.),vec3(.39,.53,.57),sunken*(1.-inner))*(1.-overhang*.35);
+  skyReflect*=mix(vec3(.57,.67,.76),vec3(.76,1.,1.),smoothstep(1.5,15.,lPos.y));
+  float blinds=1.-smoothstep(.014,.066,abs(fract(uv.y*8.5)-.5));
+  float shade=(.64+.22*facet+.13*smoothstep(.63,.76,facet))*(1.-.064*blinds*nearDetail);
+  diffuseColor.rgb*=.098;
+  totalEmissiveRadiance+=skyReflect*(.24+.76*pane)*shade;
+  totalEmissiveRadiance+=vec3(.12,.18,.20)*(1.-libNight)*pane*pow(1.-abs(dot(L,LN)),4.);
   `:`
   float shine=0.;
+  ${clad?`
+  vec2 panels=uv/vec2(.895,.597);
+  vec2 rate=max(fwidth(panels),vec2(.001));
+  vec2 slot=1.-smoothstep(vec2(.002),rate+.006,abs(fract(panels+.5)-.5));
+  float line=max(slot.x,slot.y)*(1.-smoothstep(.075,.57,max(rate.x,rate.y)));
+  float fleck=fract(sin(dot(floor(panels),vec2(18.579,73.031)))*427.125);
+  float corner=min(abs(abs(lPos.z+217.)-17.25),abs(abs(lPos.z+217.)-40.));
+  float outside=1.-indoors;
+  float reveal=exp(-max(0.,39.15-lPos.y)*1.81)*step(lPos.y,39.15)*step(10.,lPos.y);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.844,.868,.888)*(.961+.065*fleck-.37*line-.094*exp(-corner*4.)-.39*reveal),outside);
+  `:''}
+  ${nosing?`
+  float groove=mod(lPos.x+.007,.023);
+  float cuts=1.-smoothstep(.0006,.003+fwidth(lPos.x),abs(groove-.0115));
+  diffuseColor.rgb*=.95-.42*cuts*nearDetail;
+  `:''}
   ${tile||stone?`
   vec2 g=uv/${tile?'vec2(.98,.98)':'vec2(.72,.88)'};
   vec2 kf=fract(g);
@@ -86,7 +114,13 @@ export function libraryFinish(m,night,warm={value:0}){
   float water=sin(run*2.7)+sin(run*6.8)*.66+.3*sin(run*15.5)+sin(run*1.2)*.55;
   float rain=smoothstep(.68,2.1,water)*(.73+.27*sin(lPos.x*2.+run));
   float stairs=step(-125.,lPos.x)*step(lPos.x,-107.3);
-  float edge=fract((lPos.y-.18)/.16);
+  float edge=fract((lPos.y-.18)/.16+.002);
+  float strip=abs(fract((lPos.z+217.)/1.183+.5)-.5);
+  float breakLine=(1.-smoothstep(.001,.005+fwidth(strip),strip))*(1.-smoothstep(.04,.24,fwidth(strip)));
+  float cheek=max(0.,17.7-abs(lPos.z+217.));
+  float sidewash=exp(-cheek*2.74);
+  diffuseColor.rgb*=1.-stairs*(.24*breakLine+.32*sidewash+.085*exp(-abs(cheek-.52)*12.));
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.95,.983,1.03),stairs);
   diffuseColor.rgb*=(.94+(dust-.5)*.26*nearDetail-block*.076)
     *(1.-stairs*(rain*.40+(1.-ln.y)*(.04+.23*exp(-edge*7.))));
   `:`
@@ -238,7 +272,7 @@ export function floorGuide({pos,travel,pause}){
  <button id="libExit">回到图书馆外阶前</button>
  </dialog>`);
  const menu=$('libMenu'),trigger=$('libGuide');
- const tags=['公共文化空间','服务台 · 读光里','A – F 类','G – K 类','N – X / Z 类','H – K 类','综合类 · 旧藏','地方文献 · 古籍'];
+ const tags=['公共文化空间','服务台 · 读光里','A – F 类','G – K 类','N – X / Z 类','H – K 类','综合类 · 旧藏','北 · 石院文库　南 · 壁画馆'];
  const buttons=titles.map((title,i)=>{
    const el=document.createElement('button');
    el.innerHTML='<strong>'+(i+1)+'F</strong><span>'+title+'<small>'+tags[i]+'</small></span>';
@@ -264,4 +298,36 @@ export function floorGuide({pos,travel,pause}){
    }
   }
  }
+}
+
+// The source clock is authored at 10:10. Rotate its two exported meshes in
+// place, using local China time even if the viewer is in another time zone.
+export function campusClock11(site){
+ const center=new T.Vector3(-130.282,44.1,-199.8);
+ const hands=[];
+ for(const ob of site.children){
+  if(!/^SJ_clock(Hour|Minute)11$/.test(ob.material?.name))continue;
+  ob.updateMatrix();
+  const hour=ob.material.name==='SJ_clockHour11';
+  const relative=new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z).multiply(ob.matrix);
+  hands.push({ob,relative,hour,base:hour?-11*Math.PI/36:Math.PI/3});
+  ob.matrixAutoUpdate=false;ob.userData.visualOnly=true;ob.castShadow=false;
+ }
+ const rotation=new T.Matrix4(),translate=new T.Matrix4().makeTranslation(center.x,center.y,center.z);
+ let minute=-1;
+ function update(now=Date.now()){
+  const m=(Math.floor(now/60000)+8*60)%720;
+  if(minute===m)return;
+  minute=m;
+  for(const hand of hands){
+   const {ob,relative,hour,base}=hand;
+   const angle=-2*Math.PI*(hour?m/720:(m%60)/60);
+   // Authored hand vertices point towards -Z for positive clock angles.
+   rotation.makeRotationX(angle+base);
+   ob.matrix.copy(translate).multiply(rotation).multiply(relative);
+   ob.matrixWorldNeedsUpdate=true;
+  }
+ }
+ update();
+ return {update,state:()=>({hands:hands.length,minute})};
 }

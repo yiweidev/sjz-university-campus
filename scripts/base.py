@@ -40,10 +40,14 @@ def camera(name,eye,target,lens=44):
  o.location=eye;o.rotation_euler=(Vector(target)-Vector(eye)).to_track_quat('-Z','Y').to_euler();cd.lens=lens;cd.clip_end=5500;cd.clip_start=(72 if "全景" in name else 11 if name!="校门" else .72);return o
 class Model:
  def __init__(self,north):
-  self.n=north;self.cx,self.cy=(310-508.7,310+1820) if north else (400,600)
+  self.pivot=None;self.n=north;self.cx,self.cy=(310-508.7,310+1820) if north else (400,600)
   self.code='n' if north else 's';self.base=collection('02 北校区' if north else '01 南校区')
   self.buf={};self.count=0;self.trees=[];self.group(self.code+'_land','地景')
- def point(self,x,y,z):return x-self.cx,self.cy-y,z
+ def point(self,x,y,z):
+  if self.pivot is not None:
+   ox,oy,tx,ty=self.pivot
+   x,y=tx+(y-oy),ty-(x-ox)
+  return x-self.cx,self.cy-y,z
  def flush(self):
   for role,(verts,faces,inds,slots) in self.buf.items():
    if not verts:continue
@@ -62,6 +66,7 @@ class Model:
   a,b,c,d=self.buf.setdefault(role,([],[],[],{}));i=len(a);a.extend(v)
   b.extend(tuple(j+i for j in u) for u in f);c.extend([d.setdefault(m,len(d))]*len(f))
  def box(self,x,y,z,w,d,h,mat,angle=0):
+  if self.pivot is not None:angle-=pi/2
   ca,sa=cos(angle),sin(angle);X,Y,Z=self.point(x,y,z)
   u,v=ca*w/2,-sa*w/2;q,r=sa*d/2,ca*d/2
   vs=[(X+a*u+b*q,Y+a*v+b*r,Z+t) for t in (0,h) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))]
@@ -80,7 +85,7 @@ class Model:
  def text(self,body,x,y,z,size,mat,face='S'):
   cr=bpy.data.curves.new(self.id+'字牌','FONT');cr.body=body;cr.font=font;cr.align_x='CENTER';cr.align_y='CENTER';cr.size=size;cr.extrude=.037;cr.resolution_u=4
   cr.materials.append(material(mat));obj=bpy.data.objects.new(self.id+'_type',cr);obj['pid']=self.id;self.col.objects.link(obj)
-  obj.location=self.point(x,y,z);obj.rotation_euler=(pi/2,0,dict(S=0,E=pi/2,W=-pi/2,N=pi)[face])
+  obj.location=self.point(x,y,z);obj.rotation_euler=(pi/2,0,dict(S=0,E=pi/2,W=-pi/2,N=pi)[face]+(pi/2 if self.pivot is not None else 0))
  def block(self,x,y,w,d,floors,wall='ivory',angle=0,fh=3.6,z=0):
   self.count+=1
   h=floors*fh;c,s=cos(angle),sin(angle)

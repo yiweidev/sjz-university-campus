@@ -191,7 +191,7 @@ export function planes09(ctx){
   note.readOnly=!!relay;
   if(relay)note.value=relay.message;
   fitNote();
-  let hint='在南图二层平台向东放飞。白天飞过广场校徽会被托起，穿过两盏风帆灯之间或圆形天窗可加速。';
+  let hint='在南图二层平台向东放飞。白天飞过广场喷泉会被托起，穿过两盏风帆灯之间或圆形天窗可加速。';
   if(relay)hint='已飞 '+relay.total.toFixed(1)+' 米。沿用上一棒的纸张和寄语，松手续飞，里程将累加。';
   else if(!available())hint+=' 去尚德楼开讲，解锁新纸张。';
   else hint+=' 黄昏留金痕，星夜用荧光纸点亮星轨。';
@@ -293,9 +293,9 @@ export function planes09(ctx){
   const windX=b[0]+.22*sin(f.age*2.44+p.z*.13);
   const windZ=b[1]+.19*cos(f.age*1.7+p.x*.19);
   const south=f.site===0;
-  const radius=south?hypot(p.x+8,p.z+223):Infinity;
+  const radius=south?hypot(p.x+16,p.z+223):Infinity;
   const thermal=period==='晴昼'?(1-smoothstep(radius,5,12))*(1-smoothstep(p.y,13,23)):0;
-  if(!f.thermal&&thermal>.1){f.thermal=true;flash(f,'校徽热气流')}
+  if(!f.thermal&&thermal>.1){f.thermal=true;flash(f,'喷泉热气流')}
   // A skylight draws a local updraft under the lip of the cantilever.
   // Only an actual crossing of the gridded roof can trigger the impulse.
   const skylight=south&&abs(p.x-116)<17.8?min(...roofs.map(z=>hypot(p.x-116,p.z-z))):Infinity;

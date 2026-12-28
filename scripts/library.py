@@ -5,12 +5,12 @@ from math import cos, sin, pi
 from base import palette, ROOT
 from reading import furnish
 
-palette.update(libstone='dbd0bc',libwall='f3eee3',libceramic='e5d9c7',
+palette.update(libTread11='afa898',libstone='d1c6b6',libwall='f3eee3',libceramic='e5d9c7',
                libceiling='f9f6eb',libpane='368ec0',libclear='a8cfdb',
                libstrip='fff5dc',libbronze='96704f',libgrey='77848a',
                libwood='b37c4f',libcarpet='789389',libink='124940')
 H=[.18,5.30,9.80,14.30,18.80,23.30,27.80,32.30,36.8]
-TITLES=['文化展厅','总服务台','社会科学阅览一区','社会科学阅览二区','自然科学阅览区','综合借阅一区','综合借阅二区','特色馆藏']
+TITLES=['文化展厅','总服务台','社会科学阅览一区','社会科学阅览二区','自然科学阅览区','综合借阅一区','综合借阅二区','石院文库与壁画馆']
 
 def ramp(a,x0,x1,y,width,z0,z1,height,mat):
     # Sloping cap with plumb end cuts, on top of a solid stone cheek wall.
@@ -35,7 +35,7 @@ def forecourt(a):
             z=z0+(k+1)*.16
             depth=1.96 if k==7 and flight!=3 else .40
             b(x-depth/2,383,.18,depth,35.4,z-.18,'libstone')
-            b(x-.036,383,z-.016,.075,35.38,.019,'#b3a694')
+            b(x-.036,383,z-.016,.075,35.38,.019,'libTread11')
             x-=depth
         for side in (-1,1):
             y=383+side*18.19
@@ -69,14 +69,8 @@ def forecourt(a):
         for i in range(36):
             b(275.24,383+j*(18.79+i*.235),5.29,.058,.037,1.02,'libgrey')
         b(272.22,383+j*22.85,.18,1.09,8.6,4.65,'tile')
-    # Circular linear drains cast into the stone forecourt, flush with the plaza.
-    t((311.5,383,.17),(311.5,383,.203),11.4,'granite',96)
-    for i,r in enumerate([10.4,8,5.6,3.15,1.06]):
-        t((311.5,383,.203+i*.005),(311.5,383,.206+i*.005),r,'libgrey',96)
-        t((311.5,383,.206+i*.005),(311.5,383,.208+i*.005),r-.16,'libstone',96)
-        for k in range(48):
-            ang=k*pi/24
-            b(311.5+(r-.081)*cos(ang),383+(r-.081)*sin(ang),.209+i*.005,.138,.046,.003,'slate',ang)
+    # The circular dry fountain lies east of the library on the central
+    # promenade. Its dedicated deck now lives in axis11.py.
     for j in (-1,1):
         for x1,offset in ((296,23.5),(312,27.4)):
             y=383+j*offset
@@ -140,8 +134,11 @@ def entrance(a):
             b(269.19,401.88,10.12,.28,.86,28.79,'libpane')
         b(272.08,383+s*22.76,5.3,.18,9,4.23,'libpane')
     b(265.4,383,9.48,13.88,80,.92,'tile')
-    b(264.08,383,39.12,11.09,80,1.3,'tile')
-    b(264.08,383,40.42,11.47,81,.36,'libwall')
+    b(268.64,383,39.12,1.97,80,1.3,'tile')
+    b(268.64,383,40.42,2.27,81,.36,'libwall')
+    for side in (-1,1):
+        b(263.38,383+28.59*side,39.12,8.55,22.82,1.26,'tile')
+        b(263.38,383+28.59*side,40.38,8.64,22.82,.4,'libwall')
     for i in range(6):b(264.12,371.45+4.53*i,36.82,9.76,.25,.6,'tile')
     for i,width in enumerate((18.5,14.4,10.3,6.2,2.1)):
         z=13.2+i*4.48

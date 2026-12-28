@@ -124,6 +124,8 @@ def _hall(a):
             [192,231,35,214,316,14])
     b=a.box
     # Five angled wings. The front and back chords meet radially.
+    from base import palette
+    palette['nPane11']='4a5b66'
     cx,cy=214,197
     def p(t,r):
         return cx+r*sin(radians(t)),cy+r*cos(radians(t))
@@ -157,7 +159,7 @@ def _hall(a):
                 tall_top=(f==5 and mid and side==1)
                 wh=2.55 if tall_top else (1.88 if f==5 else 1.65)
                 wz=z-.35 if tall_top else z
-                bar(dist/2,side*.06,wz,dist-1.7,.16,wh,'glass')
+                bar(dist/2,side*.06,wz,dist-1.7,.16,wh,'nPane11' if side<0 else 'glass')
                 bar(dist/2,side*.17,wz-.18,dist-1.45,.39,.16,'tile')
                 for j in range(1,count*3):
                     width=.48 if j%3==0 else .096
@@ -197,7 +199,6 @@ def _hall(a):
         a.tube((x,307.3,.14),(x,307.3,3.81),.235,silver)
         for dy_r in (-.24,.24):
             a.tube((x,310.48+dy_r,.14),(x,310.48+dy_r,25.1),.22,'tile',12)
-    a.text('综 合 教 学 楼',cx,311.34,17.4,1.38,gold,'N')
     def arch(t,dy_r=0.0):
         return cx+8.4*cos(t),310.48+dy_r,25.1+8.4*sin(t)
     for i in range(32):
@@ -332,7 +333,9 @@ def _north_gate(a):
     b(184,91.5,.01,14,1.4,2.65,bronze)
     b(184,91.5,2.66,14.25,1.55,.22,stone)
     a.text('石 家 庄 学 院',184,90.71,1.47,1.43,gold,'N')
-    # Buildings flanking the approach, including Chemistry Lab Building (化学实验楼, ref 03).
+    # Buildings flanking the approach. The chemistry centre is now set
+    # independently in the western courtyard, keyed to the guide map.
+    a.group('n_approach11','北区门内 · 两侧楼群')
     a.block(133,133,34,15,3,'#d4c5b1')
     a.block(109,145,17,12,2,'ivory')
     a.block(152,126,18,13,2,'ivory')
@@ -344,7 +347,7 @@ def _north_gate(a):
     b(275,118.2,3.45,11.8,4.6,.96,bronze)
     b(275,118.2,4.41,12.1,4.8,.16,'tile')
     for sx in (-4.8,4.8):b(275+sx,117.2,0,.58,.58,3.45,bronze)
-    a.text('化 学 实 验 楼',275,115.84,3.92,.58,gold,'N')
+    # Skip a fixed department name pending identity of this entrance.
     b(275,111.5,0,22,11,.08,'pebble')
     magnolia_lamp(a,283.5,113.5,4.1)
     bench(a,286.5,111.2,-1)
@@ -406,8 +409,7 @@ def _qiyuan(a):
     for bx, by, bw, bd in [(345, 113, 12, 7), (380, 136, 13, 7), (353, 137, 11, 6.5)]:
         b(bx, by, .06, bw, bd, .34, 'stone')
         b(bx, by, .40, bw - .5, bd - .5, .08, 'lawn')
-        for dx in (-bw * .26, bw * .26):
-            disk(a, bx + dx, by, 1.45, .44, .78, hedge, 14)
+        # Lobed evergreen shrubs are authored by precincts11.veranda11.
     # Foreground carved natural boulder with crimson 憩 园 calligraphy (ref 07):
     # wide along X (3.65 m) and slim along Y (1.32 m) so both characters sit proud on the South face.
     b(343.0, 138.5, .06, 4.4, 2.1, .12, hedge)
@@ -668,3 +670,6 @@ def build_north(api):
     _side_blocks(api)
     _residences(api)
     glazing(api)
+    from precincts11 import north_facades, veranda11
+    north_facades(api)
+    veranda11(api)

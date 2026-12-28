@@ -5,17 +5,8 @@ from teaching07 import lecture_pair
 
 def gates(a):
  b=a.box;t=a.tube
- a.group('s_gate','东门校名石',656,377,4,'入口','从珠峰大街进入校园，三根旗杆与刻有校名的浅色天然花岗岩巨石立在广场东端。沿开阔中轴线向西，可直望新图书馆。',[694,383,6,646,377,4.3])
- b(656,377,.08,4.6,20.8,.16,'lawn');b(656,377,.15,4.1,20,.24,'slate');b(656,377,.39,3.3,19.1,.16,'stone')
- rock_monument(a,656,377,.52,2.72,18.2,3.02,'granite','E')
- for yy in (370,374.5,379.5,384):
-  b(658.1,yy,.18,.28,.34,.14,'slate');b(658.02,yy,.32,.18,.24,.05,'lamp')
- a.text('石 家 庄 学 院',657.36,377,2.04,2.38,'red','E')
- for j in range(3):
-  y=377+(j-1)*4;h=[17.4,18.9,17.4][j]
-  b(650,y,.145,1.32,1.32,.615,'ivory');t((650,y,.76),(650,y,h),.082,'metal')
-  t((650,y,h),(650,y,h+.22),.12,'gold')
-  pennant(a,650,y,h,('#b92e28','#e6362d','#3995b6')[j],.72*j)
+ from axis11 import gateway
+ gateway(a)
  for y in (343,411):
   b(662,y,0,13,5,3.04,'glass');b(662,y,3.03,16,7,.42,'ivory')
   b(662,y,0,13.21,5.24,.59,'stone')
@@ -24,24 +15,13 @@ def gates(a):
   def kiosk(u,v,z,w,d,h,mat):b(668.5+v,y+u,z,d,w,h,mat)
   portal(kiosk,2.34,2.607,False)
 def library(a):
- a.group('s_lib','南校区图书馆',245,381,47,'阅读','东门前有四段宽台阶，登上平台从中央玻璃门进入二层。三至七层设有阅览区，八层为特色馆藏。室内按馆方照片与楼层资料近似复原。',[360,383,21,265,383,17])
+ a.group('s_lib','南校区图书馆',245,381,47,'阅读','东门前有四段宽台阶，登上平台从中央玻璃门进入二层。三至七层设有阅览区，八层北侧是石院文库，南侧为壁画馆。室内按馆方照片与楼层资料近似复原。',[360,383,21,265,383,17])
  b=a.box;t=a.tube
  build_library(a)
- # Prominent white clock tower rising above the front-left (south) portal pier (ref 10)
- cx_t, cy_t = 266.8, 400.2
- b(cx_t,cy_t,40.5,5.2,5.6,6.8,'tile');b(cx_t,cy_t,47.3,5.7,6.1,.42,'pearl')
- b(cx_t,cy_t,40.5,5.5,5.9,.35,'rim')
- t((cx_t+2.62,cy_t,44.1),(cx_t+2.76,cy_t,44.1),1.88,'slate',48)
- t((cx_t+2.76,cy_t,44.1),(cx_t+2.84,cy_t,44.1),1.70,'pearl',32)
- t((cx_t+2.89,cy_t,44.1),(cx_t+2.89,cy_t+.75,44.75),.085,'dark')
- t((cx_t+2.90,cy_t,44.1),(cx_t+2.90,cy_t-.67,45.21),.06,'dark')
- t((cx_t+2.82,cy_t,44.1),(cx_t+2.98,cy_t,44.1),.15,'gold',16)
- for i in range(12):
-  angle=pi*i/6
-  def hand(r):return (cx_t+2.86,cy_t+r*sin(angle),44.1+r*cos(angle))
-  t(hand(1.26 if i%3==0 else 1.40),hand(1.61),.056 if i%3==0 else .043,'slate',8)
- b(269.454,344.6,19.6,.653,3.292,11.1,'tile')
- a.text('图\n书\n馆',269.812,344.6,25.3,2.3,'gold','E')
+ from facades11 import library_details, library_clock
+ library_details(a)
+ library_clock(a)
+
 def plaza_screen(a,sgn,y):
  # Campus east-gate photograph (2022-03-22). The blue screen stands away
  # from the classroom windows. Its openings are separate from the skylights.

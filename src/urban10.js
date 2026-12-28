@@ -7,13 +7,14 @@ const interiors={
  s_hall_in:[220,31,30,34,16], n_libinside:[409.7,-1939,12,12,6],
  n_xingzhi_in:[485.7,-1886,12,9,8], n_hallinside:[412.7,-1804,23,19,7]
 };
-const exteriorOnly=/^[ns]_(city10|iron10|apron10|orn10|adjacent11)/;
+const exteriorOnly=/^[ns]_(city10|iron10|apron10|orn10|orn11|adjacent11)/;
 const mass=/^SJ_(city10|vision10|redwall10|sky10|road10)$/;
 export function cityDetail(dark,warm){
  const groups=new Map(),materials=new Map();
  function prepare(o,id,source){
    const far=id?.endsWith('_city10'),inside=interiors[id];
    const letters=/_type|字牌/.test(source.name+' '+source.parent?.name);
+   o.userData.campusLetters=letters;
    o.userData.visualOnly=letters||exteriorOnly.test(id)||o.material.name==='SJ_lamp';
    if(o.userData.visualOnly)o.castShadow=false;
    if(far)o.receiveShadow=false;

@@ -90,10 +90,10 @@ function action(room,ws,id,v,now){
   if(type==='split'&&args.length===1&&f[10]===0){
     const i=args[0];
     const inside=(x,z,r)=>Math.hypot(f[1]-x,f[3]-z)<r;
-    if(i===0&&inside(274,-220,38)){ws.race=[now,1];return}
+    if(i===0&&inside(201,-223,34)){ws.race=[now,1];return}
     if(!ws.race||ws.race[1]!==i)return;
     // Shangde lectern south of the library, in the same world frame as places11.js.
-    if((i===1&&inside(-162,-205,55)&&f[2]>8)||(i===2&&inside(-114.78,-106.753,24))){
+    if((i===1&&inside(-162,-205,55)&&f[2]>8)||(i===2&&inside(-109.553,-138.72,24))){
       ws.race[1]++;return;
     }
     if(i===3&&inside(-6.4,498,9)){

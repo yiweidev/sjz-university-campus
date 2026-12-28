@@ -79,7 +79,7 @@ def read_model(path):
 BUILDINGS = ('s_admin s_lab s_learn s_study s_east s_west s_lib s_hall s_lifeservice '
              's_dining2 s_service10 s_frontage n_hall n_lib n_side n_wings n_east n_life').split()
 BUILDINGS += [f's_res{x}_{y}' for x in (547, 639) for y in (956, 1002, 1048)]
-TARGETS = set(BUILDINGS + ['s_activity11','n_chem11','n_xingzhi_in','s_sport', 's_pitch', 's_mixue10', 's_gate', 'n_sport', 'n_adjacent11'])
+TARGETS = set(BUILDINGS + ['s_plaza','s_lib_F8','s_garden11','n_orn11_qiyuan','n_approach11','s_sdwing11','s_activity11','n_chem11','n_xingzhi_in','s_sport', 's_pitch', 's_mixue10', 's_gate', 'n_sport', 'n_adjacent11'])
 
 
 def interiors(xy, ring):
@@ -111,13 +111,13 @@ def fit(points, uid, way, baseline):
     return center, target
 
 
-def landmarks(points):
+def landmarks(points, baseline=False):
     rock = points('s_gate', {'SJ_granite'})[:, :2]
     x, y = (rock.min(axis=0) + rock.max(axis=0)) / 2
     street = along(plan('s', 151283390), 1, y)
     print(f'East gate stone at ({x:.2f}, {y:.2f}), {street[0]-x:.2f} m west of Zhufeng axis. '
           'Model anchor only. The OSM file has no surveyed gate point.')
-    check(dist((x, y), (656, 377)) < .5 and street[0] > x, 'East gate anchor moved')
+    check(dist((x, y), (656 if baseline else 571, 377)) < .5 and street[0] > x, 'East gate anchor moved')
     shop, = plan('s', 9650894563)
     roof = points('s_frontage', {'SJ_roof'}, triangles=True)[:, :2].reshape(-1, 3, 2)
     delta = roof - shop
@@ -147,6 +147,41 @@ def check_screens(points):
             for x in (471.83, 473.94, 476.05):
                 check(not solid(x, z) and solid(x+.9, z), f'{uid}: window missing at {x}, {z}')
     print('PASS circle, diamond and 24 window openings in the exported plaza screens')
+
+
+def check_detail(points):
+    # These checks compare meshes with authored reference centres. A pass
+    # does not establish the accuracy of the underlying imagery.
+    def centre(uid, name):
+        p = points(uid, {'SJ_'+name})
+        return (p.min(0) + p.max(0)) * .5
+
+    jets = points('s_plaza', {'SJ_axisJet'})[:, :2] - [384.,377.]
+    length = np.linalg.norm(jets,axis=1)
+    for r,n in [(0,1),(1.82,12),(4.32,16),(7.12,24),(9.98,32)]:
+        subset = jets[np.abs(length-r)<.06]
+        # Every nozzle has an octagonal rim, with vertices split at hard
+        # edges. Compare with the nearest centre independently of ordering.
+        angle = np.arange(n)*2*np.pi/n
+        centres = r*np.stack((np.cos(angle),np.sin(angle)),axis=1)
+        separation=np.linalg.norm(subset[:,None,:]-centres[None,:,:],axis=2)
+        check(len(subset) and len(np.unique(separation.argmin(1)))==n and
+              separation.min(1).max()<.047, f'Jet ring missing at {r} m')
+    check(dist(centre('s_lib','clockFace11'),(269.5985,400.2,44.1))<.01,
+          'Clock face must remain at the photography target')
+    tower=points('s_east',{'SJ_brick'})
+    high=tower[tower[:,2]>22,:2]
+    check(len(high) and high[:,1].min()>487, 'Shangde tower belongs south of the entrance')
+    wall=points('s_sdwing11',{'SJ_brick'})
+    check(wall[:,1].max()>522 and wall[:,0].min()<230,'Shangde west and south wings')
+    mural=points('s_lib_F8',{'SJ_rgbbf5535'})
+    check((mural[:,1]>400).all() and (mural[:,2]>34).all() and
+          len(np.unique(np.floor((mural[:,1]-400)/6.7)))==3,'Mural triptych outside 8F south')
+    garden=points('s_garden11',{'SJ_gardenWell11'})
+    check(garden[:,1].min()>1002 and garden[:,1].max()<1075,'Living court out of bounds')
+    wood=points('n_orn11_qiyuan',{'SJ_nCopper11'})
+    check(np.ptp(wood[:,0])>42 and np.ptp(wood[:,1])>16,'Missing return of Qiyuan gallery')
+    print('PASS 85 deck jets, clock axis, Shangde orientation, 8F mural, living garden and Qiyuan')
 
 
 def check_layout(points):
@@ -186,9 +221,10 @@ def run(path, baseline):
         check(dist(actual, expected) <= .02, 'Field baseline mismatch')
         check_layout(points)
         check_screens(points)
-    landmarks(points)
+        check_detail(points)
+    landmarks(points, baseline)
     borders = {s: plan(s, BORDERS[s]) for s in ('s', 'n')}
-    groups = BUILDINGS + ([] if baseline else ['n_chem11', 'n_xingzhi_in', 's_activity11'])
+    groups = BUILDINGS + ([] if baseline else ['n_chem11', 'n_xingzhi_in', 's_activity11', 's_sdwing11', 'n_approach11'])
     for uid in groups:
         pts = points(uid)
         upper = pts[pts[:, 2] > 5, :2]

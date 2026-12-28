@@ -3,7 +3,7 @@ import math, json
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 spots=[
- ('s_gate','East Gate',664,377,686,377,'寻找旗杆前的校名石'),
+ ('s_gate','East Gate',579,377,601,377,'寻找旗杆前的校名石'),
  ('s_plaza','Central Walk',442,365,475,365,'穿过林荫道，找到广场花池'),
  ('s_learn','Shangzhi Hall',512,314,512,327,'靠近尚知楼的弧形门厅'),
  ('s_study','Shangxue Hall',512,441,512,428,'寻找尚学楼的雨棚'),

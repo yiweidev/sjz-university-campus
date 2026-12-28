@@ -4,7 +4,7 @@ import { architecture } from './architecture.js';
 import { prepareSelected } from './selected.js';
 import { duo } from '../scripts/duo.js';
 let game;
-import {libraryFinish,libraryScene} from './library.js';
+import {libraryFinish,libraryScene,campusClock11} from './library.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {residenceFinish,residenceDetails} from './residence09.js';
@@ -14,8 +14,10 @@ import {refineSurface} from './surface08.js';
 import {loadModel,loadFailed} from './resources.js';
 import {cityDetail,roomShadows} from './urban10.js';
 import {grove} from './grove.js';
+import {fountain11} from './fountain11.js';
+import {finish11,landscape11,distantBuildings11} from './patina11.js';
 import {pois,shangde} from './places11.js';
-let treesNearby,indoorSoft;
+let treesNearby,indoorSoft,fountain,towerClock,landscape,facades;
 
 const $=s=>document.getElementById(s), canvas=$('scene'), V=T.Vector3, xyz=([x,y,z])=>new V(x,z,-y);
 const paths={find:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0', moon:'M21 14a9 9 0 1 1-11-11A9 9 0 0 0 21 14Z',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4',full:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',home:'M3 11l9-8 9 8v9h-6v-6H9v6H3Z',plan:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16M15 5v16',play:'M7 4v16l13-8Z',stop:'M6 5h12v14H6z',layers:'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',eye:'M1 12Q12 -3 23 12Q12 27 1 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',plus:'M12 5v14M5 12h14',minus:'M5 12h14',close:'M6 6l12 12M6 18L18 6',next:'M4 12h16m-6-6 6 6-6 6'};
@@ -37,7 +39,7 @@ function campusFinish(m,id){
   {
     vec3 v=wall07;
     ${shop&&name==='SJ_shopbox'?'totalEmissiveRadiance+=vec3(.71,.008,.018)*shopNight*smoothstep(2.91,3.05,v.y);':''}
-    float indoor=${shop?'step(488.7,v.z)*(1.-step(500.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?`step(${(shangde.z-17).toFixed(3)},v.z)*(1.-step(${(shangde.z+16).toFixed(3)},v.z))`:'step(-420.,v.z)*(1.-step(-406.,v.z))'};
+    float indoor=${shop?'step(488.7,v.z)*(1.-step(500.9,v.z))':id==='s_learn'?'step(-320.,v.z)*(1.-step(-292.,v.z))':id==='s_study'?'step(-153.,v.z)*(1.-step(-123.,v.z))':id==='s_east'?`step(${(shangde.x-17).toFixed(3)},v.x)*(1.-step(${(shangde.x+16).toFixed(3)},v.x))`:'step(-420.,v.z)*(1.-step(-406.,v.z))'};
     indoor*=1.-smoothstep(3.89,4.33,v.y);
     vec2 q=mod(v.xz,4.)-2.;
     float pool=.19*exp(-dot(q,q)*.65);
@@ -137,6 +139,7 @@ function loadMap(gltf){
    if(ob.material.name==='SJ_libstrip'||ob.material.transparent)ob.castShadow=false;
   }else{surface(ob.material);decorate(ob.material,dark)}
   refineSurface(ob.material,id);city.finish(ob.material,tune);
+  finish11(ob.material,dark,warm,clock);
   const campus=id?.charAt(0)||'s';sites[campus].add(ob);
   if(byId[id])pick.push(ob);
   if(o.material.name==='SJ_lamp'&&!id?.startsWith('s_lib'))lamps.push(ob);
@@ -289,6 +292,10 @@ function resize(){
 function draw(){
  const now=performance.now();
  city.update(cam,!!game?.active,site,quality);indoorSoft?.(cam,site);
+ facades?.update(cam,site,!!game?.active,quality);
+ landscape?.update(cam,site,quality,!!game?.active);
+ fountain?.update(cam,site,quality,elapsed,canvas.height);
+ if(site==='s')towerClock?.update();
  dorms?.(game?.active&&site==='s'?game.pos:null);
  drawLibrary?.(game?.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,quality,game?.active&&site==='s'&&game.doorVisitor());
  game?.shutters?.(game.active&&site==='s'?game.pos:null,(now-lastLibraryTime)*.001,game.gateVisitor());
@@ -360,7 +367,8 @@ async function start(){
  sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.36;sun.shadow.bias=-.00012;
  ctrl=new OrbitControls(cam,canvas);ctrl.maxPolarAngle=Math.PI*.498;ctrl.minDistance=7;ctrl.maxDistance=2900;ctrl.screenSpacePanning=false;ctrl.enableDamping=false;ctrl.zoomSpeed=1.08;ctrl.rotateSpeed=.54;
  ctrl.zoomToCursor=false;cam.position.set(20,150,200);resize();
- const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);drawLibrary=libraryScene(sites.s,scene,renderer,cam);
+ const [map]=await Promise.all([loadModel('mapdata'),prepareSelected()]);loadMap(map);landscape=landscape11(renderer,sites);facades=distantBuildings11(sites,dark);towerClock=campusClock11(sites.s);drawLibrary=libraryScene(sites.s,scene,renderer,cam);
+ fountain=fountain11(sites.s,dark,warm,byId.s_plaza.p);
  architecture(sites);indoorSoft=roomShadows(sites);treesNearby=grove(sites,trees,scene);nightLights();flock();setupUI();light.select(new URLSearchParams(location.search).get('light')||'day');campus('s',true);
  game=createGame({canvas,cam,scene,sites,byId,trees,capture,
   changeQuality(){quality=quality==='清晰'?'超清':quality==='超清'?'流畅':'清晰';resize();return quality},
@@ -410,7 +418,17 @@ async function start(){
  }
  window.sjReady=true;
  if(capture)window.atlas={
-  gate:game.shutters.state,freeze(v=true){manual=v;dirty=true;draw()},
+  profile(){
+   const out={},frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+   scene.traverseVisible(o=>{
+    if(!o.isMesh||o.frustumCulled&&!frustum.intersectsObject(o))return;
+    const g=o.geometry,id=o.userData.pid||o.name||o.parent?.name||o.material?.name||'actor';
+    const n=(g.index?.count??g.attributes.position?.count??0)/3*(o.isInstancedMesh?o.count:1);
+    out[id]??=[0,0];out[id][0]+=Math.round(n);out[id][1]++;
+   });
+   return Object.entries(out).sort((a,b)=>b[1][0]-a[1][0]);
+  },
+  gate:game.shutters.state,fountain:fountain.state,towerClock:towerClock.state,landscape:landscape.state,facades:facades.state,freeze(v=true){manual=v;dirty=true;draw()},
   setNight(n){light.select(n?'night':'day');draw()},setLight(id){light.select(id);draw()},light:light.state,setLabels(v){tags=v;draw()},time(t){elapsed=t;draw()},
   home(n='s',top=false){campus(n,true,top);draw()},focus(id){go(id,true);draw()},
   state(){return {site,night,city:city.visible(),treeCount:trees.filter(t=>t.parent===sites[site]).reduce((n,t)=>n+t.count,0),selected:selected?.id,eye:cam.position.toArray(),target:ctrl.target.toArray(),tri:renderer.info.render.triangles,draws:renderer.info.render.calls,assets:renderer.info.memory.geometries,trees:trees.length}},

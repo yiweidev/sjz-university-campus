@@ -8,7 +8,7 @@ const height=[.18,5.3,9.8,14.3,18.8,23.3,27.8,32.3];
 const trips=[
  ['尚知楼','心理与物理',112,-273,0,117.335,-318.525],
  ['尚学楼','历史与文学',112,-172,PI,117.335,-126.475],
- ['尚德楼','地方文献与自然',sd.x-6,sd.z+35,0,sd.x+13.22,sd.z+6.247],
+ ['尚德楼','地方文献与自然',sd.x+35,sd.z+6,-Math.PI/2,sd.x+6.247,sd.z-13.22],
  ['实训楼','陶艺烧制',121,-394,0,121,-417],
  ['南门','街角漫步',10.4,515,0,10.4,491.3],
  ['好想来','校园补给',-11.3,506.2,0,-11.3,500.1],
@@ -28,7 +28,12 @@ const trips=[
  ['南区北门','槐安东路',-50,-502,0],
  ['南区东南门','珠峰大街南段',295,317,PI/2],
  ['北区南门','湘江道',416.2,-1603,PI],
- ['漓江道口','东门以南',298,-163.5,PI/2]
+ ['漓江道口','东门以南',298,-163.5,PI/2],
+ ['中心喷泉','主轴 · 日景与夜灯',-39,-224,PI/2],
+ ['行政楼','南立面 · 三柱门架',176,-256,.932],
+ ['林下庭院','生活区 · 停车场南侧',-36,431,PI/2],
+ ['憩园亭廊','北区 · 双亭与花木',555.9,-2000,.206],
+ ['尚美楼','西侧教学组团',-80,-329,-PI/2]
 ];
 // Teaching activity examples, not entries from the university circulation database.
 // 3F–8F south wing, oak end caps of shelves 08–13 in scripts/reading.py.
@@ -381,7 +386,8 @@ export function recess(ctx){
  let goal=-1,current=-1,spot=-1,action='',nearCat=null,peer=null,preview=null,previewOpen=false;
  let show=-1,tipKey='',inventoryKey='',lastLabel='',lastNotice='',lastPeerCheck=-1;
  const folio=()=>complete.size===0?0:complete.has(5)||complete.size>=2?2:1;
- const company=animals(ctx),gallery=exhibitions(sites.s),stage=zone(sites.s,sd.x+18,0,sd.z+13),speak=projection(stage);
+ const company=animals(ctx),gallery=exhibitions(sites.s),stage=zone(sites.s,sd.x+13,0,sd.z-18),speak=projection(stage);
+ stage.rotation.y=Math.PI/2;
  const marker=zone(sites.s),shelves=works.map((_,i)=>bookMarker(marker,i));
  const pin=zone(ctx.scene),hoop=mesh(pin,new T.TorusGeometry(.145,.023,7,25),new T.MeshBasicMaterial({color:0xffcc75}));
  const ember=mesh(pin,new T.OctahedronGeometry(.084),new T.MeshBasicMaterial({color:0xff793f}));
@@ -504,7 +510,7 @@ export function recess(ctx){
    const el=document.createElement('button');el.dataset.trip=n;
    const next=loan?(loan.collected?2:6):-1;
    const label=next===n?(n===6?'乘梯取书':'上台开讲'):task;
-   el.innerHTML='<b>'+(scores.has(n)?'✓':n<7?'0'+(n+1):['北','寝','餐','食','体','讲','阅','饮','站','门','驿'][n-7])+'</b><span>'+name+'<small>'+label+'</small></span>';
+   el.innerHTML='<b>'+(scores.has(n)?'✓':n<7?'0'+(n+1):['北','寝','餐','食','体','讲','阅','饮','站','门','驿','知','槐','南','湘','漓','泉','政','庭','廊','美'][n-7]||name[0])+'</b><span>'+name+'<small>'+label+'</small></span>';
    el.classList.toggle('earned',scores.has(n));el.classList.toggle('next09',next===n);
    el.onclick=()=>go(n);$('tripList').appendChild(el);
   });
@@ -663,7 +669,7 @@ export function recess(ctx){
     if(pos.x<114.01){tx=112;tz=crossing;note='沿中央走廊到底，进东侧教室'}
     else note=loan?hint():'走近讲台按 E 领取索书单';
    }else if(index===2){
-    if(pos.x<sd.x+4.8){tx=sd.x+(pos.z>sd.z+14.68?-6:5);tz=sd.z+11.28;note='进门向右 · 穿过侧门到学术报告厅'}
+    if(pos.z>sd.z-4.8){tz=sd.z-(pos.x>sd.x+14.68?-6:5);tx=sd.x+11.28;note='进门向右 · 穿过侧门到学术报告厅'}
     else note=loan?.collected?'把馆藏书带到舞台左侧讲台':loan?hint():show>=0?'讲坛开演中 · 还可以再领一本书':'舞台左侧讲台 · 领取索书单';
    }else if(index===3)note='正前方拉坯 · 进门右转可到作品展廊';
    else if(index===5)note='红色招牌下方是入口';

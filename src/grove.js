@@ -343,22 +343,152 @@ function contactShadows(site,trees){
   return mesh;
 }
 
+// Scatter leaf sprays over the *actual* hand-clipped shrub triangles. The
+// original solids still provide the distant silhouette, shadows and collisions.
+// Each cell contributes one contiguous block of matrices when the viewer moves.
+function topiary(sites,leaf,detail){
+ const rng=random(953481),a=new T.Vector3(),b=a.clone(),c=a.clone(),n=a.clone(),p=a.clone();
+ const matrix=new T.Matrix4(),quat=new T.Quaternion(),angles=new T.Euler(),scale=a.clone();
+ const batches=[];
+ for(const [site,group] of Object.entries(sites)){
+  for(const pine of [false,true]){
+   const cells=new Map();
+   let total=0;
+   for(const ob of group.children){
+    if(!ob.isMesh||!(pine?/^SJ_pine(Deep|Mid|Light)$/:/^SJ_leaf(Shade|Olive|Fresh|Tip)$/).test(ob.material?.name))continue;
+    const g=ob.geometry,ps=g.attributes.position,ii=g.getIndex();
+    const count=ii?ii.count:ps.count,col=ob.material.color;
+    const get=(target,i)=>target.fromBufferAttribute(ps,ii?ii.getX(i):i).applyMatrix4(ob.matrix);
+    for(let k=0;k<count;k+=3){
+     get(a,k);get(b,k+1).sub(a);get(c,k+2).sub(a);
+     n.crossVectors(b,c);
+     const area=n.length()*.5;
+     if(area<.00001)continue;
+     n.normalize();
+     if(n.y<-.42)continue;
+     const samples=Math.min(28,Math.floor(area*(pine?7.2:5.1)+rng()));
+     for(let j=0;j<samples;j++){
+      let u=rng(),v=rng();
+      if(u+v>1){u=1-u;v=1-v}
+      p.copy(a).addScaledVector(b,u).addScaledVector(c,v).addScaledVector(n,.041+rng()*.037);
+      const w=(pine?.63:.76)*(.67+rng()*.71);
+      angles.set((rng()-.42)*1.99,TAU*rng(),rng()*.96-.48,'YXZ');
+      matrix.compose(p,quat.setFromEuler(angles),scale.set(w,w*(.65+.49*rng()),w));
+      const cx=Math.floor(p.x/14),cz=Math.floor(p.z/14),key=cx*1000+cz;
+      if(!cells.has(key))cells.set(key,{x:cx*14+7,z:cz*14+7,m:[],color:[]});
+      const cell=cells.get(key);
+      cell.m.push(...matrix.elements);
+      const light=(pine?2.14:1.91)*(.67+rng()*.56)*(.89+.19*n.y);
+      cell.color.push(col.r*light,col.g*light,col.b*light);
+      total++;
+     }
+    }
+   }
+   if(!total)continue;
+   const geom=new T.PlaneGeometry(1,1),uv=geom.attributes.uv,colors=[];
+   for(let i=0;i<uv.count;i++){
+    const y=uv.getY(i),c=.76+.34*y;
+    colors.push(c,c,c);
+    uv.setXY(i,(uv.getX(i)+(pine?3:1))*.25,(y+1)*.5);
+   }
+   geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   const ob=new T.InstancedMesh(geom,leaf,total);
+   ob.name=pine?'Cloud pine needles':'Boxwood leaves';
+   ob.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   ob.instanceColor=new T.InstancedBufferAttribute(new Float32Array(total*3),3).setUsage(T.DynamicDrawUsage);
+   ob.frustumCulled=false;ob.userData.visualOnly=true;detail.add(ob);
+   const blocks=[...cells.values()].map(d=>({x:d.x,z:d.z,m:new Float32Array(d.m),color:new Float32Array(d.color)}));
+   batches.push({ob,blocks,site});
+  }
+ }
+ let oldX=Infinity,oldZ,oldR,oldSite;
+ return (pos,site,range)=>{
+   if(oldR===range&&oldSite===site&&Math.abs(oldX-pos.x)<4&&Math.abs(oldZ-pos.z)<4)return;
+   oldX=pos.x;oldZ=pos.z;oldR=range;oldSite=site;
+   for(const b of batches){
+    const ob=b.ob;ob.visible=b.site===site&&range>0;if(!ob.visible)continue;
+    let count=0;
+    for(const cell of b.blocks){
+     if((pos.x-cell.x)**2+(pos.z-cell.z)**2>(range+16)**2)continue;
+     ob.instanceMatrix.array.set(cell.m,16*count);ob.instanceColor.array.set(cell.color,3*count);
+     count+=cell.color.length/3;
+    }
+    ob.count=count;ob.visible=count>0;
+    if(count)for(const a of [ob.instanceMatrix,ob.instanceColor]){
+     a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);a.needsUpdate=true;
+    }
+   }
+ };
+}
+
+// A camera-stable far silhouette fitted to each tree's actual distribution of
+// crown vertices. Keep trunks and species colours. Walk mode only, beyond the
+// near shadow camera. The overview and collisions use the source instances.
+function farCanopy(parts){
+ const pos=[],rgb=[],idx=[],bounds=new T.Box3(),tmp=new T.Vector3(),tint=new T.Color(0,0,0);
+ let area=0;
+ for(const {center,span,red,green,blue} of parts){
+  bounds.expandByPoint(tmp.copy(span).multiplyScalar(-.5).add(center));
+  bounds.expandByPoint(tmp.copy(span).multiplyScalar(.5).add(center));
+  const w=span.y*(span.z+span.x);
+  area+=w;tint.r+=w*red;tint.g+=w*green;tint.b+=w*blue;
+ }
+ tint.multiplyScalar(1/Math.max(.000001,area));
+ const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+ const slender=size.y>1.54*Math.max(size.x,size.z);
+ function ring(cx,y,cz,rx,rz,detail,colour,exposure,phase){
+  const base=pos.length/3;
+  for(let j=0;j<detail;j++){
+   const t=TAU*(j+phase)/detail;
+   const r=1+.057*cos(j*4.613+phase),tone=exposure*(1+.084*sin(1.757*j));
+   pos.push(cx+rx*r*cos(t),y,cz+rz*r*sin(t));
+   rgb.push(colour.r*tone,colour.g*tone,colour.b*tone);
+  }
+  return base;
+ }
+ function band(lo,hi,count){
+  for(let j=0;j<count;j++){
+   const k=(j+1)%count;idx.push(lo+j,hi+j,lo+k,lo+k,hi+j,hi+k);
+  }
+ }
+ const bark=new T.Color(0x655242);
+ band(ring(0,0,0,.022,.022,4,bark,.78,0),ring(center.x,center.y,center.z,.012,.012,4,bark,1.,0),4);
+ const n=8;
+ let last;
+ for(const [y,r,l,i] of [[0,.29,.66,.0],[slender?.17:.29,.988,.84,.31],[slender?.56:.73,slender?.65:.91,1.13,0],[1,.22,1.2,.27]]){
+  const row=ring(center.x,bounds.min.y+size.y*y,center.z,size.x*r*.503,size.z*r*.506,n,tint,l,i);
+  if(last!==undefined)band(last,row,n);
+  else for(let k=1;k<n-1;k++)idx.push(row,row+k,row+k+1);
+  last=row;
+ }
+ for(let k=1;k<n-1;k++)idx.push(last,last+k+1,last+k);
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ g.setIndex(idx);g.computeVertexNormals();return g;
+}
+
 export function grove(sites,trees,scene){
   const range={value:0},time={value:0},dark={value:0};
   const hull=baseMaterial(range),leaf=leafMaterial(range,time,dark),shadow=shadowMaterial();
   const library=new Map(),batches=[];
+  const matte=new T.MeshLambertMaterial({vertexColors:true});
   const detail=new T.Group();detail.name='Boughs and understory';scene.add(detail);
   for(const source of trees){
     const g=source.geometry;
     if(!g.attributes.color)continue;
     if(!library.has(g)){
       const parts=components(g);
-      library.set(g,parts?crownGeometry(parts,9773+library.size*503):null);
+      library.set(g,parts?{near:crownGeometry(parts,9773+library.size*503),far:farCanopy(parts)}:null);
     }
     const variant=library.get(g);if(!variant)continue;
     source.material=hull;
     source.customDepthMaterial=shadow;
-    const leaves=new T.InstancedMesh(variant,leaf,source.count);
+    const leaves=new T.InstancedMesh(variant.near,leaf,source.count);
+    const distant=new T.InstancedMesh(variant.far,matte,source.count);
+    distant.frustumCulled=false;distant.name='Far canopy';
+    distant.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    detail.add(distant);
     leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
     leaves.frustumCulled=false;
     leaves.name='Crown sprays';
@@ -367,8 +497,9 @@ export function grove(sites,trees,scene){
     const all=source.instanceMatrix;
     const reduced=new T.InstancedBufferAttribute(new Float32Array(all.array.length),16);
     reduced.setUsage(T.DynamicDrawUsage);
-    batches.push({source,leaves,all,reduced});
+    batches.push({source,leaves,all,reduced,distant});
   }
+  const shrubs=topiary(sites,leaf,detail);
   const hedge=borders(trees.filter(t=>t.parent===sites.s),leaf,detail);
   const contacts=Object.fromEntries(Object.entries(sites).map(([name,site])=>{
     const list=trees.filter(t=>t.parent===site);
@@ -379,6 +510,7 @@ export function grove(sites,trees,scene){
     dark.value=night?1:0;time.value=elapsed;
     range.value=active?(quality==='超清'?124:quality==='流畅'?52:90):0;
     detail.visible=active;
+    shrubs(cam.position,site,range.value);
     if(hedge)hedge.visible=site==='s';
     for(const [name,mesh] of Object.entries(contacts))mesh.visible=active&&name===site;
     if(!active){
@@ -391,11 +523,13 @@ export function grove(sites,trees,scene){
     // Keep nearby trees behind the camera as shadow casters. Distant crowns
     // outside the view never reach the GPU in walk mode.
     const maxDist=quality==='流畅'?475:quality==='超清'?1030:770;
-    for(const {source,leaves,all,reduced} of batches){
-      leaves.visible=false;
+    const farStart=quality==='流畅'?102:quality==='超清'?218:147;
+    for(const {source,leaves,all,reduced,distant} of batches){
+      leaves.visible=false;distant.visible=false;
       if(source.parent!==sites[site]||!source.visible)continue;
       const a=all.array,b=leaves.instanceMatrix.array,c=reduced.array;
-      let n=0, drawn=0;
+      const far=distant.instanceMatrix.array;
+      let n=0, drawn=0,distantCount=0;
       for(let i=0;i<a.length;i+=16){
         const x=a[i+12],z=a[i+14],dx=x-cam.position.x,dz=z-cam.position.z;
         const d2=dx*dx+dz*dz;
@@ -405,8 +539,18 @@ export function grove(sites,trees,scene){
         ball.radius=h*1.22;
         const seen=frustum.intersectsSphere(ball);
         if(!seen&&d2>52*52)continue;
+        if(d2>farStart*farStart){
+          for(let k=0;k<16;k++)far[distantCount++]=a[i+k];
+          continue;
+        }
         for(let k=0;k<16;k++)c[drawn++]=a[i+k];
         if(seen&&d2<=r2)for(let k=0;k<16;k++)b[n++]=a[i+k];
+      }
+      distant.count=distantCount/16;
+      if(distantCount){
+        distant.visible=true;
+        distant.instanceMatrix.clearUpdateRanges();
+        distant.instanceMatrix.addUpdateRange(0,distantCount);distant.instanceMatrix.needsUpdate=true;
       }
       source.instanceMatrix=reduced;source.count=drawn/16;
       if(drawn){

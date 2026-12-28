@@ -4,6 +4,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f3eb;color:#173d3e;font:15px/1.58 'Microsoft YaHei',sans-serif}button,select,input{font:inherit;accent-color:#126052}button,select{background:#fffef8;color:inherit;border:1px solid #c4cebf;border-radius:6px;padding:8px 13px;cursor:pointer}button[aria-pressed=true]{color:white;background:#135549;border-color:#135549}h1{font:600 27px/1.4 SimSun,serif;letter-spacing:1px;margin:10px 0 16px}header,.bar,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}aside{padding:26px;overflow:auto}main{display:grid;grid-template-columns:345px 1fr;height:100dvh}.map{background:#182e2e;position:relative;overflow:hidden}svg{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}small,.note{font-size:12px;color:#57736c;line-height:1.75}small{letter-spacing:2px}h2{font-size:14px;margin:19px 0 9px;padding-top:14px;border-top:1px solid #d9ded2}label{cursor:pointer;display:flex;align-items:center;gap:7px;padding:3px 0}.row label{flex:1}label i{width:17px;height:4px;border-radius:2px}#detail{margin:9px 0;font-size:13px;min-height:60px;line-height:1.78}#read{font:600 25px/1.5 Georgia,serif;color:#9b4a29}.bar{position:absolute;left:16px;top:16px}.credit{position:absolute;bottom:9px;left:15px;background:#102729dc;color:#e6ece8;font-size:11px;padding:5px 10px;border-radius:5px;pointer-events:none}.compass{position:absolute;top:17px;right:22px;color:white;text-align:center;font:600 16px Georgia;text-shadow:1px 2px 4px #111}#picker{width:100%;min-width:0}output{font-variant-numeric:tabular-nums}button:hover{border-color:#108773}a{color:inherit}#tip{position:absolute;right:13px;bottom:46px;color:white;background:#112e2ce6;border-radius:4px;padding:7px 10px;max-width:300px;font-size:13px;pointer-events:none}.map #zoom,.map #minus{font:bold 18px Arial}#opacity{width:100%}#scale{position:absolute;left:16px;bottom:55px;border:2px solid white;border-top:0;color:white;height:9px;font-size:12px;text-align:center;line-height:0;text-shadow:1px 1px 3px #000;pointer-events:none}#scale span{position:relative;top:-7px}
 @media(max-width:760px){main{display:flex;flex-direction:column;height:auto}aside{order:2;padding:16px}.map{height:68dvh;min-height:380px}.credit{font-size:9px;left:5px;right:5px}.bar{left:8px;top:8px}h1{font-size:23px}#detail{min-height:0}}
+button:disabled{opacity:.48;cursor:default}#result{font-size:13px;margin:8px 0;color:#704338;font-variant-numeric:tabular-nums}.corrections button{font-size:14px;padding:7px 6px}#downloadFixes{width:100%;font-size:14px;padding:6px 10px}#downloadFixes:enabled{color:#fff;background:#145d52}#detail{min-height:0}#adjust[aria-pressed=true]{background:#924c31}
+@media(max-width:760px){.map{order:1}main{flex-direction:column}aside{order:2;overflow:visible}.credit{max-width:95%;line-height:1.25}}
 </style>
 <body><main><aside>
 <small>石家庄学院　/　空间复核</small><h1>双校区实景校准图</h1>
@@ -16,6 +18,10 @@
 <label><input id="wall" type="checkbox" checked><i style="background:#d07576"></i>游戏围墙中心线</label>
 <label><input id="marker" type="checkbox" checked>导览点</label>
 <h2>定位与依据</h2><select id="picker" aria-label="选择导览点"></select><div id="detail"></div>
+<div class="row corrections"><button id="adjust" aria-pressed="false" disabled>标出实际位置</button><button id="undoFix" disabled>撤销此点</button></div>
+<div id="result" role="status" aria-live="polite">先选择一个导览点。</div>
+<button id="downloadFixes" disabled>导出记录（0）</button>
+<p class="note">用底图复核同一参照物。可以跨校区记录，关闭前请导出 JSON。不会改动游戏或上传数据。</p>
 <h2>平面测距</h2><div id="read">— m</div><div class="row"><button id="ruler">开始测距</button><button id="clear">清除</button></div>
 <p class="note">拖动平移，滚轮缩放。打开测距后依次点选两个位置，读数为游戏平面直线距离。</p>
 <p class="note">模型轮廓由 GLB 高于 4 米的面俯投生成，含屋檐与挑檐。影像存在视差，轮廓错位时先核对墙脚。导览点可能位于门前或楼群中心。地图和影像均不能代替实地测量。</p>
@@ -33,8 +39,54 @@ const path=(p,closed=false)=>'M'+p.map(x=>x.join(',')).join('L')+(closed?'Z':'')
 function show(){svg.setAttribute('viewBox',box.join(' '));const sc=Math.min(svg.clientWidth/box[2],svg.clientHeight/box[3]);let d=[1,2,5,10,20,50,100,200].filter(v=>v*sc<145).pop()||1;$('scale').style.width=(d*sc)+'px';$('scale').firstElementChild.textContent=d+' m';}
 function fit(){const {w,h}=data[side];box=[-8,-8,w+16,h+16];show()}
 function toggle(){for(const l of layers)$('layer-'+l).style.display=$(l).checked?'':'none';$('layer-image').style.opacity=Number($('opacity').value)/100}
+// Local review notes, never sent to the game, server or a map provider.
+let placing=false;
+const fixes=new Map();
+function changes(){
+ $('adjust').setAttribute('aria-pressed',String(placing));
+ $('adjust').textContent=placing?'取消标记':'标出实际位置';
+ $('adjust').disabled=selected<0;
+ $('downloadFixes').disabled=!fixes.size;
+ $('downloadFixes').textContent='导出记录（'+fixes.size+'）';
+ const point=data[side].points[selected], saved=point&&fixes.get(point[0]);
+ $('undoFix').disabled=!saved;
+ $('result').textContent=placing?'点选同一参照物在底图中的位置。拖动可平移。':saved?
+   ('向'+(saved.deltaEast>=0?'东':'西')+Math.abs(saved.deltaEast).toFixed(1)+' m，向'+(saved.deltaSouth>=0?'南':'北')+
+    Math.abs(saved.deltaSouth).toFixed(1)+' m，合计 '+saved.offset.toFixed(1)+' m'):'未记录偏移。';
+ const layer=$('review');
+ if(!layer)return;
+ layer.innerHTML=[...fixes.values()].filter(d=>d.site===side).map(d=>
+  '<path d="'+path([d.anchor,d.reference])+'" stroke="#ffb25b" stroke-width="1.7" stroke-dasharray="3 2"/>'+
+  '<circle cx="'+d.reference[0]+'" cy="'+d.reference[1]+'" r="3.35" stroke="#fff9df" fill="#b14b30" stroke-width="1.2"/>').join('');
+}
+function correction(p){
+ const q=data[side].points[selected];
+ if(!q)return;
+ if(p[0]<0||p[1]<0||p[0]>data[side].w||p[1]>data[side].h){
+  $('result').textContent='请选择图幅范围内的位置。';return;
+ }
+ const round=n=>Math.round(n*100)/100;
+ const [x,y]=p.map(round),dx=round(x-q[2]),dy=round(y-q[3]);
+ fixes.set(q[0],{site:side,id:q[0],name:q[1],anchor:[q[2],q[3]],reference:[x,y],
+   deltaEast:dx,deltaSouth:dy,offset:round(Math.hypot(dx,dy))});
+ placing=false;changes();$('tip').textContent='已标记 '+q[1]+'。导出记录后可用于下一轮复核。';
+}
+$('adjust').onclick=()=>{
+ if(selected<0)return;
+ if(measure)$('ruler').click();
+ placing=!placing;changes();$('tip').textContent=placing?'点选同一参照物在底图中的位置':'标记模式已关闭';
+};
+$('undoFix').onclick=()=>{if(selected>=0)fixes.delete(data[side].points[selected][0]);placing=false;changes();$('tip').textContent='已撤销当前点的标记'};
+$('downloadFixes').onclick=()=>{
+ if(!fixes.size)return;
+ const file=new Blob([JSON.stringify({version:'1.1',grid:'site plan, x east, y south, metres',
+   purpose:'Visual review only. These are proposed offsets, not surveyed fixes.',notes:[...fixes.values()]},null,2)],{type:'application/json'});
+ const a=document.createElement('a'),url=URL.createObjectURL(file);
+ a.href=url;a.download='石院双校区-位置复核.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+};
+
 function choose(i,focus=true){
- selected=i;$('picker').value=i;const q=data[side].points[i];
+ selected=i;placing=false;changes();$('picker').value=i;const q=data[side].points[i];
  $('focus').innerHTML=q?'<circle cx="'+q[2]+'" cy="'+q[3]+'" r="8" fill="none" stroke="#fff" stroke-width="1.6"/>':'';
  $('detail').textContent=q?q[1]+' · '+q[4]+'　图幅坐标 ('+q[2]+', '+q[3]+') m　推算经纬度 '+q[5]+', '+q[6]:'可选取建筑、校门或运动场。';
  $('tip').textContent=q?q[1]+' · '+q[4]:'选择一个导览点查看位置';
@@ -48,7 +100,7 @@ function site(k){
  '<g id="layer-road" fill="none" stroke="#b1d6ff" stroke-width="1.8" stroke-dasharray="7 3"><path d="'+d.roads.map(p=>path(p)).join('')+'"/></g>'+
  '<g id="layer-border" fill="none" stroke="#ffcf67" stroke-width="2"><path d="'+[d.campus,...d.pitches].map(p=>path(p,true)).join('')+'"/></g>'+
  '<g id="layer-wall" fill="none" stroke="#ff8b93" stroke-width="1.4"><path d="'+d.walls.map(p=>path(p)).join('')+'"/></g>'+
- '<g id="layer-marker">'+d.points.map(([id,name,x,y],i)=>'<circle data-i="'+i+'" cx="'+x+'" cy="'+y+'" r="4.5" stroke="#102f30" fill="#fff8dc" stroke-width="1.8"><title>'+name+'</title></circle>').join('')+'</g><g id="focus" pointer-events="none"></g><g id="tape" pointer-events="none"></g>';
+ '<g id="layer-marker">'+d.points.map(([id,name,x,y],i)=>'<circle data-i="'+i+'" cx="'+x+'" cy="'+y+'" r="4.5" stroke="#102f30" fill="#fff8dc" stroke-width="1.8"><title>'+name+'</title></circle>').join('')+'</g><g id="review" pointer-events="none"></g><g id="focus" pointer-events="none"></g><g id="tape" pointer-events="none"></g>';
  $('picker').replaceChildren(new Option('全部位置 · '+d.points.length+' 处',-1),...d.points.map((q,i)=>new Option(q[1],i)));
  choose(-1);toggle();
 }
@@ -60,10 +112,10 @@ function local(e){const v=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.
 function line(){const [a,b]=ends;$('tape').innerHTML=(b?'<path d="'+path(ends)+'" fill="none" stroke="#fff" stroke-width="1.8"/>':'')+ends.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#ffcf67" stroke="#1c322c"/>').join('');$('read').textContent=b?Math.hypot(b[0]-a[0],b[1]-a[1]).toFixed(1)+' m':a?'选择终点':'— m'}
 svg.onpointerdown=e=>{drag=[e.clientX,e.clientY,...box,e.target.dataset.i];svg.setPointerCapture(e.pointerId)};
 svg.onpointermove=e=>{if(!drag)return;const s=svg.getScreenCTM().a;box[0]=drag[2]-(e.clientX-drag[0])/s;box[1]=drag[3]-(e.clientY-drag[1])/s;show()};
-svg.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){if(measure){if(ends.length===2)ends=[];ends.push(local(e));line()}else if(drag[6]!=null)choose(+drag[6],false)}drag=null};
+svg.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){if(placing){correction(local(e))}else if(measure){if(ends.length===2)ends=[];ends.push(local(e));line()}else if(drag[6]!=null)choose(+drag[6],false)}drag=null};
 svg.onpointercancel=()=>drag=null;svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.18:1/1.18,local(e))};
 for(const k of ['s','n'])$(k).onclick=()=>site(k);for(const id of [...layers,'opacity'])$(id).oninput=toggle;
-$('ruler').onclick=()=>{measure=!measure;$('ruler').setAttribute('aria-pressed',measure);$('ruler').textContent=measure?'结束测距':'开始测距';$('tip').textContent=measure?'在图中依次点选起点和终点':'拖动平移，滚轮缩放'};
+$('ruler').onclick=()=>{placing=false;changes();measure=!measure;$('ruler').setAttribute('aria-pressed',measure);$('ruler').textContent=measure?'结束测距':'开始测距';$('tip').textContent=measure?'在图中依次点选起点和终点':'拖动平移，滚轮缩放'};
 $('clear').onclick=()=>{ends=[];line()};$('picker').onchange=e=>choose(+e.target.value);
 $('zoom').onclick=()=>zoom(.72);$('minus').onclick=()=>zoom(1/.72);$('reset').onclick=()=>choose(-1);
 window.addEventListener('resize',show);site('s');

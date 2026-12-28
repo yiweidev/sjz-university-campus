@@ -63,7 +63,7 @@ def test(p):
     # Only the relocated south-west tower may earn this alternative frame.
     pose(265,-268,-1.52,-.24)
     assert not state()['ok'],state()
-    pose(-98,-73,-1.52,-.24)
+    pose(-58,-100,-1.52,-.24)
     assert state()['ok'],state()
     save('shangde-sunset')
     p.click('[data-shot="1"]')

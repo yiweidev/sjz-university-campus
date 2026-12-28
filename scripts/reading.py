@@ -179,26 +179,27 @@ def furnish(a, level, floor):
             for row in range(4):
                 y=yc+5.08*(row-1.5)
                 table(218.17,y,folio=row==1)
-                table(250.56,y,folio=row==2)
+                if level!=8 or wing<0:table(250.56,y,folio=row==2)
             for x in (215.4,254.8):
                 plant(x,yc+wing*9.04)
             if level<8:
                 title,section=ROOM[level]
                 banner(224.46,yc+1.12,title,section)
             else:
-                banner(224.46,yc+1.12,'古籍线装书库' if wing<0 else '地方文献库',
-                       '特色馆藏',TEAK)
+                banner(224.46,yc+1.12,'石院文库' if wing<0 else '地方文献库',
+                       '古籍与校藏文献' if wing<0 else '东侧 · 壁画馆',TEAK)
             for i in (-1,1):
                 box(224.47,yc+i*6.49,0,1.35,2.25,.127,TEAK)
                 box(224.47,yc+i*6.49,.127,1.38,2.32,.36,TEAL if level!=8 else TEAK)
         if level==8:
-            banner(214.66,383,'石院文库','特色馆藏',TEAK)
+            murals11(a,floor,box,sign)
+            banner(214.66,383,'特色馆藏','北 · 石院文库    南 · 壁画馆',TEAK)
             for y in (374,378,388,392):
                 case(218.5,y)
             for y in (371.2,394.8):
                 plant(216.5,y)
             box(219.79,391,0,.29,2.7,1.8,TEAK)
-            sign('外文书库',219.95,391,1.42,.36)
+            sign('壁画馆',219.95,391,1.42,.36)
         else:
             pods()
 
@@ -368,3 +369,70 @@ def furnish(a, level, floor):
         lobby()
     else:
         reading_room()
+
+def murals11(a, floor, box, sign):
+    """Original low-relief landscape studies. Not scans of collection objects.
+
+    The gallery occupies the south bay. The central x=241..245 passage and
+    the local-history book spine at x=239.02 remain available for gameplay.
+    """
+    from math import cos, sin, pi
+    from random import Random
+    # West-facing screens, divided by both the column grid and reading aisles.
+    x=254.61
+    def relief(points,depth,ink,y):
+        area=sum(p[0]*q[1]-p[1]*q[0] for p,q in zip(points,points[1:]+points[:1]))
+        if area<0:points=points[::-1]
+        verts=[a.point(x-depth,y+u,floor+v) for u,v in points]
+        a.put(verts,[tuple(range(len(verts)))],ink)
+    for panel,y in enumerate((401.577,408.524,415.534)):
+        rng=Random(73371+panel).random
+        box(x,y,0,.245,6.561,3.416,'#472e27')
+        box(x-.131,y,1.239,.024,5.994,1.956,'#ad8954')
+        box(x-.153,y,1.279,.031,5.895,1.859,'#e4c597')
+        box(x-.137,y,3.431,.457,6.632,.074,'#633c30')
+        box(x-.321,y,3.414,.106,6.372,.027,'libstrip')
+        box(x-.129,y,.096,.246,6.274,.144,'#ad8954')
+        box(x-.131,y,.856,.026,2.493,.022,'#ad8954')
+        sign(('云巅','渡水','秋山')[panel],x-.158,y,.627,.283,'gold','W')
+        # Warm paper, red sun, flowing cloud bands and receding mineral ridges.
+        def disc(u,v,r,d,c):
+            relief([(u+cos(2*pi*j/23)*r,v+sin(2*pi*j/23)*r) for j in range(23)],d,c,y)
+        disc((1.61,-1.13,1.143)[panel],2.704,.231,.172,'#bf5535')
+        for j in range(5):
+            h=2.495+j*.099
+            c=-1.8+.57*j+.38*rng()
+            pts=[(c-.972,h),(c-.45,h+.036),(c-.29,h+.092),(c+.15,h+.036),(c+.526,h+.009),(c+.863,h-.036)]
+            relief(pts,.178+j*.001,'#f3ddb8',y)
+        for i,mat in enumerate(('#baa379','#81957a','#4e8580','#326066','#284047')):
+            pts=[]
+            for k in range(60):
+                u=(k/59-.5)*5.837
+                h=2.254-i*.152+.16*sin(1.48*u+panel*1.68+i*.982)+.13*sin(3.11*u-2.27*i+panel)+.056*sin(u*8.8)
+                h+=.124*(rng()-.3)
+                pts.append((u,max(1.344,h)))
+            layer=pts+[(pts[-1][0],1.316),(pts[0][0],1.316)]
+            relief(layer,.186+i*.006,mat,y)
+        for j in range(7):
+            u=-2.22+.092*j+.148*sin(j+panel)-.073*j*j/7
+            if panel%2:u=-u
+            for k in range(3):
+                r=.136-k*.019;h=1.419+k*.167+.155*rng()
+                relief([(u-r,h),(u+.02,h+.345),(u+r,h)],.223,'#283b35',y)
+        # A pair of eave silhouettes and a small red seal in each panel.
+        u=(.412,-.287,-1.306)[panel]
+        for j in range(3):
+            h=1.651+j*.233;r=.297-.035*j
+            relief([(u-r*.47,h),(u-r*.47,h+.239),(u+r*.47,h+.239),(u+r*.47,h)],.232,'#b05939',y)
+            relief([(u-r,h+.227),(u-r*.4,h+.295),(u,h+.418),(u+r*.4,h+.295),
+                    (u+r,h+.227),(u+.192,h+.187),(u-.192,h+.187)],.237,'#353931',y)
+        relief([(2.522,2.566),(2.653,2.566),(2.653,2.82),(2.522,2.82)],.248,'#a93624',y)
+        # Leave a 3 m viewing distance and a bypass at both ends of each bench.
+        for col in (-1,1):
+            box(250.672,y+col*1.09,.013,.562,.163,.413,'#472e27')
+        box(250.672,y,.426,.751,2.884,.113,'#895a38')
+        for j in range(4):box(250.420+j*.167,y,.539,.146,2.815,.034,'#bd865a')
+    box(254.61,396.556,0,.187,2.676,3.319,'#74382c')
+    sign('壁画馆',254.488,396.556,2.241,.536,'gold','W')
+    sign('山水习作',254.488,396.556,1.64,.227,'libwall','W')
+    box(254.469,396.556,1.421,.016,1.59,.025,'gold')

@@ -1,6 +1,6 @@
 """Export the dual-campus Blender scene to UE5's CampusWalk SCV3 stream.
 
-blender -b dist/石院漫游-1.0.1-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
+blender -b dist/石院漫游-1.1-双校区.blend --python-exit-code 1 -P scripts/ue_export.py
 
 No add-ons or external mesh files required. Only the map binary and its audit
 report are written. The source scene is never saved. Units in the stream are cm.
@@ -75,7 +75,7 @@ def architecture(ob):
         if not len(group):
             continue
         rgb = pack_color(m)
-        if '_type' in ob.name or str(ob.get('pid', '')).startswith(('s_iron10','n_iron10','s_city10','n_city10','n_orn10','n_adjacent11')) or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip','SJ_shoplight'):
+        if '_type' in ob.name or str(ob.get('pid', '')).startswith(('s_iron10','n_iron10','s_city10','n_city10','n_orn10','s_orn11','n_orn11','n_adjacent11')) or m.name in ('SJ_lamp', 'SJ_gold', 'SJ_red', 'SJ_libstrip','SJ_shoplight'):
             parts[0, rgb].append(group)
             continue
         spans = np.ptp(group, axis=1)

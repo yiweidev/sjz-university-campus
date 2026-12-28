@@ -93,7 +93,7 @@ source = """()=>{
 }"""
 
 
-def render(preview=False):
+def render(preview=False, *, samples=samples, out=out, source=source, keyframes=False):
     samples.mkdir(parents=True,exist_ok=True)
     source_page=root/'dist'/'石院漫游-双人设试玩.html'
     tmp=samples/'candidate.mp4'
@@ -119,7 +119,7 @@ def render(preview=False):
                           str(tmp)],stdin=sp.PIPE)
         try:
             for j in range(count):
-                for i in range(rate):
+                for i in ([0,25,rate-1] if preview and keyframes else range(rate)):
                     frame=base64.b64decode(p.evaluate('n=>campusFilm.frame(n)',j*rate+i))
                     if i in (0,25,rate-1):
                         (samples/f'shot{j:02d}-{i}.jpg').write_bytes(frame)

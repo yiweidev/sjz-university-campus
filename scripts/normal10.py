@@ -54,14 +54,18 @@ def pack(path):
         target.write(raw)
         target.write(struct.pack('<I4s', len(out), b'BIN\x00'))
         target.write(out)
-    try:
-        tmp.replace(path)
-    except PermissionError:
-        # Explorer may have the previous GLB open as a thumbnail on Windows.
-        import shutil
-        shutil.copyfile(tmp, path)
-        assert path.stat().st_size == tmp.stat().st_size
-        tmp.unlink()
+    # A thumbnail or antivirus reader may briefly hold the exported GLB on
+    # Windows. Wait for the handle, keeping both files intact if still locked.
+    import time
+    for delay in (0, .15, .35, .75, 1.5, 3.0):
+        if delay:
+            time.sleep(delay)
+        try:
+            tmp.replace(path)
+            break
+        except PermissionError:
+            if delay == 3.0:
+                raise
     print('Aligned normal vectors', len(normals), 'buffers, GLB', len(src), '->', path.stat().st_size)
 
 

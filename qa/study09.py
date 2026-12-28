@@ -36,12 +36,12 @@ def test(p):
         assert hypot(x-pos()[0],z-pos()[2])<tolerance,('missed',x,z,pos(),state()['action'])
     def talk():
         trip(2)
-        assert hypot(pos()[0]+134,pos()[2]+78)<1,('Shangde entrance',pos())
-        go(-134,-101.74);go(-121,-101.74);go(-114.85,-103.95)
+        assert hypot(pos()[0]+80.8,pos()[2]+119.5)<1,('Shangde entrance',pos())
+        go(-104.54,-119.5);go(-104.54,-132.5);go(-106.75,-138.65)
         assert state()['action']=='speak',state()
         action()
         assert state()['screen'] and state()['show']>=0 and state()['loan'] is None
-        ev('walk.face(.68,-.29);atlas.render()');shot('lecture')
+        ev('walk.face(-.89,-.29);atlas.render()');shot('lecture')
     trip(0);go(112,-317.24);go(116.8,-317.24)
     assert state()['action']=='loan',state()
     action()

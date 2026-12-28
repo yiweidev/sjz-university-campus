@@ -209,6 +209,15 @@
 !/scripts/survey11.py
 !/scripts/atlas11.py
 !/scripts/atlas11.html
+!/scripts/axis11.py
+!/scripts/facades11.py
+!/scripts/precincts11.py
+!/scripts/film11.py
+!/src/fountain11.js
+!/src/patina11.js
+!/qa/detail11.py
+!/docs/places-11.md
+!/qa/v11detail-*.jpg
 !/scripts/roads11.py
 !/qa/geo11.py
 !/qa/atlas11.py
